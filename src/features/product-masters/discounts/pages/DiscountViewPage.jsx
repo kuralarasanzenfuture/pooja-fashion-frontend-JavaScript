@@ -176,6 +176,12 @@ export default function DiscountViewPage() {
               </Button>
             </Link>
 
+            <Link to={`/products/product-discounts?discount_id=${discount.id}`}>
+              <Button variant="outline" size="sm" icon={Layers}>
+                Mapped Products
+              </Button>
+            </Link>
+
             <Button
               variant="outline"
               size="sm"

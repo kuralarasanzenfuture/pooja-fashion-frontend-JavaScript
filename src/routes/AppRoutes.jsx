@@ -49,6 +49,10 @@ import {
   DiscountsPage,
   DiscountViewPage,
 } from "../features/product-masters/discounts/index.js";
+import {
+  ProductDiscountsPage,
+  ProductDiscountViewPage,
+} from "../features/product-masters/product-discounts/index.js";
 import { PriceHistoryPage } from "../features/product-masters/price-history/index.js";
 import { ProductPricesPage } from "../features/product-masters/product-prices/index.js";
 import { ProductBarcodesPage } from "../features/product-masters/product-barcodes/index.js";
@@ -265,6 +269,15 @@ export default function AppRoutes() {
           <Route path="/products/discounts/:id" element={<DiscountViewPage />} />
           <Route path="/products/discounts/view/:id" element={<DiscountViewPage />} />
           <Route path="/discounts/:id" element={<DiscountViewPage />} />
+
+          {/* Product Discounts */}
+          <Route path={ROUTES.PRODUCT_DISCOUNTS} element={<ProductDiscountsPage />} />
+          <Route path="/products/product-discounts" element={<ProductDiscountsPage />} />
+          <Route path="/product-discounts" element={<ProductDiscountsPage />} />
+          <Route path={ROUTES.PRODUCT_DISCOUNT_VIEW} element={<ProductDiscountViewPage />} />
+          <Route path="/products/product-discounts/:id" element={<ProductDiscountViewPage />} />
+          <Route path="/products/product-discounts/view/:id" element={<ProductDiscountViewPage />} />
+          <Route path="/product-discounts/:id" element={<ProductDiscountViewPage />} />
           <Route path={ROUTES.PRICE_HISTORY} element={<PriceHistoryPage />} />
           <Route path="/products/price-history" element={<PriceHistoryPage />} />
           <Route path="/price-history" element={<PriceHistoryPage />} />

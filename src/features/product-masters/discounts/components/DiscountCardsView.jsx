@@ -3,26 +3,16 @@ import {
   Eye,
   Edit2,
   Trash2,
-  Copy,
-  Check,
   Calculator,
-  Layers,
   Tag,
-  Calendar,
   ExternalLink,
 } from "lucide-react";
-import DiscountThumb from "./DiscountThumb.jsx";
-import {
-  formatDiscountValue,
-  formatCurrency,
-  computeCampaignStatusClient,
-  getCampaignStatusMeta,
-  formatDateTimeDisplay,
-} from "../utils/discountHelper.js";
+import DiscountCouponTicket from "./DiscountCouponTicket.jsx";
 
 /**
  * DiscountCardsView Component
- * Responsive promotional campaign card layout matching Pooja Fashion Product Masters.
+ * Responsive promotional campaign card grid housing pure perforated coupon tickets
+ * with distinct two-tone palettes, SVG serrated outlines, barcodes, and Copy Code pills.
  */
 export default function DiscountCardsView({
   discounts = [],
@@ -51,59 +41,29 @@ export default function DiscountCardsView({
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-      {discounts.map((d) => {
-        const status = computeCampaignStatusClient(d);
-        const statusMeta = getCampaignStatusMeta(status);
+    <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">
+      {discounts.map((d, idx) => {
         const isUpdating = String(statusUpdatingId) === String(d.id);
         const isCopied = copiedKey === `card-code-${d.id}` || copiedKey === d.discount_code;
 
         return (
           <div
             key={d.id}
-            className="p-5 rounded-3xl bg-base-100 border border-base-200 hover:border-primary/40 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between group space-y-4"
+            className="p-3.5 rounded-3xl bg-base-100 border border-base-200 hover:border-primary/35 shadow-xs hover:shadow-md transition-all space-y-2.5 flex flex-col justify-between"
           >
-            {/* Header: Thumb + Code + Toggle */}
-            <div className="flex items-start justify-between gap-2">
-              <div className="flex items-center gap-3 min-w-0">
-                <DiscountThumb discount={d} size="md" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="font-mono text-[10px] font-bold text-base-content/50">
-                      #{d.id}
-                    </span>
-                    <span className="font-mono font-bold text-xs text-base-content bg-base-200/80 px-2 py-0.5 rounded border border-base-300">
-                      {d.discount_code}
-                    </span>
-                    <div
-                      className="tooltip tooltip-top"
-                      data-tip={isCopied ? "Copied code!" : "Copy promo code"}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => onCopyCode?.(d, `card-code-${d.id}`)}
-                        className="p-1 hover:bg-base-200 rounded text-base-content/40 hover:text-primary transition-colors cursor-pointer"
-                      >
-                        {isCopied ? (
-                          <Check className="w-3.5 h-3.5 text-emerald-500" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => onInspect?.(d)}
-                    className="font-bold text-sm text-base-content hover:text-primary transition-colors truncate block mt-1 text-left w-full cursor-pointer"
-                  >
-                    {d.discount_name}
-                  </button>
-                </div>
+            {/* Card Header: ID, Company & Active Switch */}
+            <div className="flex items-center justify-between gap-2 px-1">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-base-200/80 text-base-content/70 border border-base-300">
+                  #{d.id}
+                </span>
+                <span className="text-[11px] font-semibold text-base-content/60 truncate">
+                  {d.company_name || "All Outlets"}
+                </span>
               </div>
 
               <div
-                className="tooltip tooltip-top shrink-0"
+                className="tooltip tooltip-left shrink-0"
                 data-tip={d.is_active ? "Click to pause" : "Click to activate"}
               >
                 <input
@@ -117,86 +77,40 @@ export default function DiscountCardsView({
               </div>
             </div>
 
-            {/* Rules Bento */}
-            <div className="p-3 rounded-2xl bg-base-200/40 border border-base-200 space-y-2.5">
-              <div className="grid grid-cols-3 gap-1.5 text-center font-mono">
-                <div className="p-2 rounded-xl bg-primary/10 border border-primary/20">
-                  <span className="text-[9px] font-sans font-bold text-primary uppercase block">
-                    Offer
-                  </span>
-                  <span className="text-xs font-black text-primary">
-                    {formatDiscountValue(d.discount_type, d.discount_value)}
-                  </span>
-                </div>
-
-                <div className="p-2 rounded-xl bg-base-100 border border-base-200">
-                  <span className="text-[9px] font-sans font-bold text-base-content/50 uppercase block">
-                    Min Qty
-                  </span>
-                  <span className="text-xs font-bold text-base-content">
-                    {d.minimum_quantity ?? 1}
-                  </span>
-                </div>
-
-                <div className="p-2 rounded-xl bg-base-100 border border-base-200">
-                  <span className="text-[9px] font-sans font-bold text-base-content/50 uppercase block">
-                    Max Cap
-                  </span>
-                  <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 truncate block">
-                    {d.maximum_discount !== null && d.maximum_discount !== undefined
-                      ? formatCurrency(d.maximum_discount)
-                      : "∞"}
-                  </span>
-                </div>
-              </div>
-
-              {/* Schedule Window */}
-              <div className="pt-2 border-t border-base-200/80 flex items-center justify-between gap-2 text-[11px] text-base-content/65">
-                <span className="inline-flex items-center gap-1 truncate">
-                  <Calendar className="w-3 h-3 text-base-content/40 shrink-0" />
-                  <span className="truncate">
-                    {d.start_at || d.end_at
-                      ? `${d.start_at ? formatDateTimeDisplay(d.start_at) : "Now"} → ${
-                          d.end_at ? formatDateTimeDisplay(d.end_at) : "Ongoing"
-                        }`
-                      : "Always valid window"}
-                  </span>
-                </span>
-                <span className="font-mono font-bold text-base-content/70 shrink-0">
-                  P{d.priority ?? 0}
-                </span>
-              </div>
-            </div>
-
-            {/* Footer Badges & Actions */}
-            <div className="flex items-center justify-between pt-2 border-t border-base-200/60 text-xs">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <span
-                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusMeta.pillClass}`}
-                >
-                  <span className={`w-1.5 h-1.5 rounded-full ${statusMeta.dotColor}`} />
-                  {statusMeta.shortLabel}
-                </span>
-                {d.is_stackable && (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary border border-primary/20">
-                    <Layers className="w-2.5 h-2.5" /> Stack
-                  </span>
-                )}
-              </div>
-
-              <div className="flex items-center gap-1">
-                {onCalculate && (
-                  <div className="tooltip tooltip-top" data-tip="Simulate Discount">
+            {/* Pure Perforated Stamp-Cut Coupon Ticket */}
+            <DiscountCouponTicket
+              discount={d}
+              colorIndex={idx}
+              isCopied={isCopied}
+              onCopyCode={(item) => onCopyCode?.(item, `card-code-${item.id}`)}
+              onInspect={onInspect}
+              stubFooter={
+                onCalculate ? (
+                  <div className="tooltip tooltip-top" data-tip="Simulate checkout discount">
                     <button
                       type="button"
                       onClick={() => onCalculate(d)}
-                      className="p-1.5 rounded-lg hover:bg-primary/10 text-base-content/60 hover:text-primary transition-colors cursor-pointer"
+                      className="w-full py-1 px-2.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-base-100 text-emerald-700 dark:text-emerald-300 border border-emerald-500/35 hover:bg-emerald-600 hover:text-white hover:border-emerald-600 transition-all cursor-pointer inline-flex items-center justify-center gap-1 shadow-2xs"
                     >
-                      <Calculator className="w-3.5 h-3.5" />
+                      <Calculator className="w-3 h-3 shrink-0" />
+                      <span>Simulate</span>
                     </button>
                   </div>
-                )}
+                ) : null
+              }
+            />
 
+            {/* Bottom Actions Strip */}
+            <div className="pt-1.5 border-t border-base-200/70 flex items-center justify-between gap-2 px-1">
+              <button
+                type="button"
+                onClick={() => (onOpenPage ? onOpenPage(d) : onInspect?.(d))}
+                className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
+              >
+                Open Campaign →
+              </button>
+
+              <div className="flex items-center gap-0.5 shrink-0">
                 {onInspect && (
                   <div className="tooltip tooltip-top" data-tip="Quick Preview">
                     <button

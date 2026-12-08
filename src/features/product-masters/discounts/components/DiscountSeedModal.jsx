@@ -4,7 +4,7 @@ import { Sparkles, CheckCircle2, X, HelpCircle } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../../company/components/index.js";
-import { useCompanies } from "../../../company/hooks/useCompanies.js";
+import { toast } from "../../../../common/components/toast/index.js";
 import {
   STANDARD_DISCOUNT_TEMPLATES,
   DISCOUNT_TYPES,
@@ -32,12 +32,9 @@ export default function DiscountSeedModal({
     onClose
   );
 
-  const { data: companiesResp } = useCompanies(
-    { limit: 100, status: "active" },
-    { enabled: Boolean(isOpen && canSelectCompany) }
+  const [companyId, setCompanyId] = useState(
+    userCompanyId ? String(userCompanyId) : defaultCompanyId ? String(defaultCompanyId) : ""
   );
-
-  const [companyId, setCompanyId] = useState(userCompanyId || defaultCompanyId || "");
 
   useEffect(() => {
     if (!isOpen) return;
@@ -46,16 +43,18 @@ export default function DiscountSeedModal({
     } else if (defaultCompanyId) {
       setCompanyId(String(defaultCompanyId));
     } else {
-      const raw = companiesResp?.data || companiesResp?.companies || companiesResp || [];
-      const firstId = Array.isArray(raw) && raw[0]?.id ? String(raw[0].id) : "";
-      setCompanyId((prev) => prev || firstId);
+      setCompanyId("");
     }
-  }, [isOpen, userCompanyId, defaultCompanyId, companiesResp]);
+  }, [isOpen, userCompanyId, defaultCompanyId]);
 
   if (!isRendered) return null;
 
   const handleSeed = () => {
     const targetCompanyId = canSelectCompany ? companyId : userCompanyId || null;
+    if (canSelectCompany && !targetCompanyId) {
+      toast.error("Please select a target company");
+      return;
+    }
     onConfirm?.(targetCompanyId ? Number(targetCompanyId) : undefined);
   };
 

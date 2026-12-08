@@ -24,7 +24,6 @@ import { Button } from "../../../../common/components/ui/buttons/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../../company/components/index.js";
 import FormSelect from "./FormSelect.jsx";
-import { useCompanies } from "../../../company/hooks/useCompanies.js";
 import { useCategories } from "../../categories/hooks/useCategories.js";
 import { useSubcategories } from "../../sub-categories/hooks/useSubCategories.js";
 import { useBrands, useAllBrands } from "../../brand/hooks/useBrands.js";
@@ -81,18 +80,8 @@ export default function ProductFormModal({
   const userCompanyId = currentUser?.companyId || currentUser?.company_id;
   const canSelectCompany = (roleCode === "SUPERADMIN" || roleCode === "ADMIN") && !userCompanyId;
 
-  // Companies directory
-  const { data: companiesResp } = useCompanies({ limit: 100, status: "active" });
-  const companies = Array.isArray(companiesResp?.data)
-    ? companiesResp.data
-    : Array.isArray(companiesResp?.data?.companies)
-    ? companiesResp.data.companies
-    : Array.isArray(companiesResp)
-    ? companiesResp
-    : [];
-
   const [companyId, setCompanyId] = useState("");
-  const effectiveCompanyId = companyId || initialCompanyId || userCompanyId || (companies[0]?.id ? String(companies[0].id) : "");
+  const effectiveCompanyId = companyId || initialCompanyId || userCompanyId || "";
 
   // Relational Lookups scoped to effectiveCompanyId
   const { data: categoriesResp } = useCategories({
@@ -283,7 +272,7 @@ export default function ProductFormModal({
           }))
         );
       } else {
-        const defaultComp = initialCompanyId || userCompanyId || (companies[0]?.id ? String(companies[0].id) : "");
+        const defaultComp = initialCompanyId || userCompanyId || "";
         setCompanyId(defaultComp);
         setCodeManuallyEdited(false);
         setFormData({

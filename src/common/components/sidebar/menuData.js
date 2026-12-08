@@ -71,6 +71,7 @@ export const SIDEBAR_MENU_DATA = [
       { id: "prod-price-history", title: "Price History", to: "/products/price-history" },
       { id: "prod-taxes", title: "Taxes", to: "/products/taxes" },
       { id: "prod-discounts", title: "Discounts", to: "/products/discounts" },
+      { id: "prod-product-discounts", title: "Product Discounts", to: "/products/product-discounts" },
     ],
   },
   {

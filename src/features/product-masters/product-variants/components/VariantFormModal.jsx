@@ -246,10 +246,10 @@ export default function VariantFormModal({
         }))
       );
     } else {
-      const firstCompId = userCompanyId || defaultCompanyId || companies[0]?.id || "";
+      const initialCompId = userCompanyId || defaultCompanyId || "";
       setForm({
         ...INITIAL_FORM,
-        company_id: firstCompId ? String(firstCompId) : "",
+        company_id: initialCompId ? String(initialCompId) : "",
         product_id: defaultProductId ? String(defaultProductId) : "",
       });
       setImages([]);
@@ -421,6 +421,9 @@ export default function VariantFormModal({
 
   const validate = () => {
     const nextErrors = {};
+    if (mode === "add" && canSelectCompany && !form.company_id) {
+      nextErrors.company_id = "Please select a company";
+    }
     if (mode === "add" && !form.product_id) {
       nextErrors.product_id = "Please select a parent product";
     }
@@ -607,6 +610,7 @@ export default function VariantFormModal({
                     <FormSelect
                       label="Company *"
                       value={form.company_id}
+                      error={errors.company_id}
                       options={companies.map((c) => ({
                         value: String(c.id),
                         label:

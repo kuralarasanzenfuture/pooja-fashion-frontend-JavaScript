@@ -61,6 +61,8 @@ export const ROUTES = {
   TAX_VIEW: "/products/taxes/:id",
   DISCOUNTS: "/products/discounts",
   DISCOUNT_VIEW: "/products/discounts/:id",
+  PRODUCT_DISCOUNTS: "/products/product-discounts",
+  PRODUCT_DISCOUNT_VIEW: "/products/product-discounts/:id",
   PRICES: "/products/prices",
   BARCODES: "/products/barcodes",
   IMAGES: "/products/images",

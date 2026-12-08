@@ -1,4 +1,6 @@
 export { default as DiscountThumb } from "./DiscountThumb.jsx";
+export { default as DiscountCouponTicket } from "./DiscountCouponTicket.jsx";
+export { default as DiscountCampaignPicker } from "./DiscountCampaignPicker.jsx";
 export { default as DiscountTableView } from "./DiscountTableView.jsx";
 export { default as DiscountCardsView } from "./DiscountCardsView.jsx";
 export { default as DiscountsSkeleton } from "./DiscountsSkeleton.jsx";

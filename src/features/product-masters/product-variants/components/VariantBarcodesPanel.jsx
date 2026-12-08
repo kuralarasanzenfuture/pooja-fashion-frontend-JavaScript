@@ -204,7 +204,7 @@ export default function VariantBarcodesPanel({
             Click "Auto-Generate Barcode" above to let the backend issue a verified GS1-13 scanner code immediately.
           </p>
           <Button
-            variant="primary"
+            variant="clip-six"
             size="sm"
             icon={Sparkles}
             loading={autoGenMutation.isPending}

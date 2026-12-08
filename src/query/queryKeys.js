@@ -266,6 +266,19 @@ export const queryKeys = {
     byProduct: (productId) => ["productTaxes", "byProduct", productId],
     resolve: (params) => ["productTaxes", "resolve", params],
   },
+
+  productDiscounts: {
+    all: ["productDiscounts"],
+    list: (params) => ["productDiscounts", "list", params],
+    allList: (params) => ["productDiscounts", "allList", params],
+    stats: (params) => ["productDiscounts", "stats", params],
+    detail: (id) => ["productDiscounts", "detail", id],
+    resolve: (params) => ["productDiscounts", "resolve", params],
+    byCompany: (companyId, params) => ["productDiscounts", "byCompany", companyId, params],
+    byProduct: (productId, params) => ["productDiscounts", "byProduct", productId, params],
+    byVariant: (variantId, params) => ["productDiscounts", "byVariant", variantId, params],
+    byDiscount: (discountId, params) => ["productDiscounts", "byDiscount", discountId, params],
+  },
 };
 
 
