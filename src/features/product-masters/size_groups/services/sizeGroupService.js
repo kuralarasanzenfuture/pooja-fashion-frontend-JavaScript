@@ -21,8 +21,18 @@ export const getSizeGroups = async (params = {}) => {
  * @param {Object} params - { company_id, is_active, search, sortBy, sortOrder }
  */
 export const getAllSizeGroups = async (params = {}) => {
-  const response = await api.get(`${BASE_URL}/all`, { params });
-  return response.data;
+  try {
+    const response = await api.get(`${BASE_URL}/all`, { params });
+    if (response?.data) return response.data;
+  } catch (err) {
+    // Fallback to getSizeGroups with limit 100
+  }
+  try {
+    const fallback = await api.get(BASE_URL, { params: { ...params, limit: 100 } });
+    return fallback.data;
+  } catch {
+    return { data: [] };
+  }
 };
 
 /**

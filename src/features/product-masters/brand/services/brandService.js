@@ -41,8 +41,18 @@ export const getBrands = async (params = {}) => {
  * @param {Object} params - { company_id, is_active, has_logo, search, sortBy, sortOrder }
  */
 export const getAllBrands = async (params = {}) => {
-  const response = await api.get(`${BASE_URL}/all`, { params });
-  return response.data;
+  try {
+    const response = await api.get(`${BASE_URL}/all`, { params });
+    if (response?.data) return response.data;
+  } catch (err) {
+    // Graceful fallback to getBrands with limit 100 if /all route does not exist
+  }
+  try {
+    const fallback = await api.get(BASE_URL, { params: { ...params, limit: 100 } });
+    return fallback.data;
+  } catch {
+    return { data: [] };
+  }
 };
 
 /**

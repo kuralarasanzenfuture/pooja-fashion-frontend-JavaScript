@@ -18,6 +18,7 @@ import {
 import PageHeader from "../../../common/components/PageHeader.jsx";
 import { Button } from "../../../common/components/ui/buttons/index.js";
 import Pagination from "../../../common/components/ui/pagination/Pagination.jsx";
+import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import { toast } from "../../../common/components/toast/index.js";
 import {
   useUsers,
@@ -497,30 +498,18 @@ export default function UsersPage() {
 
             <div className="w-px h-6 bg-base-300 hidden sm:block shrink-0" />
 
-            {/* View Mode Toggle */}
-            <div className="flex items-center p-0.5 bg-base-200 rounded-xl border border-base-300 shrink-0">
-              <button
-                onClick={() => setViewMode("table")}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
-                  viewMode === "table"
-                    ? "bg-base-100 text-primary shadow-xs"
-                    : "text-base-content/50 hover:text-base-content"
-                }`}
-                title="Table view"
-              >
-                <TableIcon className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode("cards")}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all ${
-                  viewMode === "cards"
-                    ? "bg-base-100 text-primary shadow-xs"
-                    : "text-base-content/50 hover:text-base-content"
-                }`}
-                title="Grid cards view"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
+            {/* View Mode Toggle with SlidingTabs */}
+            <div className="flex items-center shrink-0">
+              <SlidingTabs
+                tabs={[
+                  { id: "table", icon: TableIcon, label: "Table" },
+                  { id: "cards", icon: LayoutGrid, label: "Cards" },
+                ]}
+                activeTab={viewMode}
+                onChange={setViewMode}
+                variant="segmented"
+                size="xs"
+              />
             </div>
           </div>
         </div>
@@ -626,28 +615,32 @@ export default function UsersPage() {
             )}
           </div>
         </div>
-      ) : viewMode === "table" ? (
-        <UsersTable
-          users={users}
-          loggedInUser={loggedInUser}
-          onOpenDetails={handleOpenDetails}
-          onOpenEdit={handleOpenEdit}
-          onOpenResetPassword={handleOpenResetPassword}
-          onOpenDelete={handleOpenDelete}
-          onToggleStatus={handleToggleStatus}
-          getStatusBadge={getStatusBadge}
-        />
       ) : (
-        <UserCardsView
-          users={users}
-          loggedInUser={loggedInUser}
-          onOpenDetails={handleOpenDetails}
-          onOpenEdit={handleOpenEdit}
-          onOpenResetPassword={handleOpenResetPassword}
-          onOpenDelete={handleOpenDelete}
-          onToggleStatus={handleToggleStatus}
-          getStatusBadge={getStatusBadge}
-        />
+        <AnimatedTabContent activeTab={viewMode}>
+          {viewMode === "table" ? (
+            <UsersTable
+              users={users}
+              loggedInUser={loggedInUser}
+              onOpenDetails={handleOpenDetails}
+              onOpenEdit={handleOpenEdit}
+              onOpenResetPassword={handleOpenResetPassword}
+              onOpenDelete={handleOpenDelete}
+              onToggleStatus={handleToggleStatus}
+              getStatusBadge={getStatusBadge}
+            />
+          ) : (
+            <UserCardsView
+              users={users}
+              loggedInUser={loggedInUser}
+              onOpenDetails={handleOpenDetails}
+              onOpenEdit={handleOpenEdit}
+              onOpenResetPassword={handleOpenResetPassword}
+              onOpenDelete={handleOpenDelete}
+              onToggleStatus={handleToggleStatus}
+              getStatusBadge={getStatusBadge}
+            />
+          )}
+        </AnimatedTabContent>
       )}
 
       {/* Pagination */}

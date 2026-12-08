@@ -334,10 +334,9 @@ export default function TaxDetailsModal({
         <div className="px-6 py-4 bg-base-200/60 border-t border-base-200 flex items-center justify-between gap-3 shrink-0">
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={handleClose}
-            className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
           >
             Close
           </Button>
@@ -345,15 +344,14 @@ export default function TaxDetailsModal({
           {onEdit && (
             <Button
               type="button"
-              variant="primary"
+              variant="clip-six"
               size="sm"
+              icon={Edit}
               onClick={() => {
                 handleClose();
                 onEdit(tax);
               }}
-              className="rounded-xl text-xs font-bold px-5 gap-1.5 cursor-pointer shadow-md shadow-primary/20"
             >
-              <Edit className="w-3.5 h-3.5" />
               Edit Tax Slab
             </Button>
           )}

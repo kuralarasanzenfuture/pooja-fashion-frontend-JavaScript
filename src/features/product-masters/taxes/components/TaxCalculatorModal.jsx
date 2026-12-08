@@ -420,23 +420,21 @@ export default function TaxCalculatorModal({
         <div className="px-6 py-4 bg-base-200/60 border-t border-base-200 flex items-center justify-between gap-3 shrink-0">
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={handleClose}
-            className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
           >
             Close
           </Button>
 
           <Button
             type="button"
-            variant="primary"
+            variant="clip-six"
             size="sm"
             onClick={runCalculation}
             loading={calculateMutation.isPending}
-            className="rounded-xl text-xs font-bold px-5 gap-1.5 cursor-pointer shadow-md shadow-primary/20"
+            icon={RefreshCw}
           >
-            <RefreshCw className="w-3.5 h-3.5" />
             Recalculate
           </Button>
         </div>

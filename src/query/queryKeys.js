@@ -9,6 +9,13 @@ export const queryKeys = {
     all: ["products"],
     list: (params) => ["products", "list", params],
     detail: (id) => ["products", "detail", id],
+    full: (id) => ["products", "full", id],
+    byCode: (companyId, code) => ["products", "byCode", companyId, code],
+    variants: (id) => ["products", "variants", id],
+    barcodes: (id) => ["products", "barcodes", id],
+    images: (id) => ["products", "images", id],
+    prices: (id) => ["products", "prices", id],
+    taxes: (id) => ["products", "taxes", id],
   },
 
   suppliers: {
@@ -203,6 +210,61 @@ export const queryKeys = {
     detail: (id) => ["taxes", "detail", id],
     byCompany: (companyId, params) => ["taxes", "byCompany", companyId, params],
     byCode: (companyId, code) => ["taxes", "byCode", companyId, code],
+  },
+
+  discounts: {
+    all: ["discounts"],
+    list: (params) => ["discounts", "list", params],
+    allList: (params) => ["discounts", "allList", params],
+    stats: (params) => ["discounts", "stats", params],
+    detail: (id) => ["discounts", "detail", id],
+    byCompany: (companyId, params) => ["discounts", "byCompany", companyId, params],
+    byCode: (companyId, code) => ["discounts", "byCode", companyId, code],
+  },
+
+  productVariants: {
+    all: ["productVariants"],
+    list: (params) => ["productVariants", "list", params],
+    byProduct: (productId, params) => ["productVariants", "byProduct", productId, params],
+    detail: (id) => ["productVariants", "detail", id],
+    full: (id) => ["productVariants", "full", id],
+  },
+
+  variantItems: {
+    all: ["variantItems"],
+    list: (params) => ["variantItems", "list", params],
+    byVariant: (variantId) => ["variantItems", "byVariant", variantId],
+    byProduct: (productId) => ["variantItems", "byProduct", productId],
+    detail: (id) => ["variantItems", "detail", id],
+  },
+
+  productBarcodes: {
+    all: ["productBarcodes"],
+    list: (params) => ["productBarcodes", "list", params],
+    byVariant: (variantId) => ["productBarcodes", "byVariant", variantId],
+    scan: (companyId, barcode) => ["productBarcodes", "scan", companyId, barcode],
+  },
+
+  productPrices: {
+    all: ["productPrices"],
+    list: (params) => ["productPrices", "list", params],
+    current: (params) => ["productPrices", "current", params],
+    history: (params) => ["productPrices", "history", params],
+    historyByPrice: (id, params) => ["productPrices", "historyByPrice", id, params],
+    detail: (id) => ["productPrices", "detail", id],
+  },
+
+  productImages: {
+    all: ["productImages"],
+    list: (params) => ["productImages", "list", params],
+    byProduct: (productId, params) => ["productImages", "byProduct", productId, params],
+  },
+
+  productTaxes: {
+    all: ["productTaxes"],
+    list: (params) => ["productTaxes", "list", params],
+    byProduct: (productId) => ["productTaxes", "byProduct", productId],
+    resolve: (params) => ["productTaxes", "resolve", params],
   },
 };
 

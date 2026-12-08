@@ -93,11 +93,10 @@ export default function TaxDeleteModal({
         <div className="px-6 py-4 bg-base-200/60 border-t border-base-200 flex items-center justify-end gap-3 shrink-0">
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={handleClose}
             disabled={isDeleting}
-            className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
           >
             Cancel
           </Button>

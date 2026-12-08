@@ -27,6 +27,7 @@ import PageHeader from "../../../common/components/PageHeader.jsx";
 import { Button } from "../../../common/components/ui/buttons/index.js";
 import { DropdownSelect } from "../../../common/components/ui/select/index.js";
 import Pagination from "../../../common/components/ui/pagination/Pagination.jsx";
+import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import { toast } from "../../../common/components/toast/index.js";
 import {
   useBanks,
@@ -489,32 +490,18 @@ export default function BankMasterPage() {
         description="Comprehensive repository of Indian scheduled commercial banks, cooperative institutions, and branch routing clearing codes."
         actions={
           <div className="flex items-center gap-2.5">
-            {/* View Mode Toggle */}
-            <div className="flex items-center bg-base-200/80 rounded-xl p-1 border border-base-300">
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  viewMode === "table"
-                    ? "bg-base-100 text-primary shadow-2xs font-semibold"
-                    : "text-base-content/60 hover:text-base-content"
-                }`}
-                title="Table View"
-              >
-                <TableIcon className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  viewMode === "cards"
-                    ? "bg-base-100 text-primary shadow-2xs font-semibold"
-                    : "text-base-content/60 hover:text-base-content"
-                }`}
-                title="Cards View"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
+            {/* View Mode Toggle with SlidingTabs */}
+            <div className="flex items-center">
+              <SlidingTabs
+                tabs={[
+                  { id: "table", icon: TableIcon, label: "Table" },
+                  { id: "cards", icon: LayoutGrid, label: "Cards" },
+                ]}
+                activeTab={viewMode}
+                onChange={setViewMode}
+                variant="segmented"
+                size="xs"
+              />
             </div>
 
             <Button
@@ -787,7 +774,9 @@ export default function BankMasterPage() {
             )}
           </div>
         </div>
-      ) : viewMode === "table" ? (
+      ) : (
+        <AnimatedTabContent activeTab={viewMode}>
+          {viewMode === "table" ? (
         /* TABLE VIEW - Matching CompanyTable with smooth staggered entrance animation */
         <div className="bg-base-100 rounded-xl border border-base-300 overflow-hidden shadow-2xs">
           <div className="overflow-x-auto scroll-smooth">
@@ -1137,6 +1126,8 @@ export default function BankMasterPage() {
             />
           </div>
         </div>
+      )}
+        </AnimatedTabContent>
       )}
 
       {/* Modals */}

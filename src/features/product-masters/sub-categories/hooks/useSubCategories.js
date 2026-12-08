@@ -28,6 +28,9 @@ export const useSubcategories = (params = {}, options = {}) => {
   });
 };
 
+// Alias with camelCase "useSubCategories" for developer convenience
+export const useSubCategories = useSubcategories;
+
 /**
  * Hook to fetch single subcategory by ID
  * @param {number|string} id - Subcategory ID

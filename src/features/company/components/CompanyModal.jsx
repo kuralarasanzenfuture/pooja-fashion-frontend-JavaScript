@@ -21,6 +21,7 @@ import {
 import { Button } from "../../../common/components/ui/buttons/index.js";
 import ImageViewerModal from "../../../common/components/ui/ImageViewerModal.jsx";
 import { DropdownSelect } from "../../../common/components/ui/select/index.js";
+import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import { generateCompanyCode } from "../services/companyService.js";
 import useModalAnimation from "../../../common/hooks/useModalAnimation.js";
 
@@ -375,30 +376,19 @@ export default function CompanyModal({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-2 px-6 py-2.5 border-b border-base-300 bg-base-200/40 overflow-x-auto">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-2 py-2 px-3 text-xs sm:text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
-                  isActive
-                    ? "bg-primary text-primary-content shadow-sm shadow-primary/20"
-                    : "text-base-content/60 hover:text-base-content hover:bg-base-200"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5" strokeWidth={2} />
-                <span>{tab.label}</span>
-              </button>
-            );
-          })}
+        <div className="flex items-center px-6 py-2 border-b border-base-300 bg-base-200/40 overflow-x-auto scrollbar-none shrink-0">
+          <SlidingTabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            variant="segmented"
+            size="xs"
+          />
         </div>
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
+          <AnimatedTabContent activeTab={activeTab}>
           {/* TAB 1: IDENTITY */}
           {activeTab === "identity" && (
             <div className="space-y-5">
@@ -894,6 +884,7 @@ export default function CompanyModal({
               </div>
             </div>
           )}
+          </AnimatedTabContent>
 
           {/* Footer */}
           <div className="pt-4 mt-1 border-t border-base-200 flex items-center justify-between gap-3">

@@ -41,7 +41,7 @@ export default function Header({
         {/* Luxury Golden & Sapphire Top Hairline Highlight */}
         {/* <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#0a1128] via-[#1e3a8a] to-[#d4af37]" /> */}
 
-        <div className="px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="px-3 sm:px-6 lg:px-8 h-16 sm:h-[72px] lg:h-[76px] flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand & Mobile Hamburger */}
           <HeaderBrand
             mobileMenuOpen={mobileMenuOpen}

@@ -22,6 +22,7 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import {
   useCompanyBanksByCompany,
   useCreateCompanyBank,
@@ -159,33 +160,19 @@ export default function CompanyBanksTab({ companyId, companyName }) {
         </div>
 
         <div className="flex items-center gap-2.5 flex-wrap">
-          {/* View mode toggle */}
+          {/* View mode toggle with SlidingTabs */}
           {bankAccounts.length > 0 && (
-            <div className="flex items-center bg-base-200/80 rounded-xl p-1 border border-base-300">
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  viewMode === "cards"
-                    ? "bg-base-100 text-primary shadow-2xs font-semibold"
-                    : "text-base-content/60 hover:text-base-content"
-                }`}
-                title="Card View"
-              >
-                <LayoutGrid className="w-4 h-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`p-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
-                  viewMode === "table"
-                    ? "bg-base-100 text-primary shadow-2xs font-semibold"
-                    : "text-base-content/60 hover:text-base-content"
-                }`}
-                title="Table View"
-              >
-                <TableIcon className="w-4 h-4" />
-              </button>
+            <div className="flex items-center">
+              <SlidingTabs
+                tabs={[
+                  { id: "cards", icon: LayoutGrid, label: "Cards" },
+                  { id: "table", icon: TableIcon, label: "Table" },
+                ]}
+                activeTab={viewMode}
+                onChange={setViewMode}
+                variant="segmented"
+                size="xs"
+              />
             </div>
           )}
 
@@ -225,7 +212,9 @@ export default function CompanyBanksTab({ companyId, companyName }) {
             Register First Bank Account
           </Button>
         </div>
-      ) : viewMode === "table" ? (
+      ) : (
+        <AnimatedTabContent activeTab={viewMode}>
+          {viewMode === "table" ? (
         /* TABLE VIEW */
         <div className="bg-base-100 rounded-xl border border-base-300 overflow-hidden shadow-2xs">
           <div className="overflow-x-auto">
@@ -643,6 +632,8 @@ export default function CompanyBanksTab({ companyId, companyName }) {
             );
           })}
         </div>
+          )}
+        </AnimatedTabContent>
       )}
 
       {/* Account Create / Edit Modal */}

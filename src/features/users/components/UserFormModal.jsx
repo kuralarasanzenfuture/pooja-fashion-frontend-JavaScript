@@ -18,6 +18,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { useRoles } from "../../roles/hooks/useRoles.js";
 import { useCompanies } from "../../company/hooks/useCompanies.js";
@@ -426,36 +427,23 @@ export default function UserFormModal({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center px-6 pt-2 border-b border-base-200/80 bg-base-200/20 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("credentials")}
-            className={`pb-3 pt-1 px-3 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-              activeTab === "credentials"
-                ? "border-primary text-primary"
-                : "border-transparent text-base-content/60 hover:text-base-content"
-            }`}
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            Login & Account
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("assignment")}
-            className={`pb-3 pt-1 px-3 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-              activeTab === "assignment"
-                ? "border-primary text-primary"
-                : "border-transparent text-base-content/60 hover:text-base-content"
-            }`}
-          >
-            <Shield className="w-3.5 h-3.5" />
-            Role & Security
-          </button>
+        <div className="flex items-center px-6 pt-2 bg-base-200/20 shrink-0">
+          <SlidingTabs
+            tabs={[
+              { id: "credentials", label: "Login & Account", icon: KeyRound },
+              { id: "assignment", label: "Role & Security", icon: Shield },
+            ]}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            variant="underline"
+            size="xs"
+          />
         </div>
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           <div className="p-6 space-y-4 flex-1 overflow-y-auto">
+            <AnimatedTabContent activeTab={activeTab}>
             {/* TAB 1: Credentials */}
             {activeTab === "credentials" && (
               <div className="space-y-4">
@@ -706,6 +694,7 @@ export default function UserFormModal({
                 </div>
               </div>
             )}
+            </AnimatedTabContent>
           </div>
 
           {/* Modal Actions Footer */}

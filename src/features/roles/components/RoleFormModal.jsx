@@ -14,6 +14,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { useCompanies } from "../../company/hooks/useCompanies.js";
 import { CompanySelect } from "../../company/components/index.js";
@@ -543,39 +544,28 @@ export default function RoleFormModal({
         )}
 
         {/* Navigation Tabs */}
-        <div className="flex items-center px-6 pt-2 border-b border-base-200/80 bg-base-200/20 shrink-0">
-          <button
-            type="button"
-            onClick={() => setActiveTab("general")}
-            className={`pb-3 pt-1 px-3 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-              activeTab === "general"
-                ? "border-primary text-primary"
-                : "border-transparent text-base-content/60 hover:text-base-content"
-            }`}
-          >
-            <Layers className="w-3.5 h-3.5" />
-            General Information
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("permissions")}
-            className={`pb-3 pt-1 px-3 text-xs font-semibold border-b-2 transition-all flex items-center gap-1.5 ${
-              activeTab === "permissions"
-                ? "border-primary text-primary"
-                : "border-transparent text-base-content/60 hover:text-base-content"
-            }`}
-          >
-            <KeyRound className="w-3.5 h-3.5" />
-            Module Permissions
-            <span className="ml-1 px-1.5 py-0.2 rounded-full text-[10px] bg-primary/10 text-primary font-bold">
-              {form.permissions?.length || 0}
-            </span>
-          </button>
+        <div className="flex items-center px-6 pt-2 bg-base-200/20 shrink-0">
+          <SlidingTabs
+            tabs={[
+              { id: "general", label: "General Information", icon: Layers },
+              {
+                id: "permissions",
+                label: "Module Permissions",
+                icon: KeyRound,
+                badge: form.permissions?.length || 0,
+              },
+            ]}
+            activeTab={activeTab}
+            onChange={setActiveTab}
+            variant="underline"
+            size="xs"
+          />
         </div>
 
         {/* Modal Form Content */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
           <div className="p-6 space-y-5 flex-1 overflow-y-auto">
+            <AnimatedTabContent activeTab={activeTab}>
             {/* TAB 1: General Info */}
             {activeTab === "general" && (
               <div className="space-y-4">
@@ -858,6 +848,7 @@ export default function RoleFormModal({
                 </div>
               </div>
             )} */}
+            </AnimatedTabContent>
           </div>
 
           {/* Modal Actions Footer */}

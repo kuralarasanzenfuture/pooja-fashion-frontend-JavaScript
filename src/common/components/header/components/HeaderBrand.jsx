@@ -4,7 +4,7 @@ import { Menu, X } from "lucide-react";
 import { toggleSidebar } from "../../../../redux/ui/uiSlice.js";
 import { ROUTES } from "../../../../constants/routes.js";
 import appConfig from "../../../../config/appConfig.js";
-import brandLogo from "../../../../assets/logo/pooja_emblem_transparent.png";
+import brandLogo from "../images/pooja-header-brand.png";
 
 export default function HeaderBrand({
   mobileMenuOpen,
@@ -57,16 +57,16 @@ export default function HeaderBrand({
       </button>
 
       {/* Luxury Brand Logo & Store Name */}
-      <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2 sm:gap-3 group shrink-0">
-        <div className="relative shrink-0">
-          <div className="w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-2xl bg-white dark:bg-base-200/90 p-1 flex items-center justify-center shadow-xs border border-base-300/90 ring-1 ring-primary/20 group-hover:scale-105 group-hover:shadow-md transition-all duration-200 overflow-hidden">
-            <img
-              src={brandLogo}
-              alt="Pooja Fashion logo"
-              className="w-full h-full object-contain filter drop-shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
-            />
-          </div>
-          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full bg-emerald-500 border-2 border-base-100 ring-1 ring-emerald-400/40" />
+      <Link to={ROUTES.DASHBOARD} className="flex items-center gap-2.5 sm:gap-3.5 group shrink-0">
+        <div className="shrink-0 flex items-center">
+          <img
+            src={brandLogo}
+            alt="Pooja Fashion & Textiles logo"
+            draggable={false}
+            loading="eager"
+            decoding="async"
+            className="h-12 sm:h-14 md:h-16 lg:h-[68px] w-auto object-contain select-none transition-transform duration-200 group-hover:scale-105 filter drop-shadow-[0_1px_2px_rgba(15,23,42,0.08)]"
+          />
         </div>
 
         <div className="flex flex-col shrink-0">

@@ -2,6 +2,15 @@ import React, { useState, useRef, useEffect } from "react";
 import { Building, ChevronDown, Check, Search, AlertCircle } from "lucide-react";
 import { useCompanies } from "../hooks/useCompanies.js";
 
+const getCompName = (c) =>
+  c?.companyName || c?.company_name || c?.name || c?.legalName || c?.legal_name || (c?.id ? `Company #${c.id}` : "");
+
+const getCompCode = (c) =>
+  c?.companyCode || c?.company_code || c?.code || "";
+
+const getCompLegal = (c) =>
+  c?.legalName || c?.legal_name || "";
+
 /**
  * Premium DaisyUI Company Select Component
  * Replaces native HTML select with a luxury, accessible DaisyUI styled dropdown.
@@ -26,7 +35,12 @@ export default function CompanySelect({
     limit: 100,
     status: "active",
   });
-  const companies = companiesResponse?.data || [];
+  const rawCompanies =
+    companiesResponse?.data ||
+    companiesResponse?.companies ||
+    companiesResponse ||
+    [];
+  const companies = Array.isArray(rawCompanies) ? rawCompanies : [];
 
   const selectedCompany = companies.find((c) => String(c.id) === String(value));
 
@@ -34,11 +48,10 @@ export default function CompanySelect({
   const filteredCompanies = companies.filter((c) => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return (
-      c.companyName?.toLowerCase().includes(q) ||
-      c.companyCode?.toLowerCase().includes(q) ||
-      c.legalName?.toLowerCase().includes(q)
-    );
+    const name = getCompName(c).toLowerCase();
+    const code = getCompCode(c).toLowerCase();
+    const legal = getCompLegal(c).toLowerCase();
+    return name.includes(q) || code.includes(q) || legal.includes(q);
   });
 
   // Close when clicking outside
@@ -98,11 +111,11 @@ export default function CompanySelect({
           {selectedCompany ? (
             <div className="flex items-center gap-2 min-w-0">
               <span className="font-semibold text-base-content truncate">
-                {selectedCompany.companyName}
+                {getCompName(selectedCompany)}
               </span>
-              {selectedCompany.companyCode && (
+              {getCompCode(selectedCompany) && (
                 <span className="badge badge-sm badge-primary font-mono text-[10px] uppercase font-bold tracking-wider shrink-0">
-                  {selectedCompany.companyCode}
+                  {getCompCode(selectedCompany)}
                 </span>
               )}
             </div>
@@ -147,6 +160,9 @@ export default function CompanySelect({
             ) : (
               filteredCompanies.map((c) => {
                 const isSelected = String(c.id) === String(value);
+                const name = getCompName(c);
+                const code = getCompCode(c);
+                const legal = getCompLegal(c);
                 return (
                   <div
                     key={c.id}
@@ -170,9 +186,9 @@ export default function CompanySelect({
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
                           <span className="truncate text-xs sm:text-sm font-medium">
-                            {c.companyName}
+                            {name}
                           </span>
-                          {c.companyCode && (
+                          {code && (
                             <span
                               className={`badge badge-xs text-[9px] font-mono uppercase font-bold tracking-wider ${
                                 isSelected
@@ -180,17 +196,17 @@ export default function CompanySelect({
                                   : "badge-primary"
                               }`}
                             >
-                              {c.companyCode}
+                              {code}
                             </span>
                           )}
                         </div>
-                        {c.legalName && (
+                        {legal && (
                           <p
                             className={`text-[11px] truncate mt-0.5 ${
                               isSelected ? "text-white/80" : "text-base-content/50"
                             }`}
                           >
-                            {c.legalName}
+                            {legal}
                           </p>
                         )}
                       </div>

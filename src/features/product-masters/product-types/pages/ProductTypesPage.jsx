@@ -24,6 +24,7 @@ import {
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
 import Pagination from "../../../../common/components/ui/pagination/Pagination.jsx";
+import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/tabs/index.js";
 import { toast } from "../../../../common/components/toast/index.js";
 import {
   useProductTypes,
@@ -691,36 +692,18 @@ export default function ProductTypesPage() {
               </button>
             </div>
 
-            {/* View Mode Toggle (Table / Grid Cards) with Tooltips */}
-            <div className="flex items-center rounded-xl border border-base-300 p-0.5 bg-base-200/50">
-              <div className="tooltip tooltip-bottom" data-tip="Table View">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    viewMode === "table"
-                      ? "bg-base-100 text-primary shadow-xs"
-                      : "text-base-content/50 hover:text-base-content"
-                  }`}
-                  aria-label="Table View"
-                >
-                  <TableIcon className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="tooltip tooltip-bottom" data-tip="Cards View">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("cards")}
-                  className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
-                    viewMode === "cards"
-                      ? "bg-base-100 text-primary shadow-xs"
-                      : "text-base-content/50 hover:text-base-content"
-                  }`}
-                  aria-label="Cards View"
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-              </div>
+            {/* View Mode Toggle with SlidingTabs */}
+            <div className="flex items-center">
+              <SlidingTabs
+                tabs={[
+                  { id: "table", icon: TableIcon, label: "Table" },
+                  { id: "cards", icon: LayoutGrid, label: "Cards" },
+                ]}
+                activeTab={viewMode}
+                onChange={setViewMode}
+                variant="segmented"
+                size="xs"
+              />
             </div>
           </div>
         </div>
@@ -849,28 +832,32 @@ export default function ProductTypesPage() {
       {/* Main Content: Table or Cards view with Loading Skeletons */}
       {isLoading ? (
         <ProductTypesSkeleton viewMode={viewMode} rows={6} />
-      ) : viewMode === "table" ? (
-        <ProductTypeTableView
-          productTypes={productTypes}
-          onViewDetails={(pt) => setDetailsModal({ isOpen: true, data: pt })}
-          onEdit={(pt) => setFormModal({ open: true, mode: "edit", data: pt })}
-          onDelete={(pt) => setToDelete(pt)}
-          onToggleStatus={handleToggleStatus}
-          onCopyText={handleCopyText}
-          copiedKey={copiedKey}
-          statusUpdatingId={statusPendingId}
-        />
       ) : (
-        <ProductTypeCardsView
-          productTypes={productTypes}
-          onViewDetails={(pt) => setDetailsModal({ isOpen: true, data: pt })}
-          onEdit={(pt) => setFormModal({ open: true, mode: "edit", data: pt })}
-          onDelete={(pt) => setToDelete(pt)}
-          onToggleStatus={handleToggleStatus}
-          onCopyText={handleCopyText}
-          copiedKey={copiedKey}
-          statusUpdatingId={statusPendingId}
-        />
+        <AnimatedTabContent activeTab={viewMode}>
+          {viewMode === "table" ? (
+            <ProductTypeTableView
+              productTypes={productTypes}
+              onViewDetails={(pt) => setDetailsModal({ isOpen: true, data: pt })}
+              onEdit={(pt) => setFormModal({ open: true, mode: "edit", data: pt })}
+              onDelete={(pt) => setToDelete(pt)}
+              onToggleStatus={handleToggleStatus}
+              onCopyText={handleCopyText}
+              copiedKey={copiedKey}
+              statusUpdatingId={statusPendingId}
+            />
+          ) : (
+            <ProductTypeCardsView
+              productTypes={productTypes}
+              onViewDetails={(pt) => setDetailsModal({ isOpen: true, data: pt })}
+              onEdit={(pt) => setFormModal({ open: true, mode: "edit", data: pt })}
+              onDelete={(pt) => setToDelete(pt)}
+              onToggleStatus={handleToggleStatus}
+              onCopyText={handleCopyText}
+              copiedKey={copiedKey}
+              statusUpdatingId={statusPendingId}
+            />
+          )}
+        </AnimatedTabContent>
       )}
 
       {/* Pagination Strip */}

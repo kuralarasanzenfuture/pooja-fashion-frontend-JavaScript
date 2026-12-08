@@ -194,24 +194,22 @@ export default function TaxSeedModal({
         <div className="px-6 py-4 bg-base-200/60 border-t border-base-200 flex items-center justify-end gap-3 shrink-0">
           <Button
             type="button"
-            variant="secondary"
+            variant="outline"
             size="sm"
             onClick={handleClose}
             disabled={isSeeding}
-            className="rounded-xl text-xs font-semibold px-4 cursor-pointer"
           >
             Cancel
           </Button>
 
           <Button
             type="button"
-            variant="primary"
+            variant="clip-six"
             size="sm"
             onClick={handleSeed}
             loading={isSeeding}
-            className="rounded-xl text-xs font-bold px-5 gap-1.5 cursor-pointer shadow-md shadow-primary/20"
+            icon={Sparkles}
           >
-            <Sparkles className="w-3.5 h-3.5" />
             {isSeeding ? "Seeding Slabs..." : "Seed Default Slabs"}
           </Button>
         </div>

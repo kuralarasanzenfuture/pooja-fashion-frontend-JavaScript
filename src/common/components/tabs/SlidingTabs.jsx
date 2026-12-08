@@ -32,26 +32,22 @@ export default function SlidingTabs({
   const isAnimatingRef = useRef(false);
   const isMountedRef = useRef(false);
 
-  // Compute exact geometry of target tab button relative to container
-  const getTargetGeometry = useCallback(
-    (tabId) => {
-      const container = containerRef.current;
-      if (!container) return null;
-      const btn = container.querySelector(`[data-tab-id="${tabId}"]`);
-      if (!btn || !btn.offsetWidth) return null;
+  // Compute exact layout-local geometry of target tab button relative to container padding box.
+  // Uses offsetLeft/offsetTop/clientWidth rather than getBoundingClientRect() so CSS transforms
+  // (like modal opening scale transitions) never distort clip-path inset coordinates.
+  const getTargetGeometry = useCallback((tabId) => {
+    const container = containerRef.current;
+    if (!container) return null;
+    const btn = container.querySelector(`[data-tab-id="${tabId}"]`);
+    if (!btn || !btn.offsetWidth) return null;
 
-      const cRect = container.getBoundingClientRect();
-      const bRect = btn.getBoundingClientRect();
+    const l = Math.round(btn.offsetLeft);
+    const t = Math.round(btn.offsetTop);
+    const r = Math.round(Math.max(0, container.clientWidth - (btn.offsetLeft + btn.offsetWidth)));
+    const b = Math.round(Math.max(0, container.clientHeight - (btn.offsetTop + btn.offsetHeight)));
 
-      return {
-        t: Math.round(bRect.top - cRect.top),
-        r: Math.round(cRect.right - bRect.right),
-        b: Math.round(cRect.bottom - bRect.bottom),
-        l: Math.round(bRect.left - cRect.left),
-      };
-    },
-    []
-  );
+    return { t, r, b, l };
+  }, []);
 
   // Apply clip-path to pill element
   const setClip = useCallback(
@@ -113,7 +109,13 @@ export default function SlidingTabs({
       const isMovingRight = target.l > prev.l;
       const isMovingLeft = target.l < prev.l;
 
-      if (!isMovingRight && !isMovingLeft && target.t === prev.t) {
+      if (
+        !isMovingRight &&
+        !isMovingLeft &&
+        target.t === prev.t &&
+        target.r === prev.r &&
+        target.b === prev.b
+      ) {
         currentVisualRef.current = { ...target };
         setClip(target);
         return;
@@ -191,7 +193,20 @@ export default function SlidingTabs({
     };
   }, [activeTab, updatePill]);
 
-  // Clean resize observer: adjust pill when window/container changes, but NEVER interrupt active animation
+  const tabsSignature = tabs
+    .map((t) => `${t.id}:${t.label || t.title || ""}:${t.badge ?? ""}`)
+    .join("|");
+
+  // Re-sync pill bounds quietly if async badge counts or labels resize tabs
+  useEffect(() => {
+    if (!isMountedRef.current || isAnimatingRef.current) return;
+    const raf = requestAnimationFrame(() => {
+      if (!isAnimatingRef.current) updatePill(false);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [tabsSignature, updatePill]);
+
+  // Clean resize observer: adjust pill when window/container or tab buttons resize, never interrupting active animation
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -202,12 +217,13 @@ export default function SlidingTabs({
     });
 
     ro.observe(container);
+    container.querySelectorAll('[role="tab"]').forEach((btn) => ro.observe(btn));
 
     return () => {
       ro.disconnect();
       if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
     };
-  }, [updatePill]);
+  }, [updatePill, tabsSignature]);
 
   const sizeClasses =
     {
@@ -276,14 +292,16 @@ export default function SlidingTabs({
             data-tab-id={tab.id}
             aria-selected={isActive}
             onClick={() => onChange?.(tab.id)}
-            className={`relative z-10 flex items-center justify-center transition-colors duration-200 rounded-full cursor-pointer tracking-tight ${
+            className={`relative z-10 flex items-center justify-center shrink-0 whitespace-nowrap transition-colors duration-200 rounded-full cursor-pointer tracking-tight ${
               fullWidth ? "flex-1" : ""
             } ${sizeClasses} ${isActive ? activeTextClass : inactiveTextClass}`}
           >
             {Icon && (
               <Icon
                 className={`size-3.5 shrink-0 transition-transform duration-200 ${
-                  isActive ? "scale-105 opacity-100 text-primary-content" : "opacity-60"
+                  isActive
+                    ? `scale-105 opacity-100 ${variant === "underline" ? "text-primary" : "text-primary-content"}`
+                    : "opacity-60"
                 }`}
               />
             )}
@@ -292,9 +310,9 @@ export default function SlidingTabs({
               <span
                 className={`px-1.5 py-0.2 text-[10px] font-bold rounded-full ${
                   isActive
-                    ? variant === "pill"
-                      ? "bg-white/20 text-white"
-                      : "bg-primary/15 text-primary"
+                    ? variant === "underline"
+                      ? "bg-primary/15 text-primary"
+                      : "bg-white/20 text-primary-content"
                     : "bg-base-300 text-base-content/70"
                 }`}
               >

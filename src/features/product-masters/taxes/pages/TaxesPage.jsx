@@ -23,6 +23,7 @@ import {
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
 import Pagination from "../../../../common/components/ui/pagination/Pagination.jsx";
+import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/tabs/index.js";
 import { toast } from "../../../../common/components/toast/index.js";
 import {
   useTaxes,
@@ -431,7 +432,7 @@ export default function TaxesPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <div className="tooltip tooltip-bottom" data-tip="Refresh table">
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 icon={RefreshCw}
                 onClick={() => refetch()}
@@ -724,36 +725,18 @@ export default function TaxesPage() {
               </button>
             </div>
 
-            {/* View Mode Switcher */}
-            <div className="flex items-center p-0.5 rounded-xl border border-base-300 bg-base-200/50">
-              <div className="tooltip tooltip-bottom" data-tip="Table View">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("table")}
-                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                    viewMode === "table"
-                      ? "bg-primary text-primary-content shadow-xs"
-                      : "text-base-content/60 hover:text-base-content"
-                  }`}
-                  aria-label="Table View"
-                >
-                  <TableIcon className="w-4 h-4" />
-                </button>
-              </div>
-              <div className="tooltip tooltip-bottom" data-tip="Cards View">
-                <button
-                  type="button"
-                  onClick={() => setViewMode("cards")}
-                  className={`p-1.5 rounded-lg transition-all cursor-pointer ${
-                    viewMode === "cards"
-                      ? "bg-primary text-primary-content shadow-xs"
-                      : "text-base-content/60 hover:text-base-content"
-                  }`}
-                  aria-label="Cards View"
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </button>
-              </div>
+            {/* View Mode Switcher with SlidingTabs */}
+            <div className="flex items-center">
+              <SlidingTabs
+                tabs={[
+                  { id: "table", icon: TableIcon, label: "Table" },
+                  { id: "cards", icon: LayoutGrid, label: "Cards" },
+                ]}
+                activeTab={viewMode}
+                onChange={setViewMode}
+                variant="segmented"
+                size="xs"
+              />
             </div>
           </div>
         </div>
@@ -878,12 +861,12 @@ export default function TaxesPage() {
           </div>
           <div className="flex items-center justify-center gap-3 pt-2">
             {search || activeFiltersCount > 0 ? (
-              <Button variant="secondary" size="sm" onClick={handleResetFilters}>
+              <Button variant="outline" size="sm" onClick={handleResetFilters}>
                 Clear All Filters
               </Button>
             ) : (
               <Button
-                variant="primary"
+                variant="clip-six"
                 size="sm"
                 icon={Sparkles}
                 onClick={() => setSeedModalOpen(true)}
@@ -907,44 +890,48 @@ export default function TaxesPage() {
             </Button>
           </div>
         </div>
-      ) : viewMode === "table" ? (
-        <TaxTableView
-          taxes={taxesList}
-          onInspect={(tax) => setDetailsModal({ isOpen: true, data: tax })}
-          onEdit={(tax) =>
-            setFormModal({
-              open: true,
-              mode: "edit",
-              data: tax,
-            })
-          }
-          onDelete={(tax) => setDeleteModal({ isOpen: true, data: tax })}
-          onToggleStatus={handleToggleStatus}
-          onCopyCode={handleCopyCode}
-          onOpenCalculator={(tax) => setCalculatorModal({ isOpen: true, tax })}
-          copiedCode={copiedCode}
-          statusUpdatingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
-          statusPendingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
-        />
       ) : (
-        <TaxCardsView
-          taxes={taxesList}
-          onInspect={(tax) => setDetailsModal({ isOpen: true, data: tax })}
-          onEdit={(tax) =>
-            setFormModal({
-              open: true,
-              mode: "edit",
-              data: tax,
-            })
-          }
-          onDelete={(tax) => setDeleteModal({ isOpen: true, data: tax })}
-          onToggleStatus={handleToggleStatus}
-          onCopyCode={handleCopyCode}
-          onOpenCalculator={(tax) => setCalculatorModal({ isOpen: true, tax })}
-          copiedCode={copiedCode}
-          statusUpdatingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
-          statusPendingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
-        />
+        <AnimatedTabContent activeTab={viewMode}>
+          {viewMode === "table" ? (
+            <TaxTableView
+              taxes={taxesList}
+              onInspect={(tax) => setDetailsModal({ isOpen: true, data: tax })}
+              onEdit={(tax) =>
+                setFormModal({
+                  open: true,
+                  mode: "edit",
+                  data: tax,
+                })
+              }
+              onDelete={(tax) => setDeleteModal({ isOpen: true, data: tax })}
+              onToggleStatus={handleToggleStatus}
+              onCopyCode={handleCopyCode}
+              onOpenCalculator={(tax) => setCalculatorModal({ isOpen: true, tax })}
+              copiedCode={copiedCode}
+              statusUpdatingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
+              statusPendingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
+            />
+          ) : (
+            <TaxCardsView
+              taxes={taxesList}
+              onInspect={(tax) => setDetailsModal({ isOpen: true, data: tax })}
+              onEdit={(tax) =>
+                setFormModal({
+                  open: true,
+                  mode: "edit",
+                  data: tax,
+                })
+              }
+              onDelete={(tax) => setDeleteModal({ isOpen: true, data: tax })}
+              onToggleStatus={handleToggleStatus}
+              onCopyCode={handleCopyCode}
+              onOpenCalculator={(tax) => setCalculatorModal({ isOpen: true, tax })}
+              copiedCode={copiedCode}
+              statusUpdatingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
+              statusPendingId={statusUpdatingId || (updateStatusMutation.isPending ? updateStatusMutation.variables?.id : null)}
+            />
+          )}
+        </AnimatedTabContent>
       )}
 
       {/* Pagination Strip (Matching Brand & Product Types) */}

@@ -74,7 +74,7 @@ export default function TaxViewPage() {
           </p>
         </div>
         <Link to={ROUTES.TAXES || "/products/taxes"}>
-          <Button variant="primary" size="sm" icon={ArrowLeft}>
+          <Button variant="outline" size="sm" icon={ArrowLeft}>
             Back to Tax Master
           </Button>
         </Link>
@@ -124,7 +124,7 @@ export default function TaxViewPage() {
         actions={
           <div className="flex items-center gap-2">
             <Link to={ROUTES.TAXES || "/products/taxes"}>
-              <Button variant="secondary" size="sm" icon={ArrowLeft}>
+              <Button variant="outline" size="sm" icon={ArrowLeft}>
                 Back to Taxes
               </Button>
             </Link>
@@ -139,7 +139,7 @@ export default function TaxViewPage() {
             </Button>
 
             <Button
-              variant="primary"
+              variant="clip-six"
               size="sm"
               icon={Edit}
               onClick={() => setFormModalOpen(true)}
@@ -148,11 +148,10 @@ export default function TaxViewPage() {
             </Button>
 
             <Button
-              variant="secondary"
+              variant="clip-four"
               size="sm"
               icon={Trash2}
               onClick={() => setDeleteModalOpen(true)}
-              className="text-rose-600 hover:bg-rose-500/10 hover:border-rose-500/30"
             />
           </div>
         }

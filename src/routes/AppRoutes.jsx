@@ -45,6 +45,23 @@ import {
   TaxesPage,
   TaxViewPage,
 } from "../features/product-masters/taxes/index.js";
+import {
+  DiscountsPage,
+  DiscountViewPage,
+} from "../features/product-masters/discounts/index.js";
+import { PriceHistoryPage } from "../features/product-masters/price-history/index.js";
+import { ProductPricesPage } from "../features/product-masters/product-prices/index.js";
+import { ProductBarcodesPage } from "../features/product-masters/product-barcodes/index.js";
+import { ProductImagesPage } from "../features/product-masters/product-images/index.js";
+import {
+  ProductsPage,
+  ProductViewPage,
+  ProductFormPage,
+} from "../features/product-masters/products/index.js";
+import {
+  ProductVariantsPage,
+  ProductVariantViewPage,
+} from "../features/product-masters/product-variants/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
@@ -78,16 +95,26 @@ export default function AppRoutes() {
               />
             }
           />
-          <Route
-            path={ROUTES.PRODUCTS}
-            element={
-              <ModulePlaceholder
-                title="Fabrics & Sarees Catalog"
-                description="Catalogue sarees, silk rolls, shirting, suiting, and readymade apparel."
-                moduleName="Product"
-              />
-            }
-          />
+          <Route path={ROUTES.PRODUCTS} element={<ProductsPage />} />
+          <Route path="/products" element={<ProductsPage />} />
+          <Route path={ROUTES.PRODUCT_VARIANTS} element={<ProductVariantsPage />} />
+          <Route path="/products/variants" element={<ProductVariantsPage />} />
+          <Route path={ROUTES.PRODUCT_VARIANT_VIEW} element={<ProductVariantViewPage />} />
+          <Route path={ROUTES.PRODUCT_VARIANT_VIEW_ALT} element={<ProductVariantViewPage />} />
+          <Route path="/products/variants/:id" element={<ProductVariantViewPage />} />
+          <Route path="/products/variants/view/:id" element={<ProductVariantViewPage />} />
+          <Route path={ROUTES.PRODUCT_NEW} element={<ProductFormPage mode="create" />} />
+          <Route path={ROUTES.PRODUCT_ADD} element={<ProductFormPage mode="create" />} />
+          <Route path={ROUTES.PRODUCT_CREATE} element={<ProductFormPage mode="create" />} />
+          <Route path="/products/new" element={<ProductFormPage mode="create" />} />
+          <Route path="/products/add" element={<ProductFormPage mode="create" />} />
+          <Route path="/products/create" element={<ProductFormPage mode="create" />} />
+          <Route path={ROUTES.PRODUCT_EDIT} element={<ProductFormPage mode="edit" />} />
+          <Route path="/products/edit/:id" element={<ProductFormPage mode="edit" />} />
+          <Route path={ROUTES.PRODUCT_VIEW} element={<ProductViewPage />} />
+          <Route path={ROUTES.PRODUCT_VIEW_ALT} element={<ProductViewPage />} />
+          <Route path="/products/:id" element={<ProductViewPage />} />
+          <Route path="/products/view/:id" element={<ProductViewPage />} />
           <Route
             path={ROUTES.BILLING}
             element={
@@ -231,6 +258,25 @@ export default function AppRoutes() {
           <Route path={ROUTES.TAX_VIEW} element={<TaxViewPage />} />
           <Route path="/products/taxes/:id" element={<TaxViewPage />} />
           <Route path="/taxes/:id" element={<TaxViewPage />} />
+          <Route path={ROUTES.DISCOUNTS} element={<DiscountsPage />} />
+          <Route path="/products/discounts" element={<DiscountsPage />} />
+          <Route path="/discounts" element={<DiscountsPage />} />
+          <Route path={ROUTES.DISCOUNT_VIEW} element={<DiscountViewPage />} />
+          <Route path="/products/discounts/:id" element={<DiscountViewPage />} />
+          <Route path="/products/discounts/view/:id" element={<DiscountViewPage />} />
+          <Route path="/discounts/:id" element={<DiscountViewPage />} />
+          <Route path={ROUTES.PRICE_HISTORY} element={<PriceHistoryPage />} />
+          <Route path="/products/price-history" element={<PriceHistoryPage />} />
+          <Route path="/price-history" element={<PriceHistoryPage />} />
+          <Route path={ROUTES.PRICES} element={<ProductPricesPage />} />
+          <Route path="/products/prices" element={<ProductPricesPage />} />
+          <Route path="/prices" element={<ProductPricesPage />} />
+          <Route path={ROUTES.BARCODES} element={<ProductBarcodesPage />} />
+          <Route path="/products/barcodes" element={<ProductBarcodesPage />} />
+          <Route path="/barcodes" element={<ProductBarcodesPage />} />
+          <Route path={ROUTES.IMAGES} element={<ProductImagesPage />} />
+          <Route path="/products/images" element={<ProductImagesPage />} />
+          <Route path="/images" element={<ProductImagesPage />} />
 
           {/* Users & Roles Management (Admin & SuperAdmin only) */}
           <Route element={<RoleProtectedRoute allowedRoles={["ADMIN", "SUPERADMIN"]} />}>

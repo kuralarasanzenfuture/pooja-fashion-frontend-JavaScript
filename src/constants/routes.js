@@ -6,6 +6,15 @@ export const ROUTES = {
   CUSTOMERS: "/customers",
 
   PRODUCTS: "/products",
+  PRODUCT_VARIANTS: "/products/variants",
+  PRODUCT_VARIANT_VIEW: "/products/variants/:id",
+  PRODUCT_VARIANT_VIEW_ALT: "/products/variants/view/:id",
+  PRODUCT_VIEW: "/products/:id",
+  PRODUCT_VIEW_ALT: "/products/view/:id",
+  PRODUCT_NEW: "/products/new",
+  PRODUCT_ADD: "/products/add",
+  PRODUCT_CREATE: "/products/create",
+  PRODUCT_EDIT: "/products/edit/:id",
 
   BILLING: "/billing",
 
@@ -50,6 +59,12 @@ export const ROUTES = {
   PRODUCT_TYPE_VIEW_ALT: "/products/product-types/:id",
   TAXES: "/products/taxes",
   TAX_VIEW: "/products/taxes/:id",
+  DISCOUNTS: "/products/discounts",
+  DISCOUNT_VIEW: "/products/discounts/:id",
+  PRICES: "/products/prices",
+  BARCODES: "/products/barcodes",
+  IMAGES: "/products/images",
+  PRICE_HISTORY: "/products/price-history",
   ROLES: "/users/roles",
   ROLES_ALT: "/roles",
   USERS: "/users",
