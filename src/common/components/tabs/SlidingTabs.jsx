@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from "react";
+import { useEffect, useRef, useCallback } from "react";
 
 // Cubic easing curves matching premium fluid motion (asymmetric liquid stretch)
 const easeOutPower3 = (t) => 1 - Math.pow(1 - t, 3);
@@ -59,10 +59,18 @@ export default function SlidingTabs({
       const radius = isUnderline ? 2 : 9999;
 
       if (isUnderline) {
-        pill.style.clipPath = `inset(${Math.max(0, state.b - 3)}px ${Math.max(
+        const containerHeight =
+          containerRef.current?.clientHeight || pill.clientHeight || 0;
+        const bottomInset = Math.max(0, state.b);
+        const topInset =
+          containerHeight > 0
+            ? Math.max(state.t, containerHeight - bottomInset - 3)
+            : Math.max(0, state.t);
+
+        pill.style.clipPath = `inset(${topInset}px ${Math.max(
           0,
           state.r
-        )}px 0px ${Math.max(0, state.l)}px round ${radius}px)`;
+        )}px ${bottomInset}px ${Math.max(0, state.l)}px round ${radius}px)`;
       } else {
         pill.style.clipPath = `inset(${Math.max(0, state.t)}px ${Math.max(
           0,

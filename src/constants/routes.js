@@ -4,6 +4,16 @@ export const ROUTES = {
   DASHBOARD: "/",
 
   CUSTOMERS: "/customers",
+  CUSTOMER_NEW: "/customers/new",
+  CUSTOMER_EDIT: "/customers/edit/:id",
+  CUSTOMER_GROUPS: "/customers/groups",
+  CUSTOMER_TRANSACTIONS: "/customers/transactions",
+  CUSTOMER_PAYMENTS: "/customers/payments",
+  CUSTOMER_DUE: "/customers/due",
+  CUSTOMER_HISTORY: "/customers/history",
+  CUSTOMER_STATEMENTS: "/customers/statements",
+  CUSTOMER_VIEW: "/customers/:id",
+  CUSTOMER_VIEW_ALT: "/customers/view/:id",
 
   PRODUCTS: "/products",
   PRODUCT_VARIANTS: "/products/variants",

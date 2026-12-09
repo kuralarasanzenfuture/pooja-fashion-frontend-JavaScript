@@ -2,7 +2,75 @@ export const queryKeys = {
   customers: {
     all: ["customers"],
     list: (params) => ["customers", "list", params],
+    allList: (params) => ["customers", "allList", params],
+    stats: (params) => ["customers", "stats", params],
+    outstanding: (params) => ["customers", "outstanding", params],
+    byCompany: (companyId, params) => ["customers", "byCompany", companyId, params],
+    byCode: (companyId, code) => ["customers", "byCode", companyId, code],
     detail: (id) => ["customers", "detail", id],
+    summary: (id) => ["customers", "summary", id],
+  },
+
+  customerGroups: {
+    all: ["customerGroups"],
+    list: (params) => ["customerGroups", "list", params],
+    allList: (params) => ["customerGroups", "allList", params],
+    stats: (params) => ["customerGroups", "stats", params],
+    byCompany: (companyId, params) => ["customerGroups", "byCompany", companyId, params],
+    detail: (id) => ["customerGroups", "detail", id],
+  },
+
+  customerAddresses: {
+    all: ["customerAddresses"],
+    list: (params) => ["customerAddresses", "list", params],
+    byCustomer: (customerId) => ["customerAddresses", "byCustomer", customerId],
+    detail: (id) => ["customerAddresses", "detail", id],
+  },
+
+  customerContacts: {
+    all: ["customerContacts"],
+    list: (params) => ["customerContacts", "list", params],
+    byCustomer: (customerId) => ["customerContacts", "byCustomer", customerId],
+    detail: (id) => ["customerContacts", "detail", id],
+  },
+
+  customerDocuments: {
+    all: ["customerDocuments"],
+    list: (params) => ["customerDocuments", "list", params],
+    byCustomer: (customerId) => ["customerDocuments", "byCustomer", customerId],
+    detail: (id) => ["customerDocuments", "detail", id],
+  },
+
+  customerTransactions: {
+    all: ["customerTransactions"],
+    list: (params) => ["customerTransactions", "list", params],
+    outstanding: (params) => ["customerTransactions", "outstanding", params],
+    balance: (customerId, params) => ["customerTransactions", "balance", customerId, params],
+    statement: (customerId, params) => ["customerTransactions", "statement", customerId, params],
+    detail: (id) => ["customerTransactions", "detail", id],
+  },
+
+  customerReceipts: {
+    all: ["customerReceipts"],
+    list: (params) => ["customerReceipts", "list", params],
+    stats: (params) => ["customerReceipts", "stats", params],
+    byCustomer: (customerId, params) => ["customerReceipts", "byCustomer", customerId, params],
+    allocations: (receiptId) => ["customerReceipts", "allocations", receiptId],
+    detail: (id) => ["customerReceipts", "detail", id],
+  },
+
+  customerReceiptAllocations: {
+    all: ["customerReceiptAllocations"],
+    list: (params) => ["customerReceiptAllocations", "list", params],
+    byReceipt: (receiptId) => ["customerReceiptAllocations", "byReceipt", receiptId],
+    bySales: (salesId, params) => ["customerReceiptAllocations", "bySales", salesId, params],
+    detail: (id) => ["customerReceiptAllocations", "detail", id],
+  },
+
+  branches: {
+    all: ["branches"],
+    list: (params) => ["branches", "list", params],
+    byCompany: (companyId) => ["branches", "byCompany", companyId],
   },
 
   products: {

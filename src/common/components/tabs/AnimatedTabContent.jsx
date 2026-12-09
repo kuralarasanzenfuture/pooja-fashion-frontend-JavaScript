@@ -1,5 +1,3 @@
-import React from "react";
-
 /**
  * AnimatedTabContent
  * Wrapper for tab pane body that smoothly slides and fades in on tab changes.

@@ -66,6 +66,16 @@ import {
   ProductVariantsPage,
   ProductVariantViewPage,
 } from "../features/product-masters/product-variants/index.js";
+import {
+  CustomersPage,
+  CustomerFormPage,
+  CustomerViewPage,
+  CustomerGroupsPage,
+  CustomerTransactionsPage,
+  CustomerReceiptsPage,
+  CustomerDuePage,
+  CustomerStatementsPage,
+} from "../features/customers/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
@@ -89,16 +99,29 @@ export default function AppRoutes() {
       <Route element={<ProtectedRoute />}>
         <Route element={<DashboardLayout />}>
           <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
-          <Route
-            path={ROUTES.CUSTOMERS}
-            element={
-              <ModulePlaceholder
-                title="Customer Directory & Khata"
-                description="Manage retail customers, wholesale boutiques, and ledger balances."
-                moduleName="Customer"
-              />
-            }
-          />
+          <Route path={ROUTES.CUSTOMERS} element={<CustomersPage />} />
+          <Route path={ROUTES.CUSTOMER_NEW} element={<CustomerFormPage mode="create" />} />
+          <Route path="/customers/new" element={<CustomerFormPage mode="create" />} />
+          <Route path={ROUTES.CUSTOMER_EDIT} element={<CustomerFormPage mode="edit" />} />
+          <Route path="/customers/edit/:id" element={<CustomerFormPage mode="edit" />} />
+          <Route path={ROUTES.CUSTOMER_GROUPS} element={<CustomerGroupsPage />} />
+          <Route path="/customers/groups" element={<CustomerGroupsPage />} />
+          <Route path={ROUTES.CUSTOMER_TRANSACTIONS} element={<CustomerTransactionsPage />} />
+          <Route path="/customers/transactions" element={<CustomerTransactionsPage />} />
+          <Route path={ROUTES.CUSTOMER_PAYMENTS} element={<CustomerReceiptsPage />} />
+          <Route path="/customers/payments" element={<CustomerReceiptsPage />} />
+          <Route path={ROUTES.CUSTOMER_DUE} element={<CustomerDuePage />} />
+          <Route path="/customers/due" element={<CustomerDuePage />} />
+          <Route path="/finance/receivables" element={<CustomerDuePage />} />
+          <Route path="/reports/customers/due" element={<CustomerDuePage />} />
+          <Route path={ROUTES.CUSTOMER_HISTORY} element={<CustomerTransactionsPage historyMode={true} />} />
+          <Route path="/customers/history" element={<CustomerTransactionsPage historyMode={true} />} />
+          <Route path={ROUTES.CUSTOMER_STATEMENTS} element={<CustomerStatementsPage />} />
+          <Route path="/customers/statements" element={<CustomerStatementsPage />} />
+          <Route path="/reports/customers/statements" element={<CustomerStatementsPage />} />
+          <Route path={ROUTES.CUSTOMER_VIEW} element={<CustomerViewPage />} />
+          <Route path={ROUTES.CUSTOMER_VIEW_ALT} element={<CustomerViewPage />} />
+          <Route path="/customers/view/:id" element={<CustomerViewPage />} />
           <Route path={ROUTES.PRODUCTS} element={<ProductsPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path={ROUTES.PRODUCT_VARIANTS} element={<ProductVariantsPage />} />
