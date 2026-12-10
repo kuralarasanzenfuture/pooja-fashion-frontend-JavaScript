@@ -89,7 +89,59 @@ export const queryKeys = {
   suppliers: {
     all: ["suppliers"],
     list: (params) => ["suppliers", "list", params],
+    allList: (params) => ["suppliers", "allList", params],
+    stats: (params) => ["suppliers", "stats", params],
+    outstanding: (params) => ["suppliers", "outstanding", params],
+    byCompany: (companyId, params) => ["suppliers", "byCompany", companyId, params],
+    byCode: (companyId, code) => ["suppliers", "byCode", companyId, code],
     detail: (id) => ["suppliers", "detail", id],
+    summary: (id) => ["suppliers", "summary", id],
+  },
+
+  supplierGroups: {
+    all: ["supplierGroups"],
+    list: (params) => ["supplierGroups", "list", params],
+    allList: (params) => ["supplierGroups", "allList", params],
+    stats: (params) => ["supplierGroups", "stats", params],
+    byCompany: (companyId, params) => ["supplierGroups", "byCompany", companyId, params],
+    detail: (id) => ["supplierGroups", "detail", id],
+  },
+
+  supplierAddresses: {
+    all: ["supplierAddresses"],
+    list: (params) => ["supplierAddresses", "list", params],
+    bySupplier: (supplierId) => ["supplierAddresses", "bySupplier", supplierId],
+    detail: (id) => ["supplierAddresses", "detail", id],
+  },
+
+  supplierContacts: {
+    all: ["supplierContacts"],
+    list: (params) => ["supplierContacts", "list", params],
+    bySupplier: (supplierId) => ["supplierContacts", "bySupplier", supplierId],
+    detail: (id) => ["supplierContacts", "detail", id],
+  },
+
+  supplierBankAccounts: {
+    all: ["supplierBankAccounts"],
+    list: (params) => ["supplierBankAccounts", "list", params],
+    bySupplier: (supplierId) => ["supplierBankAccounts", "bySupplier", supplierId],
+    detail: (id) => ["supplierBankAccounts", "detail", id],
+  },
+
+  supplierDocuments: {
+    all: ["supplierDocuments"],
+    list: (params) => ["supplierDocuments", "list", params],
+    bySupplier: (supplierId) => ["supplierDocuments", "bySupplier", supplierId],
+    detail: (id) => ["supplierDocuments", "detail", id],
+  },
+
+  supplierTransactions: {
+    all: ["supplierTransactions"],
+    list: (params) => ["supplierTransactions", "list", params],
+    outstanding: (params) => ["supplierTransactions", "outstanding", params],
+    balance: (supplierId, params) => ["supplierTransactions", "balance", supplierId, params],
+    statement: (supplierId, params) => ["supplierTransactions", "statement", supplierId, params],
+    detail: (id) => ["supplierTransactions", "detail", id],
   },
 
   sales: {

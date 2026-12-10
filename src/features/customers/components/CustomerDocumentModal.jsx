@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, UploadCloud, FileText, Save, Plus, AlertCircle, Link as LinkIcon } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import DocumentFileThumb from "../../../common/components/DocumentFileThumb.jsx";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import FormSelect from "../../product-masters/products/components/FormSelect.jsx";
 import {
@@ -220,22 +221,27 @@ function CustomerDocumentBody({
                 Select File <span className="text-rose-500">*</span>
               </label>
               <label
-                className={`flex flex-col items-center justify-center p-5 rounded-2xl border-2 border-dashed cursor-pointer transition-colors ${
+                className={`flex flex-col justify-center p-4 rounded-2xl border-2 border-dashed cursor-pointer transition-colors ${
                   errors.file
                     ? "border-rose-400 bg-rose-500/5"
                     : "border-base-300 hover:border-primary bg-base-200/30"
                 }`}
               >
-                <UploadCloud className="w-7 h-7 text-primary mb-1.5" />
                 {form.file ? (
-                  <div className="text-center">
-                    <p className="text-xs font-bold text-base-content">{form.file.name}</p>
-                    <p className="text-[11px] text-base-content/55">
-                      {formatFileSize(form.file.size)}
-                    </p>
+                  <div className="flex items-center gap-3.5 text-left">
+                    <DocumentFileThumb file={form.file} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-bold text-base-content truncate">
+                        {form.file.name}
+                      </p>
+                      <p className="text-[11px] text-base-content/55 mt-0.5">
+                        {formatFileSize(form.file.size)} • Click to replace
+                      </p>
+                    </div>
                   </div>
                 ) : (
-                  <div className="text-center">
+                  <div className="text-center py-1">
+                    <UploadCloud className="w-7 h-7 text-primary mx-auto mb-1.5" />
                     <p className="text-xs font-semibold text-base-content">
                       Click to browse document
                     </p>

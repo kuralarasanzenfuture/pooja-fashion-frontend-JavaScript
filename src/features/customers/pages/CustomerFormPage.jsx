@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { toast } from "../../../common/components/toast/index.js";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import DocumentFileThumb from "../../../common/components/DocumentFileThumb.jsx";
 import { ROUTES } from "../../../constants/routes.js";
 import { queryKeys } from "../../../query/queryKeys.js";
 import { CompanySelect } from "../../company/components/index.js";
@@ -1595,13 +1596,25 @@ function CustomerFormPageBody({ isEdit, existingCustomer }) {
                   </div>
 
                   {doc.mode === "file" ? (
-                    <label className="flex items-center justify-between px-3 py-2 rounded-xl border border-dashed border-base-300 bg-base-100 text-xs cursor-pointer hover:border-primary">
-                      <span className="truncate font-medium">
-                        {doc.file
-                          ? `${doc.file.name} (${formatFileSize(doc.file.size)})`
-                          : "Choose file (PDF, JPG, PNG, DOC up to 10MB)"}
-                      </span>
-                      <UploadCloud className="w-4 h-4 text-primary shrink-0" />
+                    <label className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-dashed border-base-300 bg-base-100 text-xs cursor-pointer hover:border-primary">
+                      {doc.file ? (
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <DocumentFileThumb file={doc.file} size="sm" />
+                          <div className="min-w-0 text-left">
+                            <p className="truncate font-bold text-primary">{doc.file.name}</p>
+                            <p className="text-[11px] text-base-content/55">
+                              {formatFileSize(doc.file.size)} • Click to replace
+                            </p>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <span className="truncate font-medium text-base-content/65">
+                            Choose file (PDF, JPG, PNG, DOC up to 10MB)
+                          </span>
+                          <UploadCloud className="w-4 h-4 text-primary shrink-0" />
+                        </>
+                      )}
                       <input
                         type="file"
                         className="hidden"

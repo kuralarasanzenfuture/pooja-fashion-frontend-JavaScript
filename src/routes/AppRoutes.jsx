@@ -76,6 +76,16 @@ import {
   CustomerDuePage,
   CustomerStatementsPage,
 } from "../features/customers/index.js";
+import {
+  SuppliersPage,
+  SupplierFormPage,
+  SupplierViewPage,
+  SupplierGroupsPage,
+  SupplierTransactionsPage,
+  SupplierPaymentsPage,
+  SupplierDuePage,
+  SupplierStatementsPage,
+} from "../features/suppliers/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
@@ -172,16 +182,29 @@ export default function AppRoutes() {
               />
             }
           />
-          <Route
-            path={ROUTES.SUPPLIERS}
-            element={
-              <ModulePlaceholder
-                title="Mills & Weaver Suppliers"
-                description="Manage master weavers, textile mills, agents, and payables."
-                moduleName="Supplier"
-              />
-            }
-          />
+          <Route path={ROUTES.SUPPLIERS} element={<SuppliersPage />} />
+          <Route path="/suppliers" element={<SuppliersPage />} />
+          <Route path={ROUTES.SUPPLIER_NEW} element={<SupplierFormPage mode="create" />} />
+          <Route path="/suppliers/new" element={<SupplierFormPage mode="create" />} />
+          <Route path={ROUTES.SUPPLIER_EDIT} element={<SupplierFormPage mode="edit" />} />
+          <Route path="/suppliers/edit/:id" element={<SupplierFormPage mode="edit" />} />
+          <Route path={ROUTES.SUPPLIER_GROUPS} element={<SupplierGroupsPage />} />
+          <Route path="/suppliers/groups" element={<SupplierGroupsPage />} />
+          <Route path={ROUTES.SUPPLIER_TRANSACTIONS} element={<SupplierTransactionsPage />} />
+          <Route path="/suppliers/transactions" element={<SupplierTransactionsPage />} />
+          <Route path="/purchases/transactions" element={<SupplierTransactionsPage />} />
+          <Route path={ROUTES.SUPPLIER_PAYMENTS} element={<SupplierPaymentsPage />} />
+          <Route path="/suppliers/payments" element={<SupplierPaymentsPage />} />
+          <Route path={ROUTES.SUPPLIER_DUE} element={<SupplierDuePage />} />
+          <Route path="/suppliers/due" element={<SupplierDuePage />} />
+          <Route path="/finance/payables" element={<SupplierDuePage />} />
+          <Route path={ROUTES.SUPPLIER_HISTORY} element={<SupplierTransactionsPage historyMode={true} />} />
+          <Route path="/suppliers/history" element={<SupplierTransactionsPage historyMode={true} />} />
+          <Route path={ROUTES.SUPPLIER_STATEMENTS} element={<SupplierStatementsPage />} />
+          <Route path="/suppliers/statements" element={<SupplierStatementsPage />} />
+          <Route path={ROUTES.SUPPLIER_VIEW} element={<SupplierViewPage />} />
+          <Route path={ROUTES.SUPPLIER_VIEW_ALT} element={<SupplierViewPage />} />
+          <Route path="/suppliers/view/:id" element={<SupplierViewPage />} />
           <Route
             path={ROUTES.EMPLOYEES}
             element={

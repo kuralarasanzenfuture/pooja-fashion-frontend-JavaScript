@@ -31,6 +31,16 @@ export const ROUTES = {
   PURCHASES: "/purchases",
 
   SUPPLIERS: "/suppliers",
+  SUPPLIER_NEW: "/suppliers/new",
+  SUPPLIER_EDIT: "/suppliers/edit/:id",
+  SUPPLIER_GROUPS: "/suppliers/groups",
+  SUPPLIER_TRANSACTIONS: "/suppliers/transactions",
+  SUPPLIER_PAYMENTS: "/suppliers/payments",
+  SUPPLIER_DUE: "/suppliers/due",
+  SUPPLIER_HISTORY: "/suppliers/history",
+  SUPPLIER_STATEMENTS: "/suppliers/statements",
+  SUPPLIER_VIEW: "/suppliers/:id",
+  SUPPLIER_VIEW_ALT: "/suppliers/view/:id",
 
   STOCK: "/stock",
 

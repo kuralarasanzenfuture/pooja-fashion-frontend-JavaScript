@@ -9,6 +9,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import DocumentFileThumb from "../../../common/components/DocumentFileThumb.jsx";
 import ImageViewerModal from "../../../common/components/ui/ImageViewerModal.jsx";
 import { toast } from "../../../common/components/toast/index.js";
 import {
@@ -123,12 +124,41 @@ export default function CustomerDocumentsTab({ customerId, companyId, customerNa
                     </span>
                   </div>
 
-                  <h4 className="font-bold text-sm text-base-content truncate">{doc.file_name}</h4>
-                  {doc.document_number && (
-                    <p className="text-xs font-mono text-primary font-semibold mt-0.5">
-                      #{doc.document_number}
-                    </p>
-                  )}
+                  <div className="flex items-start gap-3">
+                    {url && isImage ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewUrl(url);
+                          setPreviewTitle(doc.file_name);
+                        }}
+                        className="cursor-pointer hover:opacity-85 transition-opacity shrink-0"
+                        title="Click to zoom image"
+                      >
+                        <DocumentFileThumb
+                          url={url}
+                          name={doc.file_name}
+                          mimeType={doc.mime_type}
+                          size="md"
+                        />
+                      </button>
+                    ) : (
+                      <DocumentFileThumb
+                        url={url}
+                        name={doc.file_name}
+                        mimeType={doc.mime_type}
+                        size="md"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-sm text-base-content truncate">{doc.file_name}</h4>
+                      {doc.document_number && (
+                        <p className="text-xs font-mono text-primary font-semibold mt-0.5">
+                          #{doc.document_number}
+                        </p>
+                      )}
+                    </div>
+                  </div>
                   {doc.remarks && (
                     <p className="text-xs text-base-content/60 mt-2 line-clamp-2">{doc.remarks}</p>
                   )}

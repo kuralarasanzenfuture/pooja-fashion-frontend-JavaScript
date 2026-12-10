@@ -287,7 +287,7 @@ export default function CustomersPage({ openCreateOnMount = false }) {
         title="Customer Directory & Khata"
         description="Manage retail customers, wholesale boutiques, GST registrations, addresses, and real-time receivable balances."
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center md:justify-end lg:flex-nowrap gap-2 whitespace-nowrap">
             <div className="tooltip tooltip-bottom" data-tip="Refresh Customers">
               <Button
                 variant="outline"
