@@ -16,6 +16,7 @@ import PageHeader from "../../../common/components/PageHeader.jsx";
 import { Button } from "../../../common/components/ui/buttons/index.js";
 import Pagination from "../../../common/components/ui/pagination/Pagination.jsx";
 import MasterFilterDropdown from "../../../common/components/ui/dropdown/MasterFilterDropdown.jsx";
+import { DateRangePicker } from "../../../common/components/ui/date/index.js";
 import { toast } from "../../../common/components/toast/index.js";
 import { useCompanies } from "../../company/hooks/useCompanies.js";
 import { useAllSuppliers } from "../hooks/useSuppliers.js";
@@ -92,7 +93,7 @@ export default function SupplierTransactionsPage({ historyMode = false }) {
       ...suppliers.map((s) => ({
         value: String(s.id),
         label: s.display_name || s.supplier_name,
-        badge: s.supplier_code,
+        badge: [s.supplier_code, s.phone || s.alternate_phone].filter(Boolean).join(" • "),
       })),
     ],
     [suppliers]
@@ -291,23 +292,15 @@ export default function SupplierTransactionsPage({ historyMode = false }) {
               />
             )}
 
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => {
-                setFromDate(e.target.value);
+            <DateRangePicker
+              fromDate={fromDate}
+              toDate={toDate}
+              onChange={({ fromDate: nextFrom, toDate: nextTo }) => {
+                setFromDate(nextFrom);
+                setToDate(nextTo);
                 setPage(1);
               }}
-              className="px-3 py-1.5 rounded-xl border border-base-300 bg-base-100 text-xs font-medium"
-            />
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => {
-                setToDate(e.target.value);
-                setPage(1);
-              }}
-              className="px-3 py-1.5 rounded-xl border border-base-300 bg-base-100 text-xs font-medium"
+              placeholder="Transaction Date Range"
             />
           </div>
 

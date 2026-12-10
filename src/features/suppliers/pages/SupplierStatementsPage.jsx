@@ -120,11 +120,18 @@ export default function SupplierStatementsPage() {
             value={supplierId}
             options={suppliers.map((s) => ({
               value: String(s.id),
-              label: `${s.display_name || s.supplier_name} (${s.supplier_code})`,
-              sub: `Payable: ${formatCurrency(s.outstanding_balance ?? 0)}`,
+              label: s.display_name || s.supplier_name,
+              sub: [
+                s.supplier_code,
+                s.phone || s.alternate_phone ? `Ph: ${s.phone || s.alternate_phone}` : null,
+                `Payable: ${formatCurrency(s.outstanding_balance ?? 0)}`,
+              ]
+                .filter(Boolean)
+                .join(" • "),
             }))}
             onChange={handlePickSupplier}
-            placeholder="Search supplier by name or code..."
+            placeholder="Search supplier by name, code or phone..."
+            searchPlaceholder="Search name, code or phone..."
             searchable={true}
             badge={`${suppliers.length} suppliers`}
           />

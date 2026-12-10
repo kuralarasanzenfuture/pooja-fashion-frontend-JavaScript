@@ -86,6 +86,27 @@ import {
   SupplierDuePage,
   SupplierStatementsPage,
 } from "../features/suppliers/index.js";
+import {
+  PurchaseDashboardPage,
+  NewPurchasePage,
+  PurchaseOrdersPage,
+  PurchaseOrderViewPage,
+  GoodsReceiptsPage,
+  GoodsReceiptViewPage,
+  PurchaseInvoicesPage,
+  PurchaseInvoiceViewPage,
+  PurchasePaymentsPage,
+  PurchaseReturnsPage,
+} from "../features/purchases/index.js";
+import {
+  StockOverviewPage,
+  StockLocationsPage,
+  StockMovementsPage,
+  StockTransfersPage,
+  StockAdjustmentsPage,
+  StockCountsPage,
+  StockReservationsPage,
+} from "../features/stock/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
@@ -162,26 +183,31 @@ export default function AppRoutes() {
               />
             }
           />
-          <Route
-            path={ROUTES.STOCK}
-            element={
-              <ModulePlaceholder
-                title="Fabric Bolts & Thaan Inventory"
-                description="Track fabric bolts, metre balances, shrinkage, and warehouse storage."
-                moduleName="Bolt / Stock"
-              />
-            }
-          />
-          <Route
-            path={ROUTES.PURCHASES}
-            element={
-              <ModulePlaceholder
-                title="Purchases & Weaver Inward"
-                description="Record mill and weaver purchase orders, freight, and invoices."
-                moduleName="Purchase"
-              />
-            }
-          />
+          <Route path={ROUTES.STOCK} element={<StockOverviewPage key="stock-overview" mode="overview" />} />
+          <Route path={ROUTES.STOCK_BRANCHES} element={<StockOverviewPage key="stock-branches" mode="branches" />} />
+          <Route path={ROUTES.STOCK_LOCATIONS} element={<StockLocationsPage />} />
+          <Route path={ROUTES.STOCK_IN} element={<StockMovementsPage key="stock-in" initialDirection="in" />} />
+          <Route path={ROUTES.STOCK_OUT} element={<StockMovementsPage key="stock-out" initialDirection="out" />} />
+          <Route path={ROUTES.STOCK_TRANSFER} element={<StockTransfersPage />} />
+          <Route path={ROUTES.STOCK_ADJUSTMENT} element={<StockAdjustmentsPage key="stock-adj" presetReason="" />} />
+          <Route path={ROUTES.STOCK_DAMAGED} element={<StockAdjustmentsPage key="stock-damaged" presetReason="damaged" />} />
+          <Route path={ROUTES.STOCK_LOST} element={<StockAdjustmentsPage key="stock-lost" presetReason="missing" />} />
+          <Route path={ROUTES.STOCK_LOW} element={<StockOverviewPage key="stock-low" mode="low" />} />
+          <Route path={ROUTES.STOCK_OUT_OF_STOCK} element={<StockOverviewPage key="stock-oos" mode="out_of_stock" />} />
+          <Route path={ROUTES.STOCK_VALUATION} element={<StockOverviewPage key="stock-val" mode="valuation" />} />
+          <Route path={ROUTES.STOCK_MOVEMENTS} element={<StockMovementsPage key="stock-all" initialDirection="all" />} />
+          <Route path={ROUTES.STOCK_COUNTS} element={<StockCountsPage />} />
+          <Route path={ROUTES.STOCK_RESERVATIONS} element={<StockReservationsPage />} />
+          <Route path={ROUTES.PURCHASES} element={<PurchaseDashboardPage />} />
+          <Route path={ROUTES.PURCHASE_NEW} element={<NewPurchasePage />} />
+          <Route path={ROUTES.PURCHASE_ORDERS} element={<PurchaseOrdersPage />} />
+          <Route path={ROUTES.PURCHASE_ORDER_VIEW} element={<PurchaseOrderViewPage />} />
+          <Route path={ROUTES.PURCHASE_GOODS_RECEIPTS} element={<GoodsReceiptsPage />} />
+          <Route path={ROUTES.PURCHASE_GRN_VIEW} element={<GoodsReceiptViewPage />} />
+          <Route path={ROUTES.PURCHASE_INVOICES} element={<PurchaseInvoicesPage />} />
+          <Route path={ROUTES.PURCHASE_INVOICE_VIEW} element={<PurchaseInvoiceViewPage />} />
+          <Route path={ROUTES.PURCHASE_PAYMENTS} element={<PurchasePaymentsPage />} />
+          <Route path={ROUTES.PURCHASE_RETURNS} element={<PurchaseReturnsPage />} />
           <Route path={ROUTES.SUPPLIERS} element={<SuppliersPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path={ROUTES.SUPPLIER_NEW} element={<SupplierFormPage mode="create" />} />

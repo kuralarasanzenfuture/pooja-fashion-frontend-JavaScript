@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { toast } from "../../../common/components/toast/index.js";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import DocumentFileThumb from "../../../common/components/DocumentFileThumb.jsx";
 import { ROUTES } from "../../../constants/routes.js";
 import { queryKeys } from "../../../query/queryKeys.js";
@@ -1266,12 +1267,11 @@ function SupplierFormWorkspace({ isEdit, supplierId, existingSupplier }) {
                       onChange={(e) => updateDoc(d.key, { document_number: e.target.value })}
                       className="px-3 py-2 rounded-xl border border-base-300 bg-base-100 font-mono text-xs font-medium"
                     />
-                    <input
-                      type="date"
+                    <DatePicker
                       value={d.expiry_date}
-                      onChange={(e) => updateDoc(d.key, { expiry_date: e.target.value })}
-                      title="Expiry Date"
-                      className="px-3 py-2 rounded-xl border border-base-300 bg-base-100 text-xs font-medium"
+                      onChange={(val) => updateDoc(d.key, { expiry_date: val })}
+                      placeholder="Expiry Date..."
+                      size="sm"
                     />
                   </div>
 

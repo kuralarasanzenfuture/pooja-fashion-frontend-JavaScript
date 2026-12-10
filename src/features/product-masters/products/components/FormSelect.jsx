@@ -1,10 +1,11 @@
-import React, { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, Check, Search, X } from "lucide-react";
 
 /**
  * FormSelect
- * High-end custom select component matching the application UI design system.
- * Replaces native browser <select> with a sleek, searchable, accessible popover.
+ * Custom searchable select component using a viewport portal so dropdown menus
+ * are never clipped by modal, table, or card overflow containers.
  */
 export default function FormSelect({
   label,
@@ -20,42 +21,62 @@ export default function FormSelect({
   badge = null,
   required = false,
   size = "md",
+  minMenuWidth = 260,
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [highlightedIndex, setHighlightedIndex] = useState(0);
+  const [menuPos, setMenuPos] = useState(null);
 
   const containerRef = useRef(null);
+  const triggerRef = useRef(null);
+  const popoverRef = useRef(null);
   const searchInputRef = useRef(null);
-  const listRef = useRef(null);
 
   const isSearchEnabled =
     searchable === true || (searchable === undefined && options.length > 5);
 
-  // Focus search input when popover opens
-  useEffect(() => {
-    if (isOpen) {
-      setSearchQuery("");
-      setHighlightedIndex(0);
-      if (isSearchEnabled) {
-        const timer = setTimeout(() => {
-          searchInputRef.current?.focus();
-        }, 50);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, [isOpen, isSearchEnabled]);
+  const computePosition = useCallback(() => {
+    if (!triggerRef.current || typeof window === "undefined") return null;
+    const rect = triggerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    const openUpward = spaceBelow < 270 && spaceAbove > spaceBelow;
+    const maxWidth = Math.max(180, window.innerWidth - 24);
+    const width = Math.min(Math.max(rect.width, minMenuWidth), maxWidth);
+    const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+    const maxListHeight = openUpward
+      ? Math.max(140, Math.min(260, spaceAbove - 90))
+      : Math.max(140, Math.min(260, spaceBelow - 90));
 
-  // Click outside & ESC listener
+    return {
+      left,
+      width,
+      openUpward,
+      top: openUpward ? undefined : rect.bottom + 6,
+      bottom: openUpward ? window.innerHeight - rect.top + 6 : undefined,
+      maxListHeight,
+    };
+  }, [minMenuWidth]);
+
   useEffect(() => {
+    if (!isOpen) return undefined;
+
+    const handleScrollOrResize = () => {
+      const next = computePosition();
+      if (next) setMenuPos(next);
+    };
+
     const handleClickOutside = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const inTrigger = containerRef.current && containerRef.current.contains(e.target);
+      const inPopover = popoverRef.current && popoverRef.current.contains(e.target);
+      if (!inTrigger && !inPopover) {
         setIsOpen(false);
       }
     };
 
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && isOpen) {
+      if (e.key === "Escape") {
         if (searchQuery) {
           setSearchQuery("");
         } else {
@@ -64,24 +85,35 @@ export default function FormSelect({
       }
     };
 
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-      document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("scroll", handleScrollOrResize, true);
+    window.addEventListener("resize", handleScrollOrResize);
+    document.addEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+
+    let timer;
+    if (isSearchEnabled) {
+      timer = setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 30);
     }
+
     return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
+      window.removeEventListener("resize", handleScrollOrResize);
       document.removeEventListener("mousedown", handleClickOutside);
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen, searchQuery]);
+  }, [isOpen, searchQuery, isSearchEnabled, computePosition]);
 
-  // Filter options
   const filteredOptions = useMemo(() => {
     if (!searchQuery.trim()) return options;
     const q = searchQuery.toLowerCase().trim();
     return options.filter((opt) => {
       const labelMatch = String(opt.label || opt.name || "").toLowerCase().includes(q);
       const subMatch = String(opt.sub || opt.code || "").toLowerCase().includes(q);
-      return labelMatch || subMatch;
+      const badgeMatch = String(opt.badge || "").toLowerCase().includes(q);
+      return labelMatch || subMatch || badgeMatch;
     });
   }, [options, searchQuery]);
 
@@ -89,6 +121,18 @@ export default function FormSelect({
     if (value === "" || value === null || value === undefined) return null;
     return options.find((opt) => String(opt.value) === String(value)) || null;
   }, [options, value]);
+
+  const handleToggle = () => {
+    if (disabled) return;
+    if (!isOpen) {
+      setSearchQuery("");
+      setHighlightedIndex(0);
+      setMenuPos(computePosition());
+      setIsOpen(true);
+    } else {
+      setIsOpen(false);
+    }
+  };
 
   const handleSelect = (val) => {
     onChange(val);
@@ -101,8 +145,103 @@ export default function FormSelect({
     setIsOpen(false);
   };
 
+  const popoverNode =
+    isOpen && menuPos && typeof document !== "undefined"
+      ? createPortal(
+          <div
+            ref={popoverRef}
+            style={{
+              position: "fixed",
+              left: `${menuPos.left}px`,
+              width: `${menuPos.width}px`,
+              ...(menuPos.top !== undefined ? { top: `${menuPos.top}px` } : {}),
+              ...(menuPos.bottom !== undefined ? { bottom: `${menuPos.bottom}px` } : {}),
+              zIndex: 9999,
+            }}
+            className="rounded-2xl border border-base-300 bg-base-100 dark:bg-base-200 shadow-2xl p-1.5 animate-in fade-in-50 zoom-in-95 duration-150"
+          >
+            {isSearchEnabled && (
+              <div className="relative p-1.5 border-b border-base-200/80 mb-1">
+                <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={searchPlaceholder}
+                  className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-base-200 dark:bg-base-300/60 border border-base-300 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-base-content placeholder:text-base-content/40"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                )}
+              </div>
+            )}
+
+            <div
+              style={{ maxHeight: `${menuPos.maxListHeight}px` }}
+              className="overflow-y-auto scrollbar-thin space-y-0.5 p-0.5"
+            >
+              {filteredOptions.length === 0 ? (
+                <div className="py-6 text-center text-xs text-base-content/50">
+                  {options.length === 0 ? "No options available" : "No matching options found"}
+                </div>
+              ) : (
+                filteredOptions.map((opt, idx) => {
+                  const isSelected = String(opt.value) === String(value);
+                  const isHighlighted = idx === highlightedIndex;
+                  return (
+                    <button
+                      type="button"
+                      key={String(opt.value)}
+                      onMouseEnter={() => setHighlightedIndex(idx)}
+                      onClick={() => handleSelect(opt.value)}
+                      className={`w-full flex items-center justify-between ${
+                        size === "sm"
+                          ? "px-3 py-2 text-xs rounded-xl"
+                          : "px-3.5 py-2.5 text-xs sm:text-sm rounded-xl"
+                      } font-medium transition-colors text-left cursor-pointer ${
+                        isSelected
+                          ? "bg-primary/10 text-primary font-bold"
+                          : isHighlighted
+                          ? "bg-base-200/80 dark:bg-base-300/80 text-base-content"
+                          : "text-base-content/85 hover:bg-base-200 dark:hover:bg-base-300/80 hover:text-base-content"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0 pr-2">
+                        {opt.color && (
+                          <span
+                            className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs shrink-0"
+                            style={{ backgroundColor: opt.color }}
+                          />
+                        )}
+                        <div className="flex flex-col min-w-0">
+                          <span className="truncate">{opt.label || opt.name || opt.value}</span>
+                          {opt.sub && (
+                            <span className="text-[10px] text-base-content/50 font-mono truncate">
+                              {opt.sub}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      {isSelected && <Check className="w-4 h-4 text-primary stroke-[2.5] shrink-0" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>,
+          document.body
+        )
+      : null;
+
   return (
-    <div className={`space-y-1.5 relative ${isOpen ? "z-40" : "z-10"} ${className}`} ref={containerRef}>
+    <div className={`space-y-1.5 relative ${className}`} ref={containerRef}>
       {label && (
         <label className="text-xs font-bold text-base-content/70 flex items-center justify-between">
           <span>
@@ -112,11 +251,11 @@ export default function FormSelect({
         </label>
       )}
 
-      {/* Trigger Button */}
       <button
+        ref={triggerRef}
         type="button"
         disabled={disabled}
-        onClick={() => !disabled && setIsOpen((prev) => !prev)}
+        onClick={handleToggle}
         className={`w-full ${
           size === "sm"
             ? "px-2.5 py-1.5 text-xs font-bold rounded-xl"
@@ -143,7 +282,9 @@ export default function FormSelect({
                 : "text-base-content/40 font-normal"
             }`}
           >
-            {selectedOption ? selectedOption.label || selectedOption.name || selectedOption.value : placeholder}
+            {selectedOption
+              ? selectedOption.label || selectedOption.name || selectedOption.value
+              : placeholder}
           </span>
         </div>
 
@@ -165,82 +306,7 @@ export default function FormSelect({
         </div>
       </button>
 
-      {/* Popover Dropdown Menu */}
-      {isOpen && (
-        <div className="absolute z-50 left-0 min-w-[160px] w-full mt-1.5 rounded-2xl border border-base-300 bg-base-100 dark:bg-base-200 shadow-2xl p-1.5 animate-in fade-in-50 zoom-in-95 duration-150">
-          {/* Search Header if many options */}
-          {isSearchEnabled && (
-            <div className="relative p-1.5 border-b border-base-200/80 mb-1">
-              <Search className="w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={searchPlaceholder}
-                className="w-full pl-8 pr-7 py-2 text-xs rounded-xl bg-base-200 dark:bg-base-300/60 border border-base-300 focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary text-base-content placeholder:text-base-content/40"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-3.5 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              )}
-            </div>
-          )}
-
-          {/* Options List */}
-          <div
-            ref={listRef}
-            className="max-h-56 overflow-y-auto scrollbar-thin space-y-0.5 p-0.5"
-          >
-            {filteredOptions.length === 0 ? (
-              <div className="py-6 text-center text-xs text-base-content/50">
-                {options.length === 0 ? "No options available" : "No matching options found"}
-              </div>
-            ) : (
-              filteredOptions.map((opt) => {
-                const isSelected = String(opt.value) === String(value);
-                return (
-                  <button
-                    type="button"
-                    key={String(opt.value)}
-                    onClick={() => handleSelect(opt.value)}
-                    className={`w-full flex items-center justify-between ${
-                      size === "sm" ? "px-2.5 py-1.5 text-xs rounded-lg" : "px-3.5 py-2.5 text-xs sm:text-sm rounded-xl"
-                    } font-medium transition-colors text-left cursor-pointer ${
-                      isSelected
-                        ? "bg-primary/10 text-primary font-bold"
-                        : "text-base-content/80 hover:bg-base-200 dark:hover:bg-base-300/80 hover:text-base-content"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                      {opt.color && (
-                        <span
-                          className="w-3.5 h-3.5 rounded-full border border-black/15 shadow-2xs shrink-0"
-                          style={{ backgroundColor: opt.color }}
-                        />
-                      )}
-                      <div className="flex flex-col min-w-0">
-                        <span className="truncate">{opt.label || opt.name || opt.value}</span>
-                        {opt.sub && (
-                          <span className="text-[10px] text-base-content/40 font-mono truncate">
-                            {opt.sub}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    {isSelected && <Check className="w-4 h-4 text-primary stroke-[2.5] shrink-0" />}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      )}
+      {popoverNode}
 
       {error && <p className="text-xs text-rose-500 font-medium">{error}</p>}
     </div>

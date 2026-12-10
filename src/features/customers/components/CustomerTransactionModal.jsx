@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { X, ArrowUpRight, ArrowDownLeft, Plus, AlertCircle } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../company/components/index.js";
 import FormSelect from "../../product-masters/products/components/FormSelect.jsx";
@@ -225,17 +226,12 @@ function CustomerTransactionBody({
               searchable={false}
             />
 
-            <div>
-              <label className="block text-xs font-bold text-base-content/75 mb-1.5">
-                Transaction Date
-              </label>
-              <input
-                type="date"
-                value={form.transaction_date}
-                onChange={(e) => setField("transaction_date", e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-base-200/40 border border-base-300 text-sm text-base-content focus:outline-none focus:border-primary"
-              />
-            </div>
+            <DatePicker
+              label="Transaction Date"
+              value={form.transaction_date}
+              onChange={(val) => setField("transaction_date", val)}
+              size="md"
+            />
           </div>
 
           {/* Strict XOR Side Selector */}

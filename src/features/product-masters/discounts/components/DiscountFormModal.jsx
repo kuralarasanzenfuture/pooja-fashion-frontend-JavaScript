@@ -18,6 +18,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../../company/components/index.js";
 import {
@@ -880,42 +881,30 @@ export default function DiscountFormModal({
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-base-content/75 block mb-1">
-                      Start Date & Time
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={startAtLocal}
-                      onChange={(e) => {
-                        setStartAtLocal(e.target.value);
-                        if (errors.endAt) setErrors((p) => ({ ...p, endAt: null }));
-                      }}
-                      disabled={isSubmitting}
-                      className="w-full px-3 py-2 rounded-xl bg-base-100 border border-base-300 text-xs font-mono focus:outline-none focus:border-primary"
-                    />
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-bold text-base-content/75 block mb-1">
-                      End Date & Time
-                    </label>
-                    <input
-                      type="datetime-local"
-                      value={endAtLocal}
-                      onChange={(e) => {
-                        setEndAtLocal(e.target.value);
-                        if (errors.endAt) setErrors((p) => ({ ...p, endAt: null }));
-                      }}
-                      disabled={isSubmitting}
-                      className={`w-full px-3 py-2 rounded-xl bg-base-100 border text-xs font-mono focus:outline-none focus:border-primary ${
-                        errors.endAt ? "border-rose-500" : "border-base-300"
-                      }`}
-                    />
-                  </div>
+                  <DatePicker
+                    label="Start Date & Time"
+                    value={startAtLocal}
+                    onChange={(val) => {
+                      setStartAtLocal(val);
+                      if (errors.endAt) setErrors((p) => ({ ...p, endAt: null }));
+                    }}
+                    disabled={isSubmitting}
+                    enableTime
+                    size="sm"
+                  />
+                  <DatePicker
+                    label="End Date & Time"
+                    value={endAtLocal}
+                    onChange={(val) => {
+                      setEndAtLocal(val);
+                      if (errors.endAt) setErrors((p) => ({ ...p, endAt: null }));
+                    }}
+                    disabled={isSubmitting}
+                    error={errors.endAt}
+                    enableTime
+                    size="sm"
+                  />
                 </div>
-                {errors.endAt && (
-                  <span className="text-xs text-rose-500 font-medium block">{errors.endAt}</span>
-                )}
               </div>
 
               {/* Stackability & Active Status Toggles */}

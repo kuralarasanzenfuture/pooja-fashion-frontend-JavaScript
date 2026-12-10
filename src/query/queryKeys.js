@@ -156,6 +156,103 @@ export const queryKeys = {
     detail: (id) => ["purchases", "detail", id],
   },
 
+  purchaseOrders: {
+    all: ["purchaseOrders"],
+    list: (params) => ["purchaseOrders", "list", params],
+    stats: (params) => ["purchaseOrders", "stats", params],
+    bySupplier: (supplierId) => ["purchaseOrders", "bySupplier", supplierId],
+    detail: (id) => ["purchaseOrders", "detail", id],
+  },
+
+  goodsReceipts: {
+    all: ["goodsReceipts"],
+    list: (params) => ["goodsReceipts", "list", params],
+    byPO: (poId) => ["goodsReceipts", "byPO", poId],
+    detail: (id) => ["goodsReceipts", "detail", id],
+  },
+
+  purchaseInvoices: {
+    all: ["purchaseInvoices"],
+    list: (params) => ["purchaseInvoices", "list", params],
+    unpaid: (params) => ["purchaseInvoices", "unpaid", params],
+    bySupplier: (supplierId, params) => ["purchaseInvoices", "bySupplier", supplierId, params],
+    detail: (id) => ["purchaseInvoices", "detail", id],
+  },
+
+  purchasePayments: {
+    all: ["purchasePayments"],
+    list: (params) => ["purchasePayments", "list", params],
+    stats: (params) => ["purchasePayments", "stats", params],
+    bySupplier: (supplierId) => ["purchasePayments", "bySupplier", supplierId],
+    allocations: (paymentId) => ["purchasePayments", "allocations", paymentId],
+    detail: (id) => ["purchasePayments", "detail", id],
+  },
+
+  purchasePaymentAllocations: {
+    all: ["purchasePaymentAllocations"],
+    list: (params) => ["purchasePaymentAllocations", "list", params],
+    byPayment: (paymentId) => ["purchasePaymentAllocations", "byPayment", paymentId],
+    byInvoice: (invoiceId) => ["purchasePaymentAllocations", "byInvoice", invoiceId],
+    detail: (id) => ["purchasePaymentAllocations", "detail", id],
+  },
+
+  purchaseReturns: {
+    all: ["purchaseReturns"],
+    list: (params) => ["purchaseReturns", "list", params],
+    byInvoice: (invoiceId) => ["purchaseReturns", "byInvoice", invoiceId],
+    detail: (id) => ["purchaseReturns", "detail", id],
+  },
+
+  stockLocations: {
+    all: ["stockLocations"],
+    list: (params) => ["stockLocations", "list", params],
+    allList: (params) => ["stockLocations", "allList", params],
+    stats: (params) => ["stockLocations", "stats", params],
+    byBranch: (branchId) => ["stockLocations", "byBranch", branchId],
+    detail: (id) => ["stockLocations", "detail", id],
+  },
+
+  stockBalances: {
+    all: ["stockBalances"],
+    list: (params) => ["stockBalances", "list", params],
+    summary: (params) => ["stockBalances", "summary", params],
+    lowStock: (params) => ["stockBalances", "lowStock", params],
+    byLocation: (locationId) => ["stockBalances", "byLocation", locationId],
+    byVariant: (variantId) => ["stockBalances", "byVariant", variantId],
+    detail: (id) => ["stockBalances", "detail", id],
+  },
+
+  stockMovements: {
+    all: ["stockMovements"],
+    list: (params) => ["stockMovements", "list", params],
+    variantCard: (variantId, params) => ["stockMovements", "variantCard", variantId, params],
+    detail: (id) => ["stockMovements", "detail", id],
+  },
+
+  stockTransfers: {
+    all: ["stockTransfers"],
+    list: (params) => ["stockTransfers", "list", params],
+    detail: (id) => ["stockTransfers", "detail", id],
+  },
+
+  stockAdjustments: {
+    all: ["stockAdjustments"],
+    list: (params) => ["stockAdjustments", "list", params],
+    detail: (id) => ["stockAdjustments", "detail", id],
+  },
+
+  stockCounts: {
+    all: ["stockCounts"],
+    list: (params) => ["stockCounts", "list", params],
+    detail: (id) => ["stockCounts", "detail", id],
+  },
+
+  stockReservations: {
+    all: ["stockReservations"],
+    list: (params) => ["stockReservations", "list", params],
+    detail: (id) => ["stockReservations", "detail", id],
+  },
+
   stock: {
     all: ["stock"],
     list: (params) => ["stock", "list", params],

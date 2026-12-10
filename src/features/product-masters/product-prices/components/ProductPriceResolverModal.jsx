@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { X, Calculator, CheckCircle2, AlertCircle, Search } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import FormSelect from "../../products/components/FormSelect.jsx";
 import { useProducts } from "../../products/hooks/useProducts.js";
@@ -188,17 +189,14 @@ export default function ProductPriceResolverModal({ isOpen = false, onClose }) {
             />
           </div>
 
-          <div>
-            <label className="text-xs font-bold text-base-content/75 block mb-1">
-              Resolve As-Of Timestamp (Optional)
-            </label>
-            <input
-              type="datetime-local"
-              value={asOfLocal}
-              onChange={(e) => setAsOfLocal(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-base-200/50 border border-base-300 font-mono text-xs focus:outline-none focus:border-primary"
-            />
-          </div>
+          <DatePicker
+            label="Resolve As-Of Timestamp (Optional)"
+            value={asOfLocal}
+            onChange={setAsOfLocal}
+            placeholder="Select date & time..."
+            enableTime
+            size="sm"
+          />
 
           {errorMsg && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-600 font-semibold flex items-center gap-2">

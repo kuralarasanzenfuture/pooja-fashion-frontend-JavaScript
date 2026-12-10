@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X, UploadCloud, FileText, Link as LinkIcon, AlertCircle } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import DocumentFileThumb from "../../../common/components/DocumentFileThumb.jsx";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import FormSelect from "../../product-masters/products/components/FormSelect.jsx";
@@ -146,17 +147,13 @@ function SupplierDocumentBody({ supplierId, companyId, saving = false, handleClo
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-bold text-base-content/75 mb-1">
-            Expiry / Renewal Date (Optional)
-          </label>
-          <input
-            type="date"
-            value={expiryDate}
-            onChange={(e) => setExpiryDate(e.target.value)}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-base-300 bg-base-100 text-xs sm:text-sm font-medium focus:outline-none focus:border-primary"
-          />
-        </div>
+        <DatePicker
+          label="Expiry / Renewal Date (Optional)"
+          value={expiryDate}
+          onChange={setExpiryDate}
+          placeholder="Select expiry date..."
+          size="md"
+        />
 
         {mode === "file" ? (
           <label className="block p-4 rounded-2xl border-2 border-dashed border-primary/35 bg-primary/5 hover:bg-primary/10 transition-colors cursor-pointer">

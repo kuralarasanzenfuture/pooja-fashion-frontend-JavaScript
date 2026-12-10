@@ -22,6 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import FormSelect from "./FormSelect.jsx";
+import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 
 /* -------------------------------------------------------------------------- */
@@ -532,19 +533,22 @@ function PriceList({ items, onChange, errors = {}, prefix }) {
           </div>
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <Field label="Effective from">
-              <input
-                type="datetime-local"
-                className={inputCls()}
+              <DatePicker
                 value={pr.effective_from}
-                onChange={(e) => set(pr.key, { effective_from: e.target.value })}
+                onChange={(val) => set(pr.key, { effective_from: val })}
+                placeholder="Effective from..."
+                enableTime
+                size="sm"
               />
             </Field>
             <Field label="Effective to" error={errors[`${prefix}.${j}.effective_to`]}>
-              <input
-                type="datetime-local"
-                className={inputCls(errors[`${prefix}.${j}.effective_to`])}
+              <DatePicker
                 value={pr.effective_to}
-                onChange={(e) => set(pr.key, { effective_to: e.target.value })}
+                onChange={(val) => set(pr.key, { effective_to: val })}
+                error={errors[`${prefix}.${j}.effective_to`]}
+                placeholder="Effective to..."
+                enableTime
+                size="sm"
               />
             </Field>
           </div>
@@ -586,25 +590,23 @@ function TaxList({ items, onChange, errors = {}, prefix, taxes = [] }) {
             />
           </div>
           <div className="col-span-6 sm:col-span-3">
-            <input
-              type="datetime-local"
-              className={inputCls()}
-              title="Effective from"
+            <DatePicker
               value={t.effective_from}
-              onChange={(e) => set(t.key, { effective_from: e.target.value })}
+              onChange={(val) => set(t.key, { effective_from: val })}
+              placeholder="Effective from..."
+              enableTime
+              size="sm"
             />
           </div>
           <div className="col-span-6 sm:col-span-3">
-            <input
-              type="datetime-local"
-              className={inputCls(errors[`${prefix}.${j}.effective_to`])}
-              title="Effective to"
+            <DatePicker
               value={t.effective_to}
-              onChange={(e) => set(t.key, { effective_to: e.target.value })}
+              onChange={(val) => set(t.key, { effective_to: val })}
+              error={errors[`${prefix}.${j}.effective_to`]}
+              placeholder="Effective to..."
+              enableTime
+              size="sm"
             />
-            {errors[`${prefix}.${j}.effective_to`] && (
-              <span className="text-xs text-error font-medium">{errors[`${prefix}.${j}.effective_to`]}</span>
-            )}
           </div>
           <div className="col-span-12 flex items-center justify-end gap-1.5 sm:col-span-2">
             <StarButton active={t.is_primary} onClick={() => onChange(setPrimary(items, t.key))} title="Set Primary Tax Slab" />

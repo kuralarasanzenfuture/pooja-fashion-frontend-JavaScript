@@ -20,11 +20,11 @@ import {
   RefreshCw,
   Wallet,
   Link as LinkIcon,
-  Calendar,
   AlertCircle,
 } from "lucide-react";
 import { toast } from "../../../common/components/toast/index.js";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import DocumentFileThumb from "../../../common/components/DocumentFileThumb.jsx";
 import { ROUTES } from "../../../constants/routes.js";
 import { queryKeys } from "../../../query/queryKeys.js";
@@ -886,29 +886,23 @@ function CustomerFormPageBody({ isEdit, existingCustomer }) {
                 searchable={false}
               />
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-base-content/75 flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-base-content/45" /> Date of Birth
-                </label>
-                <input
-                  type="date"
-                  value={dateOfBirth}
-                  onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-base-100 border border-base-300 focus:outline-none focus:border-primary"
-                />
-              </div>
+              <DatePicker
+                label="Date of Birth"
+                value={dateOfBirth}
+                onChange={setDateOfBirth}
+                placeholder="Select birth date..."
+                size="md"
+                showQuickChips={false}
+              />
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-base-content/75 flex items-center gap-1">
-                  <Calendar className="w-3 h-3 text-base-content/45" /> Anniversary Date
-                </label>
-                <input
-                  type="date"
-                  value={anniversaryDate}
-                  onChange={(e) => setAnniversaryDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-sm rounded-xl bg-base-100 border border-base-300 focus:outline-none focus:border-primary"
-                />
-              </div>
+              <DatePicker
+                label="Anniversary Date"
+                value={anniversaryDate}
+                onChange={setAnniversaryDate}
+                placeholder="Select anniversary..."
+                size="md"
+                showQuickChips={false}
+              />
             </div>
 
             {/* Notes */}
@@ -1167,15 +1161,12 @@ function CustomerFormPageBody({ isEdit, existingCustomer }) {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-base-100 border border-base-300 font-mono text-sm"
                   />
                 </div>
-                <div className="space-y-1">
-                  <label className="text-xs font-bold text-base-content/75">As-Of Date</label>
-                  <input
-                    type="date"
-                    value={openingBalanceDate}
-                    onChange={(e) => setOpeningBalanceDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-base-100 border border-base-300 text-sm"
-                  />
-                </div>
+                <DatePicker
+                  label="As-Of Date"
+                  value={openingBalanceDate}
+                  onChange={setOpeningBalanceDate}
+                  size="md"
+                />
               </div>
 
               <input

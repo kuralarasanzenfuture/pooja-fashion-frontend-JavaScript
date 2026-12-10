@@ -1,0 +1,10 @@
+export { default as PurchaseDashboardPage } from "./pages/PurchaseDashboardPage.jsx";
+export { default as NewPurchasePage } from "./pages/NewPurchasePage.jsx";
+export { default as PurchaseOrdersPage } from "./pages/PurchaseOrdersPage.jsx";
+export { default as PurchaseOrderViewPage } from "./pages/PurchaseOrderViewPage.jsx";
+export { default as GoodsReceiptsPage } from "./pages/GoodsReceiptsPage.jsx";
+export { default as GoodsReceiptViewPage } from "./pages/GoodsReceiptViewPage.jsx";
+export { default as PurchaseInvoicesPage } from "./pages/PurchaseInvoicesPage.jsx";
+export { default as PurchaseInvoiceViewPage } from "./pages/PurchaseInvoiceViewPage.jsx";
+export { default as PurchasePaymentsPage } from "./pages/PurchasePaymentsPage.jsx";
+export { default as PurchaseReturnsPage } from "./pages/PurchaseReturnsPage.jsx";

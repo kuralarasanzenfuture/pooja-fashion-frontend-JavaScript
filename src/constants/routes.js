@@ -29,6 +29,16 @@ export const ROUTES = {
   BILLING: "/billing",
 
   PURCHASES: "/purchases",
+  PURCHASE_NEW: "/purchases/new",
+  PURCHASE_ORDERS: "/purchases/orders",
+  PURCHASE_ORDER_VIEW: "/purchases/orders/:id",
+  PURCHASE_GOODS_RECEIPTS: "/purchases/goods-receipts",
+  PURCHASE_GRN_VIEW: "/purchases/goods-receipts/:id",
+  PURCHASE_INVOICES: "/purchases/invoices",
+  PURCHASE_INVOICE_VIEW: "/purchases/invoices/:id",
+  PURCHASE_PAYMENTS: "/purchases/payments",
+  PURCHASE_RETURNS: "/purchases/returns",
+  PURCHASE_TRANSACTIONS: "/purchases/transactions",
 
   SUPPLIERS: "/suppliers",
   SUPPLIER_NEW: "/suppliers/new",
@@ -43,6 +53,20 @@ export const ROUTES = {
   SUPPLIER_VIEW_ALT: "/suppliers/view/:id",
 
   STOCK: "/stock",
+  STOCK_BRANCHES: "/stock/branches",
+  STOCK_LOCATIONS: "/stock/locations",
+  STOCK_IN: "/stock/in",
+  STOCK_OUT: "/stock/out",
+  STOCK_TRANSFER: "/stock/transfer",
+  STOCK_ADJUSTMENT: "/stock/adjustment",
+  STOCK_DAMAGED: "/stock/damaged",
+  STOCK_LOST: "/stock/lost",
+  STOCK_LOW: "/stock/low",
+  STOCK_OUT_OF_STOCK: "/stock/out-of-stock",
+  STOCK_VALUATION: "/stock/valuation",
+  STOCK_MOVEMENTS: "/stock/movement",
+  STOCK_COUNTS: "/stock/counts",
+  STOCK_RESERVATIONS: "/stock/reservations",
 
   EMPLOYEES: "/employees",
 

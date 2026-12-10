@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { DateRangePicker } from "../../../../common/components/ui/date/index.js";
 import Pagination from "../../../../common/components/ui/pagination/Pagination.jsx";
 import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/tabs/index.js";
 import { toast } from "../../../../common/components/toast/index.js";
@@ -801,32 +802,17 @@ export default function PriceHistoryPage() {
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-base-content/55">From:</span>
-              <input
-                type="date"
-                value={dateFrom}
-                onChange={(e) => {
-                  setDateFrom(e.target.value);
-                  setDatePreset("custom");
-                  setPage(1);
-                }}
-                className="px-2.5 py-1 rounded-xl border border-base-300 bg-base-200/40 text-xs font-mono focus:outline-none focus:border-primary"
-              />
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold text-base-content/55">To:</span>
-              <input
-                type="date"
-                value={dateTo}
-                onChange={(e) => {
-                  setDateTo(e.target.value);
-                  setDatePreset("custom");
-                  setPage(1);
-                }}
-                className="px-2.5 py-1 rounded-xl border border-base-300 bg-base-200/40 text-xs font-mono focus:outline-none focus:border-primary"
-              />
-            </div>
+            <DateRangePicker
+              fromDate={dateFrom}
+              toDate={dateTo}
+              onChange={({ fromDate: nextFrom, toDate: nextTo }) => {
+                setDateFrom(nextFrom);
+                setDateTo(nextTo);
+                setDatePreset(nextFrom || nextTo ? "custom" : "all");
+                setPage(1);
+              }}
+              placeholder="Custom Date Range"
+            />
           </div>
         </div>
 

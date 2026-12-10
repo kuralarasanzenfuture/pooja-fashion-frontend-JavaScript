@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { X, Calculator, CheckCircle2, AlertCircle, Search } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../../company/components/index.js";
 import FormSelect from "../../products/components/FormSelect.jsx";
@@ -233,15 +234,14 @@ export default function ProductDiscountResolverModal({
                 className="input input-sm input-bordered w-full rounded-xl font-mono"
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-base-content/70">As Of Time</label>
-              <input
-                type="datetime-local"
-                value={asOfLocal}
-                onChange={(e) => setAsOfLocal(e.target.value)}
-                className="input input-sm input-bordered w-full rounded-xl"
-              />
-            </div>
+            <DatePicker
+              label="As Of Time"
+              value={asOfLocal}
+              onChange={setAsOfLocal}
+              placeholder="Current time..."
+              enableTime
+              size="sm"
+            />
           </div>
 
           {searchedEmpty && !resolved && (

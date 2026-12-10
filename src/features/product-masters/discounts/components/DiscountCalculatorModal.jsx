@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { SlidingTabs } from "../../../../common/components/tabs/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import FormSelect from "../../products/components/FormSelect.jsx";
@@ -325,14 +326,13 @@ export default function DiscountCalculatorModal({
             </div>
 
             <div className="sm:col-span-4">
-              <label className="text-[11px] font-bold uppercase tracking-wider text-base-content/70 block mb-1">
-                Test As-Of Date (Optional)
-              </label>
-              <input
-                type="datetime-local"
+              <DatePicker
+                label="Test As-Of Date (Optional)"
                 value={asOfLocal}
-                onChange={(e) => setAsOfLocal(e.target.value)}
-                className="input input-bordered input-sm w-full rounded-xl font-mono text-xs focus:border-primary"
+                onChange={setAsOfLocal}
+                placeholder="Current time..."
+                enableTime
+                size="sm"
               />
               <span className="text-[10px] text-base-content/50 block mt-1">
                 Leave empty for current time

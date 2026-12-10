@@ -9,6 +9,7 @@ import {
   FilterX,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DateRangePicker } from "../../../common/components/ui/date/index.js";
 import MasterFilterDropdown from "../../../common/components/ui/dropdown/MasterFilterDropdown.jsx";
 import { toast } from "../../../common/components/toast/index.js";
 import {
@@ -109,29 +110,17 @@ export default function SupplierStatementPanel({
       {/* Actions & Filters */}
       <div className="rounded-2xl border border-base-300 bg-base-200/35 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
+          <DateRangePicker
+            fromDate={fromDate}
+            toDate={toDate}
+            onChange={({ fromDate: nextFrom, toDate: nextTo }) => {
+              setFromDate(nextFrom);
+              setToDate(nextTo);
+            }}
+            placeholder="Statement Date Range"
+            size="sm"
+          />
           <div>
-            <label className="block text-[10px] font-bold uppercase text-base-content/50 mb-0.5">
-              From Date
-            </label>
-            <input
-              type="date"
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-base-100 border border-base-300 text-xs font-medium"
-            />
-          </div>
-          <div>
-            <label className="block text-[10px] font-bold uppercase text-base-content/50 mb-0.5">
-              To Date
-            </label>
-            <input
-              type="date"
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              className="px-3 py-1.5 rounded-xl bg-base-100 border border-base-300 text-xs font-medium"
-            />
-          </div>
-          <div className="pt-3.5">
             <MasterFilterDropdown
               label="Entry Type"
               value={txType}

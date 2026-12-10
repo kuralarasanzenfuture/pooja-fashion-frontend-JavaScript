@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import { X, Banknote, Landmark, Check, AlertCircle } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { toast } from "../../../common/components/toast/index.js";
 import { CompanySelect } from "../../company/components/index.js";
@@ -191,7 +192,10 @@ function SupplierPaymentBody({
           value={form.supplier_id}
           options={suppliers.map((s) => ({
             value: String(s.id),
-            label: `${s.display_name || s.supplier_name} (${s.supplier_code})`,
+            label: s.display_name || s.supplier_name,
+            sub: [s.supplier_code, s.phone || s.alternate_phone ? `Ph: ${s.phone || s.alternate_phone}` : null]
+              .filter(Boolean)
+              .join(" • "),
           }))}
           onChange={(v) => {
             const sup = suppliers.find((x) => String(x.id) === String(v));
@@ -202,6 +206,7 @@ function SupplierPaymentBody({
             }));
           }}
           placeholder="Search & select supplier..."
+          searchPlaceholder="Search name, code or phone..."
           searchable={true}
         />
 
@@ -271,15 +276,12 @@ function SupplierPaymentBody({
               className="w-full px-3.5 py-2.5 rounded-xl border border-base-300 bg-base-100 font-mono text-xs sm:text-sm font-black text-emerald-600 focus:outline-none focus:border-primary"
             />
           </div>
-          <div>
-            <label className="block text-xs font-bold text-base-content/75 mb-1">Payment Date</label>
-            <input
-              type="date"
-              value={form.transaction_date}
-              onChange={(e) => setForm((p) => ({ ...p, transaction_date: e.target.value }))}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-base-300 bg-base-100 text-xs sm:text-sm font-medium focus:outline-none focus:border-primary"
-            />
-          </div>
+          <DatePicker
+            label="Payment Date"
+            value={form.transaction_date}
+            onChange={(val) => setForm((p) => ({ ...p, transaction_date: val }))}
+            size="md"
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

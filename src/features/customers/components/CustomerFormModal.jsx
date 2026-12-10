@@ -16,6 +16,7 @@ import {
   Receipt,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../company/components/index.js";
 import FormSelect from "../../product-masters/products/components/FormSelect.jsx";
@@ -599,26 +600,24 @@ function CustomerFormBody({
               </div>
 
               <div className="lg:col-span-2">
-                <label className="block text-xs font-bold text-base-content/75 mb-1.5">
-                  Date of Birth
-                </label>
-                <input
-                  type="date"
+                <DatePicker
+                  label="Date of Birth"
                   value={form.date_of_birth}
-                  onChange={(e) => setField("date_of_birth", e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-base-200/40 border border-base-300 text-sm text-base-content focus:outline-none focus:border-primary"
+                  onChange={(val) => setField("date_of_birth", val)}
+                  placeholder="Select birth date..."
+                  size="md"
+                  showQuickChips={false}
                 />
               </div>
 
               <div className="lg:col-span-2">
-                <label className="block text-xs font-bold text-base-content/75 mb-1.5">
-                  Anniversary Date
-                </label>
-                <input
-                  type="date"
+                <DatePicker
+                  label="Anniversary Date"
                   value={form.anniversary_date}
-                  onChange={(e) => setField("anniversary_date", e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-base-200/40 border border-base-300 text-sm text-base-content focus:outline-none focus:border-primary"
+                  onChange={(val) => setField("anniversary_date", val)}
+                  placeholder="Select anniversary..."
+                  size="md"
+                  showQuickChips={false}
                 />
               </div>
             </div>

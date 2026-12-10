@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RotateCcw, X, AlertCircle } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { formatCurrency } from "../utils/supplierHelper.js";
 
@@ -94,15 +95,12 @@ function ReverseBody({ transaction, reversing, handleClose, onConfirm }) {
         reversal adjustment entry to neutralize the payable balance cleanly.
       </p>
 
-      <div>
-        <label className="block text-xs font-bold text-base-content/75 mb-1">Reversal Date</label>
-        <input
-          type="date"
-          value={txDate}
-          onChange={(e) => setTxDate(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-xl border border-base-300 bg-base-100 text-xs sm:text-sm font-medium focus:outline-none focus:border-primary"
-        />
-      </div>
+      <DatePicker
+        label="Reversal Date"
+        value={txDate}
+        onChange={setTxDate}
+        size="md"
+      />
 
       <div>
         <label className="block text-xs font-bold text-base-content/75 mb-1">

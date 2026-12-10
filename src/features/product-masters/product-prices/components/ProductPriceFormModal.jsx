@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { useSelector } from "react-redux";
-import { X, IndianRupee, Save, Plus, AlertCircle, Calendar, Sparkles } from "lucide-react";
+import { X, IndianRupee, Save, Plus, AlertCircle, Sparkles } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import { CompanySelect } from "../../../company/components/index.js";
 import FormSelect from "../../products/components/FormSelect.jsx";
@@ -548,34 +549,21 @@ export default function ProductPriceFormModal({
 
           {/* Validity Dates */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-base-content/70 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-primary" /> Effective From
-              </label>
-              <input
-                type="datetime-local"
-                value={form.effective_from}
-                onChange={(e) => handleField("effective_from", e.target.value)}
-                className="input input-sm input-bordered w-full rounded-xl"
-              />
-            </div>
-
-            <div className="space-y-1">
-              <label className="text-[11px] font-semibold text-base-content/70 flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-primary" /> Effective To (Leave empty for indefinite)
-              </label>
-              <input
-                type="datetime-local"
-                value={form.effective_to}
-                onChange={(e) => handleField("effective_to", e.target.value)}
-                className={`input input-sm input-bordered w-full rounded-xl ${
-                  errors.effective_to ? "input-error" : ""
-                }`}
-              />
-              {errors.effective_to && (
-                <p className="text-[10px] text-error font-semibold">{errors.effective_to}</p>
-              )}
-            </div>
+            <DatePicker
+              label="Effective From"
+              value={form.effective_from}
+              onChange={(val) => handleField("effective_from", val)}
+              enableTime
+              size="sm"
+            />
+            <DatePicker
+              label="Effective To (Leave empty for indefinite)"
+              value={form.effective_to}
+              onChange={(val) => handleField("effective_to", val)}
+              error={errors.effective_to}
+              enableTime
+              size="sm"
+            />
           </div>
 
           {/* Audit Reason */}

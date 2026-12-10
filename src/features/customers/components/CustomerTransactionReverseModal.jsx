@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RotateCcw, X } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { DatePicker } from "../../../common/components/ui/date/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { formatCurrency } from "../utils/customerHelper.js";
 
@@ -92,17 +93,12 @@ function CustomerTransactionReverseBody({ transaction, isReversing, handleClose,
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-bold text-base-content/75 mb-1">
-              Reversal Date
-            </label>
-            <input
-              type="date"
-              value={txDate}
-              onChange={(e) => setTxDate(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl bg-base-200/40 border border-base-300 text-sm"
-            />
-          </div>
+          <DatePicker
+            label="Reversal Date"
+            value={txDate}
+            onChange={setTxDate}
+            size="md"
+          />
 
           <div>
             <label className="block text-xs font-bold text-base-content/75 mb-1">
