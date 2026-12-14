@@ -1,10 +1,9 @@
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   ChevronLeft,
   Layers,
-  DollarSign,
   ScanBarcode,
   Image as ImageIcon,
   Receipt,
@@ -14,7 +13,6 @@ import {
   Star,
   Copy,
   Check,
-  Printer,
   RefreshCw,
   AlertCircle,
   Upload,
@@ -24,7 +22,6 @@ import {
   Package,
 } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
-import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/tabs/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import { toast } from "../../../../common/components/toast/index.js";
 import ImageViewerModal from "../../../../common/components/ui/ImageViewerModal.jsx";
@@ -87,7 +84,7 @@ export default function ProductVariantViewPage() {
   const { id } = useParams();
   const navigate = useNavigate();
 
-  const [activeTab, setActiveTab] = useState("skus");
+  const pricingSectionRef = useRef(null);
   const [copiedKey, setCopiedKey] = useState(null);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -464,6 +461,21 @@ export default function ProductVariantViewPage() {
   const colorHex = variant.color?.hex_code || variant.color_hex_code || null;
   const materialName = variant.material?.name || variant.material_name || "";
 
+  const activeTierCount = new Set(
+    prices.filter((p) => p.is_active !== false).map((p) => p.price_type)
+  ).size;
+  const primaryTax = taxes.find((t) => t.is_primary) || taxes[0] || null;
+  const discountPct =
+    variant.active_mrp &&
+    variant.active_retail_price != null &&
+    Number(variant.active_mrp) > Number(variant.active_retail_price)
+      ? Math.round(
+          ((Number(variant.active_mrp) - Number(variant.active_retail_price)) /
+            Number(variant.active_mrp)) *
+            100
+        )
+      : null;
+
   return (
     <div className="space-y-6 pb-14">
       {/* Breadcrumb Bar */}
@@ -626,11 +638,16 @@ export default function ProductVariantViewPage() {
 
             {/* Summary KPI Chips */}
             <div className="flex flex-wrap items-center gap-2 pt-1">
-              <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs">
-                <span className="text-base-content/55 mr-1">Retail:</span>
+              <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs flex items-center gap-1.5">
+                <span className="text-base-content/55">Retail:</span>
                 <span className="font-mono font-extrabold text-primary">
                   {formatCurrency(variant.active_retail_price)}
                 </span>
+                {discountPct > 0 && (
+                  <span className="text-[10px] font-bold text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                    -{discountPct}%
+                  </span>
+                )}
               </div>
               <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs">
                 <span className="text-base-content/55 mr-1">MRP:</span>
@@ -641,8 +658,20 @@ export default function ProductVariantViewPage() {
                 <span className="font-bold">{items.length}</span>
               </div>
               <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs">
-                <span className="text-base-content/55 mr-1">Prices:</span>
-                <span className="font-bold">{prices.length}</span>
+                <span className="text-base-content/55 mr-1">Tiers:</span>
+                <span className="font-bold">{activeTierCount || prices.length}</span>
+              </div>
+              <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs">
+                <span className="text-base-content/55 mr-1">Barcode:</span>
+                <span className={`font-bold ${primaryBarcode ? "text-emerald-600" : "text-base-content/60"}`}>
+                  {primaryBarcode ? "1 Assigned" : "Missing"}
+                </span>
+              </div>
+              <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs">
+                <span className="text-base-content/55 mr-1">GST:</span>
+                <span className="font-bold text-primary">
+                  {primaryTax?.rate != null ? `${primaryTax.rate}%` : "Product Default"}
+                </span>
               </div>
             </div>
           </div>
@@ -698,67 +727,75 @@ export default function ProductVariantViewPage() {
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div className="flex overflow-x-auto pb-1">
-        <SlidingTabs
-          variant="segmented"
-          size="sm"
-          activeTab={activeTab}
-          onChange={setActiveTab}
-          tabs={[
-            { id: "skus", label: `Size & Unit SKUs (${items.length})`, icon: Ruler },
-            { id: "pricing", label: `Pricing & History (${prices.length})`, icon: DollarSign },
-            { id: "barcodes", label: `Auto Barcodes (${barcodes.length})`, icon: ScanBarcode },
-            { id: "images", label: `Photos (${images.length})`, icon: ImageIcon },
-            { id: "taxes", label: `GST Tax Overrides (${taxes.length})`, icon: Receipt },
-          ]}
-        />
-      </div>
-
-      {/* TAB PANELS */}
-      <div className="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs">
-        <AnimatedTabContent activeTab={activeTab}>
-        {/* TAB 1: SIZE & UNIT SKUS */}
-        {activeTab === "skus" && (
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h3 className="text-base font-extrabold text-base-content">
-                  Sellable Size & Unit SKUs (`product_variant_items`)
-                </h3>
-                <p className="text-xs text-base-content/60">
-                  Each size creates an individually priceable, stock-tracked SKU under this color/style variant.
-                </p>
-              </div>
-              <Button variant="clip-six" size="sm" icon={Plus} onClick={openAddSkuModal}>
-                Add Size SKU
-              </Button>
+      {/* UNIFIED SINGLE-PAGE SECTIONS (NO TABS) */}
+      <div className="space-y-6">
+        {/* SECTION 1: SIZE & UNIT SKUS */}
+        <section className="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-extrabold text-base-content flex items-center gap-2">
+                <Ruler className="w-4 h-4 text-primary" />
+                <span>Sellable Size & Unit SKUs ({items.length})</span>
+              </h3>
+              <p className="text-xs text-base-content/60">
+                Each size creates an individually priceable, stock-tracked SKU under this color/style variant.
+              </p>
             </div>
+            <Button variant="clip-six" size="sm" icon={Plus} onClick={openAddSkuModal}>
+              Add Size SKU
+            </Button>
+          </div>
 
-            {items.length === 0 ? (
-              <div className="p-10 text-center rounded-2xl border border-base-300 bg-base-200/30">
-                <Layers className="w-8 h-8 text-base-content/30 mx-auto mb-2" />
-                <h4 className="text-sm font-bold text-base-content">No SKU items configured</h4>
-                <p className="text-xs text-base-content/60 mt-1">
-                  Add a Size or Standard SKU so pricing and stock tracking can bind to it.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-base-300 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-base-200/60 font-semibold text-base-content/70 border-b border-base-300">
-                    <tr>
-                      <th className="py-3 px-4">SKU Code</th>
-                      <th className="py-3 px-4">Size</th>
-                      <th className="py-3 px-4">Unit</th>
-                      <th className="py-3 px-4">Active Retail / MRP</th>
-                      <th className="py-3 px-4">Inventory Policy</th>
-                      <th className="py-3 px-4">Status</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-base-200">
-                    {items.map((it) => (
+          {items.length === 0 ? (
+            <div className="p-10 text-center rounded-2xl border border-base-300 bg-base-200/30">
+              <Layers className="w-8 h-8 text-base-content/30 mx-auto mb-2" />
+              <h4 className="text-sm font-bold text-base-content">No SKU items configured</h4>
+              <p className="text-xs text-base-content/60 mt-1">
+                Add a Size or Standard SKU so pricing and stock tracking can bind to it.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-base-300 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-base-200/60 font-semibold text-base-content/70 border-b border-base-300">
+                  <tr>
+                    <th className="py-3 px-4">SKU Code</th>
+                    <th className="py-3 px-4">Size</th>
+                    <th className="py-3 px-4">Unit</th>
+                    <th className="py-3 px-4">Active Retail / MRP</th>
+                    <th className="py-3 px-4">Inventory Policy</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-base-200">
+                  {items.map((it) => {
+                    const matchedRetailPrice =
+                      prices.find(
+                        (p) =>
+                          p.price_type === "RETAIL" &&
+                          p.is_active !== false &&
+                          Number(p.variant_item_id) === Number(it.id)
+                      ) ||
+                      prices.find(
+                        (p) =>
+                          p.price_type === "RETAIL" &&
+                          p.is_active !== false &&
+                          !p.variant_item_id
+                      ) ||
+                      (items.length === 1
+                        ? prices.find((p) => p.price_type === "RETAIL" && p.is_active !== false)
+                        : null);
+                    const displaySell =
+                      it.active_selling_price ??
+                      matchedRetailPrice?.selling_price ??
+                      (items.length === 1 ? variant.active_retail_price : null);
+                    const displayMrp =
+                      it.active_mrp ??
+                      matchedRetailPrice?.mrp ??
+                      (items.length === 1 ? variant.active_mrp : null);
+
+                    return (
                       <tr key={it.id} className="hover:bg-base-200/40">
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-1.5">
@@ -798,21 +835,26 @@ export default function ProductVariantViewPage() {
                           {it.unit ? `${it.unit.name} (${it.unit.code})` : "—"}
                         </td>
                         <td className="py-3 px-4 font-mono">
-                          {it.active_selling_price != null ? (
+                          {displaySell != null ? (
                             <div>
                               <span className="font-bold text-base-content">
-                                {formatCurrency(it.active_selling_price)}
+                                {formatCurrency(displaySell)}
                               </span>
-                              {it.active_mrp != null && (
+                              {displayMrp != null && (
                                 <span className="block text-[10px] text-base-content/50">
-                                  MRP {formatCurrency(it.active_mrp, "INR", false)}
+                                  MRP {formatCurrency(displayMrp, "INR", false)}
                                 </span>
                               )}
                             </div>
                           ) : (
                             <button
                               type="button"
-                              onClick={() => setActiveTab("pricing")}
+                              onClick={() =>
+                                pricingSectionRef.current?.scrollIntoView({
+                                  behavior: "smooth",
+                                  block: "start",
+                                })
+                              }
                               className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                             >
                               + Set Price
@@ -886,16 +928,20 @@ export default function ProductVariantViewPage() {
                           </div>
                         </td>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
-        )}
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
 
-        {/* TAB 2: MULTI-TIER PRICING & HISTORY */}
-        {activeTab === "pricing" && (
+        {/* SECTION 2: MULTI-TIER PRICING & CHANGING HISTORY */}
+        <section
+          ref={pricingSectionRef}
+          id="variant-pricing-section"
+          className="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs"
+        >
           <VariantPricingPanel
             variant={variant}
             items={items}
@@ -903,23 +949,27 @@ export default function ProductVariantViewPage() {
             priceHistory={priceHistory}
             onRefresh={refetch}
           />
-        )}
+        </section>
 
-        {/* TAB 3: AUTOMATIC BARCODES & POS SCAN */}
-        {activeTab === "barcodes" && (
+        {/* SECTION 3: SINGLE BARCODE & LIVE POS CHECKOUT SCAN */}
+        <section className="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs">
           <VariantBarcodesPanel
             variant={variant}
             barcodes={barcodes}
             onRefresh={refetch}
           />
-        )}
+        </section>
 
-        {/* TAB 4: VARIANT GALLERY */}
-        {activeTab === "images" && (
-          <div className="space-y-4">
+        {/* SECTION 4: PHOTO GALLERY & GST TAX OVERRIDES */}
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+          {/* VARIANT PHOTO GALLERY */}
+          <section className="xl:col-span-7 rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-extrabold text-base-content">Variant Photos</h3>
+                <h3 className="text-base font-extrabold text-base-content flex items-center gap-2">
+                  <ImageIcon className="w-4 h-4 text-primary" />
+                  <span>Variant Photos ({images.length})</span>
+                </h3>
                 <p className="text-xs text-base-content/60">
                   Colorway-specific photos shown when selecting this variant in catalog and POS.
                 </p>
@@ -938,7 +988,7 @@ export default function ProductVariantViewPage() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                 {images.map((im) => {
                   const src = normalizeVariantImageUrl(im.image_url);
                   return (
@@ -1014,21 +1064,22 @@ export default function ProductVariantViewPage() {
                 })}
               </div>
             )}
-          </div>
-        )}
+          </section>
 
-        {/* TAB 5: GST TAX OVERRIDES */}
-        {activeTab === "taxes" && (
-          <div className="space-y-4">
+          {/* GST TAX OVERRIDES */}
+          <section className="xl:col-span-5 rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="text-base font-extrabold text-base-content">Variant GST Tax Overrides</h3>
+                <h3 className="text-base font-extrabold text-base-content flex items-center gap-2">
+                  <Receipt className="w-4 h-4 text-primary" />
+                  <span>GST Tax Overrides ({taxes.length})</span>
+                </h3>
                 <p className="text-xs text-base-content/60">
-                  POS resolves variant tax first and falls back to the parent product tax slab if none is set here.
+                  Overrides parent product GST slab only when set here.
                 </p>
               </div>
               <Button variant="clip-six" size="sm" icon={Plus} onClick={() => setTaxModalOpen(true)}>
-                Link GST Tax Slab
+                Link Tax
               </Button>
             </div>
 
@@ -1037,7 +1088,7 @@ export default function ProductVariantViewPage() {
                 <Receipt className="w-8 h-8 text-base-content/30 mx-auto mb-2" />
                 <h4 className="text-sm font-bold text-base-content">Inherits Parent Product Tax</h4>
                 <p className="text-xs text-base-content/60 mt-1">
-                  Link a specific GST slab only if this variant has a different rate (e.g. silk/embroidered threshold).
+                  Link a specific GST slab only if this variant has a different rate (e.g. silk threshold).
                 </p>
               </div>
             ) : (
@@ -1045,30 +1096,27 @@ export default function ProductVariantViewPage() {
                 <table className="w-full text-left text-xs">
                   <thead className="bg-base-200/60 font-semibold text-base-content/70 border-b border-base-300">
                     <tr>
-                      <th className="py-3 px-4">Tax Slab</th>
-                      <th className="py-3 px-4">Rate %</th>
-                      <th className="py-3 px-4">CGST / SGST</th>
-                      <th className="py-3 px-4">IGST</th>
-                      <th className="py-3 px-4">Primary</th>
-                      <th className="py-3 px-4 text-right">Actions</th>
+                      <th className="py-3 px-3">Tax Slab</th>
+                      <th className="py-3 px-3">Rate %</th>
+                      <th className="py-3 px-3">Primary</th>
+                      <th className="py-3 px-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-base-200">
                     {taxes.map((t) => (
                       <tr key={t.id} className="hover:bg-base-200/40">
-                        <td className="py-3 px-4 font-bold">
-                          {t.tax_name || t.tax?.name || `Tax #${t.tax_id}`}
+                        <td className="py-3 px-3 font-bold">
+                          <span>{t.tax_name || t.tax?.name || `Tax #${t.tax_id}`}</span>
+                          {t.cgst_rate != null && (
+                            <span className="block text-[10px] font-normal text-base-content/55">
+                              {t.cgst_rate}% CGST + {t.sgst_rate}% SGST
+                            </span>
+                          )}
                         </td>
-                        <td className="py-3 px-4 font-mono font-bold text-primary">
+                        <td className="py-3 px-3 font-mono font-bold text-primary">
                           {t.rate != null ? `${t.rate}%` : "—"}
                         </td>
-                        <td className="py-3 px-4 text-base-content/75">
-                          {t.cgst_rate != null ? `${t.cgst_rate}% + ${t.sgst_rate}%` : "—"}
-                        </td>
-                        <td className="py-3 px-4 text-base-content/75">
-                          {t.igst_rate != null ? `${t.igst_rate}%` : "—"}
-                        </td>
-                        <td className="py-3 px-4">
+                        <td className="py-3 px-3">
                           {t.is_primary ? (
                             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-primary/10 text-primary">
                               Primary
@@ -1087,7 +1135,7 @@ export default function ProductVariantViewPage() {
                             </button>
                           )}
                         </td>
-                        <td className="py-3 px-4 text-right">
+                        <td className="py-3 px-3 text-right">
                           <div className="tooltip tooltip-left tooltip-error" data-tip="Remove Tax Override">
                             <button
                               type="button"
@@ -1108,9 +1156,8 @@ export default function ProductVariantViewPage() {
                 </table>
               </div>
             )}
-          </div>
-        )}
-        </AnimatedTabContent>
+          </section>
+        </div>
       </div>
 
       {/* Add / Edit Size SKU Modal */}

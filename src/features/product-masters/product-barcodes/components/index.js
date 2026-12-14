@@ -5,3 +5,4 @@ export { default as ProductBarcodeScanModal } from "./ProductBarcodeScanModal.js
 export { default as ProductBarcodeDeleteModal } from "./ProductBarcodeDeleteModal.jsx";
 export { default as ProductBarcodeTableView } from "./ProductBarcodeTableView.jsx";
 export { default as ProductBarcodeCardsView } from "./ProductBarcodeCardsView.jsx";
+export { default as BarcodeItemThumb } from "./BarcodeItemThumb.jsx";

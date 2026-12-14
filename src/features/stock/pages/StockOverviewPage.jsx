@@ -134,7 +134,14 @@ export default function StockOverviewPage({ mode = "overview" }) {
       { value: "", label: "All Companies" },
       ...companies.map((c) => ({
         value: String(c.id),
-        label: c.company_name || c.name,
+        label:
+          c.companyName ||
+          c.company_name ||
+          c.displayName ||
+          c.legalName ||
+          c.name ||
+          `Company #${c.id}`,
+        badge: c.companyCode || c.company_code || undefined,
       })),
     ],
     [companies]

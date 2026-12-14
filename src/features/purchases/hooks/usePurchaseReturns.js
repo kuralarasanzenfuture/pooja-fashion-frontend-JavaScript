@@ -5,6 +5,7 @@ import * as service from "../services/purchaseReturnService.js";
 const invalidateReturnRelated = (qc, id = null) => {
   qc.invalidateQueries({ queryKey: queryKeys.purchaseReturns.all });
   qc.invalidateQueries({ queryKey: queryKeys.purchaseInvoices.all });
+  qc.invalidateQueries({ queryKey: queryKeys.purchaseDashboard.all });
   qc.invalidateQueries({ queryKey: queryKeys.supplierTransactions.all });
   qc.invalidateQueries({ queryKey: queryKeys.suppliers.all });
   qc.invalidateQueries({ queryKey: queryKeys.stock.all });

@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Edit,
   Trash2,
@@ -9,6 +8,7 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import BarcodePreviewBadge from "../../product-variants/components/BarcodePreviewBadge.jsx";
+import BarcodeItemThumb from "./BarcodeItemThumb.jsx";
 import {
   BARCODE_TYPE_STYLES,
   printBarcodeTag,
@@ -48,6 +48,8 @@ export default function ProductBarcodeTableView({
   onDelete,
   onToggleStatus,
   onSetPrimary,
+  onOpenPrintStudio,
+  resolveImage,
   togglingId = null,
   settingPrimaryId = null,
   copiedKey = null,
@@ -125,33 +127,43 @@ export default function ProductBarcodeTableView({
                     />
                   </td>
 
-                  <td className="py-3 max-w-[260px]">
-                    <p className="font-bold text-xs text-base-content truncate">
-                      {row.product?.name || `Product #${row.product_id || "—"}`}
-                    </p>
-                    <p className="text-[11px] text-base-content/65 truncate">
-                      {row.variant?.name || `Variant #${row.variant_id || "—"}`}
-                      {row.variant?.sku ? ` · ${row.variant.sku}` : ""}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-base-content/55">
-                      {row.variant?.color?.name && (
-                        <span className="inline-flex items-center gap-1">
-                          {row.variant.color.hex_code && (
-                            <span
-                              className="w-2 h-2 rounded-full border border-base-300"
-                              style={{ backgroundColor: row.variant.color.hex_code }}
-                            />
+                  <td className="py-3 max-w-[290px]">
+                    <div className="flex items-center gap-2.5">
+                      <BarcodeItemThumb
+                        key={resolveImage?.(row) || row.id}
+                        src={resolveImage?.(row)}
+                        alt={row.product?.name}
+                        size="sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-bold text-xs text-base-content truncate">
+                          {row.product?.name || `Product #${row.product_id || "—"}`}
+                        </p>
+                        <p className="text-[11px] text-base-content/65 truncate">
+                          {row.variant?.name || `Variant #${row.variant_id || "—"}`}
+                          {row.variant?.sku ? ` · ${row.variant.sku}` : ""}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-base-content/55">
+                          {row.variant?.color?.name && (
+                            <span className="inline-flex items-center gap-1">
+                              {row.variant.color.hex_code && (
+                                <span
+                                  className="w-2 h-2 rounded-full border border-base-300"
+                                  style={{ backgroundColor: row.variant.color.hex_code }}
+                                />
+                              )}
+                              {row.variant.color.name}
+                            </span>
                           )}
-                          {row.variant.color.name}
-                        </span>
-                      )}
-                      {row.variant?.size?.name && (
-                        <span className="px-1.5 py-0.2 rounded bg-base-200 font-semibold">
-                          Size: {row.variant.size.name}
-                        </span>
-                      )}
-                      {row.company?.name && <span>· {row.company.name}</span>}
-                      <span>· {formatCreatedDate(row.created_at)}</span>
+                          {row.variant?.size?.name && (
+                            <span className="px-1.5 py-0.2 rounded bg-base-200 font-semibold">
+                              Size: {row.variant.size.name}
+                            </span>
+                          )}
+                          {row.company?.name && <span>· {row.company.name}</span>}
+                          <span>· {formatCreatedDate(row.created_at)}</span>
+                        </div>
+                      </div>
                     </div>
                   </td>
 
@@ -203,10 +215,13 @@ export default function ProductBarcodeTableView({
 
                   <td className="py-3 pr-4 text-right">
                     <div className="inline-flex items-center justify-end gap-1">
-                      <div className="tooltip tooltip-top" data-tip="Print Hang-Tag">
+                      <div
+                        className="tooltip tooltip-top"
+                        data-tip={onOpenPrintStudio ? "Print Multiple Labels (Set Qty)" : "Print Hang-Tag"}
+                      >
                         <button
                           type="button"
-                          onClick={handlePrint}
+                          onClick={() => (onOpenPrintStudio ? onOpenPrintStudio(row) : handlePrint())}
                           className="p-1.5 rounded-lg text-base-content/60 hover:text-indigo-600 hover:bg-indigo-500/10 cursor-pointer transition-colors"
                         >
                           <Printer className="w-4 h-4" />

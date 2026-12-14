@@ -5,6 +5,7 @@ import * as service from "../services/goodsReceiptService.js";
 const invalidateGrnRelated = (qc, id = null) => {
   qc.invalidateQueries({ queryKey: queryKeys.goodsReceipts.all });
   qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+  qc.invalidateQueries({ queryKey: queryKeys.purchaseDashboard.all });
   qc.invalidateQueries({ queryKey: queryKeys.stock.all });
   if (id) qc.invalidateQueries({ queryKey: queryKeys.goodsReceipts.detail(id) });
 };

@@ -169,7 +169,10 @@ export const buildBarcodeBitPattern = (rawCode = "") => {
 /**
  * Generates an inline SVG string for standalone printing/export of a garment hang-tag
  */
-export const buildBarcodeSvgMarkup = (code, { width = 220, height = 56 } = {}) => {
+export const buildBarcodeSvgMarkup = (
+  code,
+  { width = 220, height = 56, preserveAspectRatio = "xMidYMid meet" } = {}
+) => {
   const bits = buildBarcodeBitPattern(code);
   const modW = width / bits.length;
   let rects = "";
@@ -188,7 +191,7 @@ export const buildBarcodeSvgMarkup = (code, { width = 220, height = 56 } = {}) =
       i++;
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" shape-rendering="crispEdges">${rects}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="${preserveAspectRatio}" shape-rendering="crispEdges">${rects}</svg>`;
 };
 
 /**

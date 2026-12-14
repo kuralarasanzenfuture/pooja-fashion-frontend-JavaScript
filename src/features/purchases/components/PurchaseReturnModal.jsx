@@ -441,7 +441,7 @@ function PurchaseReturnFormBody({
                               }))
                             }
                             placeholder="0"
-                            className="input input-bordered input-xs w-28 rounded-lg text-right font-bold"
+                            className="input input-bordered input-xs w-28 rounded-lg text-left tabular-nums font-bold"
                           />
                         </td>
                         <td className="text-right text-xs font-bold tabular-nums">

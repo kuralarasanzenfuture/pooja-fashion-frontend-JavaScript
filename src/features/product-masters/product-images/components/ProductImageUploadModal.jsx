@@ -535,7 +535,7 @@ export default function ProductImageUploadModal({
               min="0"
               value={startOrder}
               onChange={(e) => setStartOrder(e.target.value)}
-              className="input input-sm input-bordered w-28 rounded-xl font-mono text-right"
+              className="input input-sm input-bordered w-28 rounded-xl font-mono text-left tabular-nums"
             />
           </div>
 

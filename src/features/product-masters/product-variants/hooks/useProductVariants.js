@@ -162,6 +162,14 @@ export const useCreateBarcode = () => {
   });
 };
 
+export const useUpdateBarcode = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, data }) => variantService.updateBarcode(id, data),
+    onSuccess: () => invalidateAllVariantGraphs(queryClient),
+  });
+};
+
 export const useUpdateBarcodeStatus = () => {
   const queryClient = useQueryClient();
   return useMutation({

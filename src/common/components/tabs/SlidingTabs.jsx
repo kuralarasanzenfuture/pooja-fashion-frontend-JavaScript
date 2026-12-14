@@ -91,12 +91,15 @@ export default function SlidingTabs({
 
       const target = getTargetGeometry(activeTab);
       if (!target) {
-        // If not rendered yet, retry on next animation frame
+        // Retry once on next animation frame for newly mounted tabs; hide pill if genuinely unmatched
         requestAnimationFrame(() => {
           const retryTarget = getTargetGeometry(activeTab);
           if (retryTarget) {
             setClip(retryTarget);
             currentVisualRef.current = { ...retryTarget };
+          } else if (pillRef.current) {
+            pillRef.current.style.opacity = "0";
+            currentVisualRef.current = null;
           }
         });
         return;

@@ -41,6 +41,7 @@ export const useCreatePurchaseOrder = () => {
     mutationFn: (data) => service.createPurchaseOrder(data),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseDashboard.all });
     },
   });
 };
@@ -95,6 +96,7 @@ export const useDeletePurchaseOrder = () => {
     mutationFn: (id) => service.deletePurchaseOrder(id),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.purchaseOrders.all });
+      qc.invalidateQueries({ queryKey: queryKeys.purchaseDashboard.all });
     },
   });
 };

@@ -148,7 +148,7 @@ function ReceiveBody({ transfer, saving, handleClose, onConfirm }) {
                         onChange={(e) =>
                           setQtyMap((p) => ({ ...p, [String(it.id)]: e.target.value }))
                         }
-                        className="input input-bordered input-xs w-28 rounded-lg text-right font-bold"
+                        className="input input-bordered input-xs w-28 rounded-lg text-left tabular-nums font-bold"
                       />
                     </td>
                   </tr>

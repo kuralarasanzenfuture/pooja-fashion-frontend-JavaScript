@@ -788,7 +788,7 @@ export function PurchaseInvoiceFormBody({
                         step="any"
                         value={line.quantity}
                         onChange={(e) => handleLineChange(index, "quantity", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right font-semibold"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-semibold"
                       />
                     </div>
                     <div>
@@ -801,7 +801,7 @@ export function PurchaseInvoiceFormBody({
                         step="0.01"
                         value={line.unit_cost}
                         onChange={(e) => handleLineChange(index, "unit_cost", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right font-semibold"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-semibold"
                       />
                     </div>
                     <div>
@@ -816,7 +816,7 @@ export function PurchaseInvoiceFormBody({
                         onChange={(e) =>
                           handleLineChange(index, "discount_amount", e.target.value)
                         }
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div>
@@ -833,7 +833,7 @@ export function PurchaseInvoiceFormBody({
                           handleLineChange(index, "tax_rate_helper", e.target.value)
                         }
                         placeholder="%"
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div>
@@ -846,7 +846,7 @@ export function PurchaseInvoiceFormBody({
                         step="0.01"
                         value={line.cgst_amount}
                         onChange={(e) => handleLineChange(index, "cgst_amount", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div>
@@ -859,7 +859,7 @@ export function PurchaseInvoiceFormBody({
                         step="0.01"
                         value={line.sgst_amount}
                         onChange={(e) => handleLineChange(index, "sgst_amount", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div>
@@ -872,7 +872,7 @@ export function PurchaseInvoiceFormBody({
                         step="0.01"
                         value={line.igst_amount}
                         onChange={(e) => handleLineChange(index, "igst_amount", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div className="flex flex-col justify-center items-end rounded-xl bg-base-200/50 px-2.5 py-1.5">
@@ -902,7 +902,7 @@ export function PurchaseInvoiceFormBody({
               step="0.01"
               value={form.cess_amount}
               onChange={(e) => setForm((p) => ({ ...p, cess_amount: e.target.value }))}
-              className="input input-bordered input-sm w-full rounded-xl text-right"
+              className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
             />
           </div>
           <div>
@@ -915,7 +915,7 @@ export function PurchaseInvoiceFormBody({
               step="0.01"
               value={form.freight_amount}
               onChange={(e) => setForm((p) => ({ ...p, freight_amount: e.target.value }))}
-              className="input input-bordered input-sm w-full rounded-xl text-right"
+              className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
             />
           </div>
           <div>
@@ -928,7 +928,7 @@ export function PurchaseInvoiceFormBody({
               step="0.01"
               value={form.other_charges}
               onChange={(e) => setForm((p) => ({ ...p, other_charges: e.target.value }))}
-              className="input input-bordered input-sm w-full rounded-xl text-right"
+              className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
             />
           </div>
           <div>
@@ -940,7 +940,7 @@ export function PurchaseInvoiceFormBody({
               step="0.01"
               value={form.round_off}
               onChange={(e) => setForm((p) => ({ ...p, round_off: e.target.value }))}
-              className="input input-bordered input-sm w-full rounded-xl text-right"
+              className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
             />
           </div>
           <div>
@@ -954,7 +954,7 @@ export function PurchaseInvoiceFormBody({
               value={form.discount_amount}
               onChange={(e) => setForm((p) => ({ ...p, discount_amount: e.target.value }))}
               placeholder="Auto"
-              className="input input-bordered input-sm w-full rounded-xl text-right"
+              className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
             />
           </div>
         </div>

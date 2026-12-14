@@ -650,7 +650,7 @@ export function GoodsReceiptFormBody({
                       step="any"
                       value={line.received_quantity}
                       onChange={(e) => handleQtyChange(index, "received_quantity", e.target.value)}
-                      className="input input-bordered input-sm w-full rounded-xl text-right font-semibold"
+                      className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-semibold"
                     />
                   </div>
                   <div>
@@ -663,7 +663,7 @@ export function GoodsReceiptFormBody({
                       step="any"
                       value={line.accepted_quantity}
                       onChange={(e) => handleQtyChange(index, "accepted_quantity", e.target.value)}
-                      className="input input-bordered input-sm w-full rounded-xl text-right font-bold text-emerald-600"
+                      className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-bold text-emerald-600"
                     />
                   </div>
                   <div>
@@ -676,7 +676,7 @@ export function GoodsReceiptFormBody({
                       step="any"
                       value={line.rejected_quantity}
                       onChange={(e) => handleQtyChange(index, "rejected_quantity", e.target.value)}
-                      className="input input-bordered input-sm w-full rounded-xl text-right font-semibold text-rose-600"
+                      className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-semibold text-rose-600"
                     />
                   </div>
                   <div>
@@ -689,7 +689,7 @@ export function GoodsReceiptFormBody({
                       step="0.01"
                       value={line.unit_cost}
                       onChange={(e) => handleQtyChange(index, "unit_cost", e.target.value)}
-                      className="input input-bordered input-sm w-full rounded-xl text-right"
+                      className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                     />
                   </div>
                   <div className="col-span-2">

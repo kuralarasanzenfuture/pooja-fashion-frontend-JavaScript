@@ -531,8 +531,14 @@ export default function VariantFormModal({
       is_default: Boolean(form.is_default),
       is_active: Boolean(form.is_active),
       prices: prices.length > 0 ? prices : undefined,
-      barcode: showCustomBarcode && form.barcode?.trim() ? form.barcode.trim() : undefined,
-      barcode_type: showCustomBarcode && form.barcode?.trim() ? form.barcode_type : undefined,
+      barcode:
+        showCustomBarcode && form.barcode_type !== "INTERNAL" && form.barcode?.trim()
+          ? form.barcode.trim()
+          : undefined,
+      barcode_type:
+        showCustomBarcode && form.barcode_type !== "INTERNAL" && form.barcode?.trim()
+          ? form.barcode_type
+          : undefined,
       tax_id: form.tax_id ? Number(form.tax_id) : undefined,
     };
 
@@ -1011,7 +1017,21 @@ export default function VariantFormModal({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setShowCustomBarcode((p) => !p)}
+                        onClick={() =>
+                          setShowCustomBarcode((prev) => {
+                            const next = !prev;
+                            setForm((f) => ({
+                              ...f,
+                              barcode: next ? f.barcode : "",
+                              barcode_type: next
+                                ? f.barcode_type === "INTERNAL"
+                                  ? "EAN13"
+                                  : f.barcode_type
+                                : "INTERNAL",
+                            }));
+                            return next;
+                          })
+                        }
                         className="text-[11px] font-bold text-primary hover:underline cursor-pointer"
                       >
                         {showCustomBarcode ? "Use Auto-Gen" : "Custom EAN"}
@@ -1032,13 +1052,13 @@ export default function VariantFormModal({
                           className="px-2.5 py-1.5 text-xs rounded-xl bg-base-100 border border-base-300 font-mono focus:outline-none focus:border-primary"
                         />
                         <select
-                          value={form.barcode_type}
+                          value={form.barcode_type === "INTERNAL" ? "EAN13" : form.barcode_type}
                           onChange={(e) =>
                             setForm((p) => ({ ...p, barcode_type: e.target.value }))
                           }
                           className="px-2 py-1.5 text-xs rounded-xl bg-base-100 border border-base-300 focus:outline-none focus:border-primary"
                         >
-                          {BARCODE_TYPE_OPTIONS.map((b) => (
+                          {BARCODE_TYPE_OPTIONS.filter((b) => b.value !== "INTERNAL").map((b) => (
                             <option key={b.value} value={b.value}>
                               {b.label}
                             </option>

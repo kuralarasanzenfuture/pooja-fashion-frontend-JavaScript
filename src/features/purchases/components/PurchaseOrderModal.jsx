@@ -546,7 +546,7 @@ export function PurchaseOrderFormBody({
                         onChange={(e) =>
                           handleLineChange(index, "ordered_quantity", e.target.value)
                         }
-                        className="input input-bordered input-sm w-full rounded-xl text-right font-semibold"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-semibold"
                       />
                     </div>
                     <div>
@@ -559,7 +559,7 @@ export function PurchaseOrderFormBody({
                         step="0.01"
                         value={line.unit_cost}
                         onChange={(e) => handleLineChange(index, "unit_cost", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right font-semibold"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums font-semibold"
                       />
                     </div>
                     <div>
@@ -574,7 +574,7 @@ export function PurchaseOrderFormBody({
                         onChange={(e) =>
                           handleLineChange(index, "discount_amount", e.target.value)
                         }
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div>
@@ -588,7 +588,7 @@ export function PurchaseOrderFormBody({
                         step="0.01"
                         value={line.tax_rate}
                         onChange={(e) => handleLineChange(index, "tax_rate", e.target.value)}
-                        className="input input-bordered input-sm w-full rounded-xl text-right"
+                        className="input input-bordered input-sm w-full rounded-xl text-left tabular-nums"
                       />
                     </div>
                     <div className="col-span-2 sm:col-span-1">

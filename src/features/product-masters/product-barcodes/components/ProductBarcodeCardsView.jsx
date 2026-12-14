@@ -1,6 +1,6 @@
-import React from "react";
 import { Edit, Trash2, Star, Printer } from "lucide-react";
 import BarcodePreviewBadge from "../../product-variants/components/BarcodePreviewBadge.jsx";
+import BarcodeItemThumb from "./BarcodeItemThumb.jsx";
 import { BARCODE_TYPE_STYLES, printBarcodeTag } from "../utils/barcodeHelper.js";
 
 export default function ProductBarcodeCardsView({
@@ -9,6 +9,8 @@ export default function ProductBarcodeCardsView({
   onDelete,
   onToggleStatus,
   onSetPrimary,
+  onOpenPrintStudio,
+  resolveImage,
   togglingId = null,
   settingPrimaryId = null,
   copiedKey = null,
@@ -90,14 +92,22 @@ export default function ProductBarcodeCardsView({
               />
 
               {/* Details */}
-              <div>
-                <h3 className="font-extrabold text-sm text-base-content truncate">
-                  {row.product?.name || `Product #${row.product_id || "—"}`}
-                </h3>
-                <p className="text-xs text-base-content/65 truncate mt-0.5">
-                  {row.variant?.name || `Variant #${row.variant_id || "—"}`}
-                  {row.variant?.sku ? ` · ${row.variant.sku}` : ""}
-                </p>
+              <div className="flex items-center gap-2.5">
+                <BarcodeItemThumb
+                  key={resolveImage?.(row) || row.id}
+                  src={resolveImage?.(row)}
+                  alt={row.product?.name}
+                  size="sm"
+                />
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-extrabold text-sm text-base-content truncate">
+                    {row.product?.name || `Product #${row.product_id || "—"}`}
+                  </h3>
+                  <p className="text-xs text-base-content/65 truncate mt-0.5">
+                    {row.variant?.name || `Variant #${row.variant_id || "—"}`}
+                    {row.variant?.sku ? ` · ${row.variant.sku}` : ""}
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -116,10 +126,13 @@ export default function ProductBarcodeCardsView({
               </div>
 
               <div className="flex items-center gap-1 shrink-0">
-                <div className="tooltip tooltip-top" data-tip="Print Tag">
+                <div
+                  className="tooltip tooltip-top"
+                  data-tip={onOpenPrintStudio ? "Print Multiple Labels (Set Qty)" : "Print Tag"}
+                >
                   <button
                     type="button"
-                    onClick={handlePrint}
+                    onClick={() => (onOpenPrintStudio ? onOpenPrintStudio(row) : handlePrint())}
                     className="p-1.5 rounded-lg hover:bg-indigo-500/10 hover:text-indigo-600 cursor-pointer transition-colors"
                   >
                     <Printer className="w-3.5 h-3.5" />

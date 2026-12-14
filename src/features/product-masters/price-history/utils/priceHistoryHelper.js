@@ -282,6 +282,28 @@ export const classifyHistoryEvent = (entry = {}) => {
   };
 };
 
+/**
+ * Returns true only when an audit history row reflects an actual monetary price change
+ * (selling price, MRP, cost price, or purchase price changed from a prior rate).
+ * Excludes initial price setups with no prior rates and status/no-op logs.
+ */
+export const isActualPriceChangeEntry = (entry = {}) => {
+  const pairs = [
+    [entry.old_selling_price, entry.new_selling_price],
+    [entry.old_mrp, entry.new_mrp],
+    [entry.old_cost_price, entry.new_cost_price],
+    [entry.old_purchase_price, entry.new_purchase_price],
+  ];
+  const hadAnyOldRate = pairs.some(([oldVal]) => oldVal !== null && oldVal !== undefined);
+  if (!hadAnyOldRate) return false;
+
+  return pairs.some(([oldVal, newVal]) => {
+    const o = oldVal !== null && oldVal !== undefined ? Number(oldVal) : null;
+    const n = newVal !== null && newVal !== undefined ? Number(newVal) : null;
+    return o !== n;
+  });
+};
+
 export const computeMarginPct = (sellingPrice, costPrice) => {
   const sp = sellingPrice !== null && sellingPrice !== undefined ? Number(sellingPrice) : null;
   const cp = costPrice !== null && costPrice !== undefined ? Number(costPrice) : null;

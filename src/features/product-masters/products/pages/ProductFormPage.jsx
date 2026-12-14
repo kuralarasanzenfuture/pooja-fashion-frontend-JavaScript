@@ -31,6 +31,7 @@ import {
   Image as ImageIcon,
   Building,
   RefreshCw,
+  Lock,
 } from "lucide-react";
 import { toast } from "../../../../common/components/toast/index.js";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
@@ -52,6 +53,13 @@ import {
   useUpdateProduct,
   useFullProduct,
 } from "../hooks/useProducts.js";
+import { addProductVariant } from "../services/productService.js";
+import {
+  updateVariant,
+  syncVariantMedia,
+} from "../../product-variants/services/variantService.js";
+import productPriceService from "../../product-prices/services/productPriceService.js";
+import barcodeService from "../../product-barcodes/services/barcodeService.js";
 import { normalizeProductImageUrl } from "../utils/productHelper.js";
 import FormSelect from "../components/FormSelect.jsx";
 import { CategoryFormModal } from "../../categories/components/index.js";
@@ -620,22 +628,56 @@ export default function ProductFormPage({ mode: propMode = "create" }) {
               allow_negative_stock: Boolean(v.allow_negative_stock),
               is_default: Boolean(v.is_default),
               is_active: v.is_active !== undefined ? Boolean(v.is_active) : true,
-              prices:
-                v.prices && v.prices.length > 0
-                  ? v.prices
-                  : [
-                      {
-                        price_type: "RETAIL",
-                        purchase_price: "",
-                        cost_price: "",
-                        mrp: "",
-                        selling_price: "",
-                        min_selling_price: "",
-                        currency_code: "INR",
-                      },
-                    ],
+              prices: (() => {
+                const rawPrices = Array.isArray(v.prices) ? v.prices : [];
+                if (rawPrices.length === 0) {
+                  return [
+                    {
+                      price_type: "RETAIL",
+                      purchase_price: "",
+                      cost_price: "",
+                      mrp: "",
+                      selling_price: "",
+                      min_selling_price: "",
+                      currency_code: "INR",
+                    },
+                  ];
+                }
+                const byTier = new Map();
+                for (const pr of rawPrices) {
+                  const pt = (pr.price_type || "RETAIL").toUpperCase();
+                  const cur = byTier.get(pt);
+                  if (!cur || (!cur.is_active && pr.is_active)) {
+                    byTier.set(pt, {
+                      id: pr.id,
+                      price_type: pt,
+                      purchase_price: pr.purchase_price != null ? String(pr.purchase_price) : "",
+                      cost_price: pr.cost_price != null ? String(pr.cost_price) : "",
+                      mrp: pr.mrp != null ? String(pr.mrp) : "",
+                      selling_price: pr.selling_price != null ? String(pr.selling_price) : "",
+                      min_selling_price: pr.min_selling_price != null ? String(pr.min_selling_price) : "",
+                      currency_code: pr.currency_code || "INR",
+                      is_active: pr.is_active !== false,
+                    });
+                  }
+                }
+                return Array.from(byTier.values());
+              })(),
               taxes: v.taxes || [],
-              barcodes: v.barcodes || [],
+              barcodes: (() => {
+                const rawBc = Array.isArray(v.barcodes) ? v.barcodes : [];
+                if (rawBc.length === 0) return [];
+                const primaryBc = rawBc.find((b) => b.is_primary) || rawBc[0];
+                return primaryBc
+                  ? [
+                      {
+                        ...primaryBc,
+                        orig_barcode: primaryBc.barcode,
+                        orig_barcode_type: primaryBc.barcode_type,
+                      },
+                    ]
+                  : [];
+              })(),
             };
           })
         );
@@ -1457,6 +1499,8 @@ export default function ProductFormPage({ mode: propMode = "create" }) {
         // Barcode check
         if (Array.isArray(v.barcodes)) {
           v.barcodes.forEach((b, bIdx) => {
+            const fmt = (b.barcode_type || barcodeSettings.barcode_type || "INTERNAL").toUpperCase();
+            if (fmt === "INTERNAL") return;
             const bVal = (b.barcode || "").trim();
             if (bVal) {
               if (bVal.length > 100) {
@@ -1553,11 +1597,19 @@ export default function ProductFormPage({ mode: propMode = "create" }) {
           }));
 
         const vBarcodes = (v.barcodes || [])
-          .filter((b) => b.barcode && String(b.barcode).trim())
-          .map((b, bIdx) => ({
+          .filter((b) => {
+            const fmt = (
+              b.barcode_type ||
+              barcodeSettings.barcode_type ||
+              "INTERNAL"
+            ).toUpperCase();
+            return fmt !== "INTERNAL" && b.barcode && String(b.barcode).trim();
+          })
+          .slice(0, 1)
+          .map((b) => ({
             barcode: String(b.barcode).trim(),
-            barcode_type: b.barcode_type || barcodeSettings.barcode_type || "INTERNAL",
-            is_primary: bIdx === 0,
+            barcode_type: b.barcode_type || "EAN",
+            is_primary: true,
             is_active: true,
             company_id: compId,
             ...(isEdit && id ? { product_id: Number(id) } : {}),
@@ -1740,6 +1792,237 @@ export default function ProductFormPage({ mode: propMode = "create" }) {
         }
       } else {
         await updateProductMutation.mutateAsync({ id, data: finalSubmissionPayload });
+
+        // Sync nested variant updates, prices, single barcode & new variant creations cleanly
+        const origVariants = Array.isArray(existingProduct?.variants)
+          ? existingProduct.variants
+          : [];
+
+        for (let vIdx = 0; vIdx < variants.length; vIdx += 1) {
+          const v = variants[vIdx];
+          const vPayload = variantsPayload[vIdx];
+
+          if (v.id) {
+            await updateVariant(v.id, {
+              variant_name: vPayload.variant_name,
+              color_id: vPayload.color_id,
+              material_id: vPayload.material_id,
+              unit_id: vPayload.unit_id,
+              model_no: vPayload.model_no,
+              style_code: vPayload.style_code,
+              track_stock: vPayload.track_stock,
+              allow_negative_stock: vPayload.allow_negative_stock,
+              is_default: vPayload.is_default,
+              is_active: vPayload.is_active,
+            });
+
+            const origVar = origVariants.find((ov) => Number(ov.id) === Number(v.id));
+            const origPrices = Array.isArray(origVar?.prices) ? origVar.prices : [];
+            const origItems = Array.isArray(origVar?.items) ? origVar.items : [];
+
+            for (const p of v.prices || []) {
+              const hasAnyPrice =
+                p.selling_price !== "" ||
+                p.mrp !== "" ||
+                p.purchase_price !== "" ||
+                p.cost_price !== "";
+              if (!hasAnyPrice) continue;
+
+              const pt = (p.price_type || "RETAIL").toUpperCase();
+              const sellVal = p.selling_price !== "" ? Number(p.selling_price) : null;
+              const mrpVal = p.mrp !== "" ? Number(p.mrp) : sellVal;
+              const minVal = p.min_selling_price !== "" ? Number(p.min_selling_price) : null;
+              const costVal = p.cost_price !== "" ? Number(p.cost_price) : null;
+              const purVal = p.purchase_price !== "" ? Number(p.purchase_price) : null;
+
+              const matchedRows = origPrices.filter(
+                (ep) => (ep.price_type || "RETAIL").toUpperCase() === pt
+              );
+
+              const eqNum = (a, b) =>
+                (a === null || a === undefined ? null : Number(a)) ===
+                (b === null || b === undefined ? null : Number(b));
+
+              if (matchedRows.length > 0) {
+                for (const ep of matchedRows) {
+                  const changed =
+                    !eqNum(ep.selling_price, sellVal) ||
+                    !eqNum(ep.mrp, mrpVal) ||
+                    !eqNum(ep.min_selling_price, minVal) ||
+                    !eqNum(ep.cost_price, costVal) ||
+                    !eqNum(ep.purchase_price, purVal);
+                  if (changed) {
+                    await productPriceService.updatePrice(ep.id, {
+                      price_type: pt,
+                      selling_price: sellVal,
+                      mrp: mrpVal,
+                      min_selling_price: minVal,
+                      cost_price: costVal,
+                      purchase_price: purVal,
+                      currency_code: p.currency_code || "INR",
+                      is_active: true,
+                      reason: "Updated from Product Edit form",
+                    });
+                  }
+                }
+              } else if (sellVal !== null) {
+                if (origItems.length > 0) {
+                  for (const it of origItems) {
+                    await productPriceService.createPrice({
+                      company_id: compId,
+                      product_id: Number(id),
+                      variant_id: Number(v.id),
+                      variant_item_id: Number(it.id),
+                      price_type: pt,
+                      selling_price: sellVal,
+                      mrp: mrpVal,
+                      min_selling_price: minVal,
+                      cost_price: costVal,
+                      purchase_price: purVal,
+                      currency_code: p.currency_code || "INR",
+                      is_active: true,
+                      reason: "Added tier from Product Edit form",
+                    });
+                  }
+                } else {
+                  await productPriceService.createPrice({
+                    company_id: compId,
+                    product_id: Number(id),
+                    variant_id: Number(v.id),
+                    price_type: pt,
+                    selling_price: sellVal,
+                    mrp: mrpVal,
+                    min_selling_price: minVal,
+                    cost_price: costVal,
+                    purchase_price: purVal,
+                    currency_code: p.currency_code || "INR",
+                    is_active: true,
+                    reason: "Added tier from Product Edit form",
+                  });
+                }
+              }
+            }
+
+            // Sync single variant barcode (auto-generate on backend when INTERNAL/regenerating)
+            const editedBc = v.barcodes?.[0] || null;
+            const origBcs = Array.isArray(origVar?.barcodes) ? origVar.barcodes : [];
+            const origBc = origBcs.find((b) => b.is_primary) || origBcs[0] || null;
+            const targetType = (
+              editedBc?.barcode_type ||
+              origBc?.barcode_type ||
+              barcodeSettings.barcode_type ||
+              "INTERNAL"
+            ).toUpperCase();
+            const editedCode = editedBc?.barcode ? String(editedBc.barcode).trim() : "";
+            const wantsBackendRegen =
+              Boolean(editedBc?.regenerate) ||
+              (Boolean(origBc?.id) && targetType === "INTERNAL" && origBc.barcode_type !== "INTERNAL");
+
+            if (origBc?.id && wantsBackendRegen) {
+              const genResp = await barcodeService.autoGenerateBarcode({
+                company_id: compId,
+                product_id: Number(id),
+                variant_id: Number(v.id),
+                ...(origBc.variant_item_id || v.default_item_id || origVar?.default_item_id
+                  ? {
+                      variant_item_id: Number(
+                        origBc.variant_item_id || v.default_item_id || origVar?.default_item_id
+                      ),
+                    }
+                  : {}),
+                barcode_type: "INTERNAL",
+                is_primary: true,
+              });
+              const genDoc = genResp?.data || genResp;
+              if (genDoc?.id && Number(genDoc.id) !== Number(origBc.id)) {
+                await barcodeService.deleteBarcode(origBc.id);
+              }
+            } else if (origBc?.id && editedCode) {
+              const nextCode = targetType === "INTERNAL" ? origBc.barcode : editedCode;
+              if (nextCode !== origBc.barcode || targetType !== origBc.barcode_type) {
+                await barcodeService.updateBarcode(origBc.id, {
+                  barcode: nextCode,
+                  barcode_type: targetType,
+                  is_primary: true,
+                  is_active: true,
+                });
+              }
+            } else if (!origBc && (targetType === "INTERNAL" || editedCode || barcodeSettings.auto_generate)) {
+              if (targetType === "INTERNAL" || (!editedCode && barcodeSettings.auto_generate)) {
+                await barcodeService.autoGenerateBarcode({
+                  company_id: compId,
+                  product_id: Number(id),
+                  variant_id: Number(v.id),
+                  ...(v.default_item_id || origVar?.default_item_id
+                    ? { variant_item_id: Number(v.default_item_id || origVar?.default_item_id) }
+                    : {}),
+                  barcode_type: "INTERNAL",
+                  is_primary: true,
+                });
+              } else if (editedCode) {
+                await barcodeService.createBarcode({
+                  company_id: compId,
+                  product_id: Number(id),
+                  variant_id: Number(v.id),
+                  barcode: editedCode,
+                  barcode_type: targetType,
+                  is_primary: true,
+                  is_active: true,
+                });
+              }
+            }
+
+            // Sync newly added variant files/URLs
+            const newImgs = (Array.isArray(v.images) ? v.images : []).filter(
+              (im) => im?.file instanceof File || (typeof im === "string" && !origVar?.images?.some((oi) => oi.image_url === im))
+            );
+            if (newImgs.length > 0) {
+              await syncVariantMedia({
+                companyId: compId,
+                productId: Number(id),
+                variantId: Number(v.id),
+                images: newImgs.map((im, idx) =>
+                  typeof im === "string"
+                    ? { image_url: im, is_primary: !origVar?.images?.length && idx === 0, is_active: true }
+                    : { ...im, is_primary: !origVar?.images?.length && idx === 0, is_active: true }
+                ),
+                removedImageIds: [],
+              });
+            }
+          } else {
+            const addedResp = await addProductVariant(id, vPayload);
+            const createdVarId =
+              addedResp?.data?.variant?.id ||
+              addedResp?.data?.id ||
+              addedResp?.id;
+            const newFiles = (Array.isArray(v.images) ? v.images : []).filter(
+              (im) => im?.file instanceof File
+            );
+            if (createdVarId && newFiles.length > 0) {
+              await syncVariantMedia({
+                companyId: compId,
+                productId: Number(id),
+                variantId: Number(createdVarId),
+                images: newFiles.map((im, idx) => ({
+                  ...im,
+                  is_primary: idx === 0,
+                  is_active: true,
+                })),
+                removedImageIds: [],
+              });
+            }
+          }
+        }
+
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.full(id) }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.productVariants.all }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.productPrices.all }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.productBarcodes.all }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.productImages.all }),
+        ]);
+
         toast.success(`Product "${productName}" updated successfully!`);
         navigate(`/products/${id}`);
       }
@@ -3090,7 +3373,6 @@ export default function ProductFormPage({ mode: propMode = "create" }) {
               const isExpanded = expandedVariantIdx === vIdx;
               const retailPriceObj = v.prices?.find((p) => p.price_type === "RETAIL") || v.prices?.[0] || {};
               const variantColorObj = colors.find((c) => String(c.id) === String(v.color_id));
-              const variantSizeObj = sizes.find((s) => String(s.id) === String(v.size_id));
               const colorHex = getColorHex(variantColorObj);
               const discountPercent = calculateDiscount(retailPriceObj.mrp, retailPriceObj.selling_price);
               const resolveImgStr = (im) => {
@@ -4049,32 +4331,136 @@ export default function ProductFormPage({ mode: propMode = "create" }) {
                         </div>
                       </div>
 
-                      {/* 5. Variant Barcode & Tax Slab */}
+                      {/* 5. Variant Barcode (1 per variant) & Tax Slab */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-bold text-base-content/70">
-                              Variant Barcode
-                            </label>
-                            <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
-                              Auto-assigned on save
-                            </span>
-                          </div>
-                          <input
-                            type="text"
-                            value={v.barcodes?.[0]?.barcode || ""}
-                            onChange={(e) => {
-                              const val = e.target.value.trim();
-                              updateVariantField(
-                                vIdx,
-                                "barcodes",
-                                val ? [{ barcode: val, barcode_type: "EAN", is_primary: true }] : []
-                              );
-                            }}
-                            placeholder="Leave blank — backend auto-generates GS1 EAN-13"
-                            className="w-full px-4 py-2 text-xs sm:text-sm rounded-xl bg-base-100 border border-base-300 font-mono text-base-content placeholder:text-base-content/40 focus:outline-none focus:border-primary"
-                          />
-                        </div>
+                        {(() => {
+                          const curBc = v.barcodes?.[0] || null;
+                          const targetFmt = (
+                            curBc?.barcode_type ||
+                            barcodeSettings.barcode_type ||
+                            "INTERNAL"
+                          ).toUpperCase();
+                          const isInternalBc = targetFmt === "INTERNAL";
+                          const willBackendGenBc =
+                            isInternalBc &&
+                            (!curBc?.id || Boolean(curBc?.regenerate) || !curBc?.barcode);
+
+                          return (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between gap-2">
+                                <label className="text-xs font-bold text-base-content/70">
+                                  Variant Barcode
+                                </label>
+                                {isInternalBc && curBc?.id ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      updateVariantField(vIdx, "barcodes", [
+                                        {
+                                          ...curBc,
+                                          regenerate: !curBc.regenerate,
+                                        },
+                                      ])
+                                    }
+                                    className="inline-flex items-center gap-1 text-[10px] font-bold text-primary hover:underline cursor-pointer"
+                                  >
+                                    <RefreshCw className="w-2.5 h-2.5" />
+                                    {curBc.regenerate ? "Keep Existing" : "Regenerate on Backend"}
+                                  </button>
+                                ) : (
+                                  <span className="rounded-full px-2.5 py-0.5 text-[10px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+                                    {isInternalBc ? "1 Barcode • Backend Auto" : "Manufacturer EAN"}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {isInternalBc ? (
+                                  <div className="flex-1 px-3.5 py-2 text-xs sm:text-sm rounded-xl bg-base-200/55 border border-base-300 font-mono font-bold flex items-center justify-between gap-2 select-none">
+                                    {willBackendGenBc ? (
+                                      <span className="text-emerald-700 dark:text-emerald-300 font-sans font-semibold text-xs flex items-center gap-1.5 truncate">
+                                        <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                                        Auto-generated by backend (GS1 EAN-13)
+                                      </span>
+                                    ) : (
+                                      <span className="text-primary truncate">{curBc.barcode}</span>
+                                    )}
+                                    <Lock className="w-3.5 h-3.5 text-base-content/45 shrink-0" />
+                                  </div>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={curBc?.barcode || ""}
+                                    onChange={(e) => {
+                                      const val = e.target.value.trim();
+                                      updateVariantField(
+                                        vIdx,
+                                        "barcodes",
+                                        val
+                                          ? [
+                                              {
+                                                ...(curBc?.id ? { id: curBc.id } : {}),
+                                                ...(curBc?.variant_item_id
+                                                  ? { variant_item_id: curBc.variant_item_id }
+                                                  : {}),
+                                                barcode: val,
+                                                barcode_type: targetFmt,
+                                                is_primary: true,
+                                              },
+                                            ]
+                                          : curBc?.id
+                                          ? [{ ...curBc, barcode: "", barcode_type: targetFmt }]
+                                          : [{ barcode: "", barcode_type: targetFmt, is_primary: true }]
+                                      );
+                                    }}
+                                    placeholder="Scan or enter manufacturer barcode"
+                                    className="flex-1 px-4 py-2 text-xs sm:text-sm rounded-xl bg-base-100 border border-base-300 font-mono text-base-content placeholder:text-base-content/40 focus:outline-none focus:border-primary"
+                                  />
+                                )}
+                                <select
+                                  value={targetFmt}
+                                  onChange={(e) => {
+                                    const fmt = e.target.value;
+                                    const origType = curBc?.orig_barcode_type || curBc?.barcode_type;
+                                    const origCode = curBc?.orig_barcode ?? curBc?.barcode ?? "";
+                                    updateVariantField(
+                                      vIdx,
+                                      "barcodes",
+                                      curBc
+                                        ? [
+                                            {
+                                              ...curBc,
+                                              barcode_type: fmt,
+                                              barcode:
+                                                fmt === "INTERNAL" && origType === "INTERNAL"
+                                                  ? origCode
+                                                  : fmt !== "INTERNAL" &&
+                                                    origType === "INTERNAL" &&
+                                                    curBc.barcode === origCode
+                                                  ? ""
+                                                  : curBc.barcode,
+                                              is_primary: true,
+                                              regenerate:
+                                                Boolean(curBc.id) &&
+                                                fmt === "INTERNAL" &&
+                                                Boolean(origType) &&
+                                                origType !== "INTERNAL",
+                                            },
+                                          ]
+                                        : [{ barcode: "", barcode_type: fmt, is_primary: true }]
+                                    );
+                                  }}
+                                  className="px-2.5 py-2 text-xs rounded-xl bg-base-100 border border-base-300 font-mono focus:outline-none focus:border-primary"
+                                >
+                                  {BARCODE_TYPES.map((bt) => (
+                                    <option key={bt} value={bt}>
+                                      {bt}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         <FormSelect
                           label="Variant GST Tax Slab"

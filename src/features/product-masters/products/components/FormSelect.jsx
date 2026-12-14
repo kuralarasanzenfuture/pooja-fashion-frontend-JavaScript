@@ -241,7 +241,7 @@ export default function FormSelect({
       : null;
 
   return (
-    <div className={`space-y-1.5 relative ${className}`} ref={containerRef}>
+    <div className={`space-y-1.5 relative min-w-0 ${className}`} ref={containerRef}>
       {label && (
         <label className="text-xs font-bold text-base-content/70 flex items-center justify-between">
           <span>
@@ -256,9 +256,9 @@ export default function FormSelect({
         type="button"
         disabled={disabled}
         onClick={handleToggle}
-        className={`w-full ${
+        className={`w-full min-w-0 ${
           size === "sm"
-            ? "px-2.5 py-1.5 text-xs font-bold rounded-xl"
+            ? "h-9 px-3 text-xs font-semibold rounded-xl"
             : "px-4 py-2.5 text-xs sm:text-sm rounded-xl"
         } bg-base-100 dark:bg-base-200/50 border ${
           error

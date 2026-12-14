@@ -203,7 +203,7 @@ function PaymentAllocateBody({ payment, saving, handleClose, onConfirm }) {
                           setAllocMap((p) => ({ ...p, [String(inv.id)]: e.target.value }))
                         }
                         placeholder="0.00"
-                        className="input input-bordered input-xs w-32 rounded-lg text-right font-bold"
+                        className="input input-bordered input-xs w-32 rounded-lg text-left tabular-nums font-bold"
                       />
                     </td>
                   </tr>

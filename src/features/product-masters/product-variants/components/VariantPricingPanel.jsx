@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
+import { Link } from "react-router-dom";
 import {
   DollarSign,
   Plus,
@@ -12,8 +13,12 @@ import {
   ArrowRight,
   Clock,
   Tag,
+  Search,
+  ExternalLink,
 } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/tabs/index.js";
+import Pagination from "../../../../common/components/ui/pagination/Pagination.jsx";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import VariantFilterDropdown from "./VariantFilterDropdown.jsx";
 import { toast } from "../../../../common/components/toast/index.js";
@@ -26,12 +31,27 @@ import {
   calculateMarginPercentage,
 } from "../utils/variantHelper.js";
 import {
+  useVariantPriceHistory,
   useCreateProductPrice,
   useUpdateProductPrice,
   useUpdateProductPriceStatus,
   useDeleteProductPrice,
 } from "../hooks/useProductVariants.js";
-import { enrichHistoryWithPriorSnapshots } from "../../price-history/utils/priceHistoryHelper.js";
+import {
+  enrichHistoryWithPriorSnapshots,
+  isActualPriceChangeEntry,
+  classifyHistoryEvent,
+} from "../../price-history/utils/priceHistoryHelper.js";
+
+const extractHistoryList = (resp) => {
+  if (!resp) return [];
+  if (Array.isArray(resp)) return resp;
+  if (Array.isArray(resp.data)) return resp.data;
+  if (Array.isArray(resp?.data?.history)) return resp.data.history;
+  if (Array.isArray(resp?.history)) return resp.history;
+  if (Array.isArray(resp?.data?.items)) return resp.data.items;
+  return [];
+};
 
 const INITIAL_PRICE_FORM = {
   variant_item_id: "",
@@ -61,6 +81,21 @@ export default function VariantPricingPanel({
   const [formError, setFormError] = useState("");
   const [tierFilter, setTierFilter] = useState("");
   const [itemFilter, setItemFilter] = useState("");
+  const [historyTab, setHistoryTab] = useState("ALL");
+  const [historyDirection, setHistoryDirection] = useState("all"); // "all" | "increase" | "decrease"
+  const [historySearch, setHistorySearch] = useState("");
+  const [historyPage, setHistoryPage] = useState(1);
+  const [historyPageSize, setHistoryPageSize] = useState(10);
+
+  const { data: fullHistoryResp, isFetching: isHistoryFetching } = useVariantPriceHistory(
+    {
+      variant_id: variant?.id,
+      limit: 100,
+      sort_by: "changed_at",
+      sort_order: "desc",
+    },
+    { enabled: Boolean(variant?.id) }
+  );
 
   const { isRendered, handleClose, backdropClasses, cardClasses } = useModalAnimation(
     modal.open,
@@ -243,10 +278,99 @@ export default function VariantPricingPanel({
     });
   }, [prices, tierFilter, itemFilter]);
 
-  const enrichedHistory = useMemo(
-    () => enrichHistoryWithPriorSnapshots(priceHistory),
-    [priceHistory]
+  const enrichedHistory = useMemo(() => {
+    const apiRows = extractHistoryList(fullHistoryResp);
+    const propRows = Array.isArray(priceHistory) ? priceHistory : [];
+    const seen = new Set();
+    const combined = [];
+    for (const r of [...apiRows, ...propRows]) {
+      const k = r?.id != null ? `id:${r.id}` : JSON.stringify([r?.changed_at, r?.price_type, r?.new_selling_price]);
+      if (!seen.has(k)) {
+        seen.add(k);
+        combined.push(r);
+      }
+    }
+    combined.sort((a, b) => {
+      const tA = a?.changed_at ? new Date(a.changed_at).getTime() : 0;
+      const tB = b?.changed_at ? new Date(b.changed_at).getTime() : 0;
+      if (tB !== tA) return tB - tA;
+      return (Number(b?.id) || 0) - (Number(a?.id) || 0);
+    });
+    return enrichHistoryWithPriorSnapshots(combined).filter(isActualPriceChangeEntry);
+  }, [fullHistoryResp, priceHistory]);
+
+  const serverTotalHistory = Number(
+    fullHistoryResp?.meta?.total ?? fullHistoryResp?.pagination?.total ?? enrichedHistory.length
   );
+
+  const historyTabs = useMemo(() => {
+    const counts = { ALL: enrichedHistory.length };
+    for (const opt of PRICE_TYPE_OPTIONS) {
+      counts[opt.value] = 0;
+    }
+    for (const row of enrichedHistory) {
+      const pt = (row.price_type || "RETAIL").toUpperCase();
+      counts[pt] = (counts[pt] || 0) + 1;
+    }
+    return [
+      { id: "ALL", label: `All Changes (${counts.ALL})`, icon: History },
+      ...PRICE_TYPE_OPTIONS.map((opt) => ({
+        id: opt.value,
+        label: `${opt.value.charAt(0) + opt.value.slice(1).toLowerCase()} (${counts[opt.value] || 0})`,
+      })),
+    ];
+  }, [enrichedHistory]);
+
+  const tierScopedHistory = useMemo(() => {
+    if (historyTab === "ALL") return enrichedHistory;
+    return enrichedHistory.filter(
+      (h) => (h.price_type || "RETAIL").toUpperCase() === historyTab
+    );
+  }, [enrichedHistory, historyTab]);
+
+  const directionCounts = useMemo(() => {
+    let increase = 0;
+    let decrease = 0;
+    for (const row of tierScopedHistory) {
+      const ev = classifyHistoryEvent(row);
+      if (ev.key === "increase") increase += 1;
+      else if (ev.key === "decrease") decrease += 1;
+    }
+    return { all: tierScopedHistory.length, increase, decrease };
+  }, [tierScopedHistory]);
+
+  const filteredHistory = useMemo(() => {
+    const q = historySearch.trim().toLowerCase();
+    return tierScopedHistory.filter((h) => {
+      if (historyDirection !== "all") {
+        const ev = classifyHistoryEvent(h);
+        if (ev.key !== historyDirection) return false;
+      }
+      if (!q) return true;
+      const txt = [
+        h.price_type,
+        h.reason,
+        h.changed_by_name,
+        h.old_selling_price,
+        h.new_selling_price,
+        h.old_mrp,
+        h.new_mrp,
+        h.old_cost_price,
+        h.new_cost_price,
+      ]
+        .filter((v) => v !== null && v !== undefined && v !== "")
+        .join(" ")
+        .toLowerCase();
+      return txt.includes(q);
+    });
+  }, [tierScopedHistory, historyDirection, historySearch]);
+
+  const totalHistoryPages = Math.max(1, Math.ceil(filteredHistory.length / historyPageSize));
+  const safeHistoryPage = Math.min(historyPage, totalHistoryPages);
+  const paginatedHistory = useMemo(() => {
+    const start = (safeHistoryPage - 1) * historyPageSize;
+    return filteredHistory.slice(start, start + historyPageSize);
+  }, [filteredHistory, safeHistoryPage, historyPageSize]);
 
   const isSaving = createPriceMutation.isPending || updatePriceMutation.isPending;
 
@@ -482,40 +606,172 @@ export default function VariantPricingPanel({
         </div>
       )}
 
-      {/* PRICE AUDIT HISTORY TIMELINE */}
-      <div className="space-y-3 pt-2">
-        <div className="flex items-center gap-2">
-          <History className="w-4 h-4 text-primary" />
-          <h4 className="text-sm font-extrabold text-base-content">
-            Price Change Audit Log ({enrichedHistory.length})
-          </h4>
+      {/* TAB-BASED PRICE CHANGE HISTORY (Handles Large Volumes & Changing History Only) */}
+      <div className="space-y-4 pt-4 border-t border-base-200">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <History className="w-4 h-4 text-primary" />
+              <h4 className="text-sm font-extrabold text-base-content">
+                Price Change History ({enrichedHistory.length})
+              </h4>
+              {isHistoryFetching && (
+                <span className="loading loading-spinner loading-xs text-primary" />
+              )}
+            </div>
+            <p className="text-[11px] text-base-content/55 mt-0.5">
+              Showing only revisions where Selling Price, MRP, Cost, or Purchase rate changed.
+              {serverTotalHistory > 100 && (
+                <span className="ml-1 font-semibold text-primary">
+                  (Latest 100 audit records loaded — open Full Audit Ledger for complete archive)
+                </span>
+              )}
+            </p>
+          </div>
+
+          {variant?.id && (
+            <Link
+              to={`/products/price-history?variant_id=${variant.id}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-base-300 bg-base-100 hover:border-primary/50 hover:text-primary text-xs font-bold transition-colors"
+            >
+              <span>Full Audit Ledger</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+          )}
         </div>
 
-        {enrichedHistory.length === 0 ? (
-          <div className="p-6 rounded-2xl border border-base-300 bg-base-200/25 text-xs text-base-content/55">
-            Every price creation, revision, and activation is automatically logged here with actor and reason.
+        {/* Tier Tabs + Search & Direction Filter Controls */}
+        <div className="rounded-2xl border border-base-300 bg-base-200/25 p-3 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="overflow-x-auto scrollbar-none pb-0.5">
+              <SlidingTabs
+                variant="segmented"
+                size="xs"
+                activeTab={historyTab}
+                onChange={(nextTab) => {
+                  setHistoryTab(nextTab);
+                  setHistoryPage(1);
+                }}
+                tabs={historyTabs}
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Direction Quick Filter Pills */}
+              <div className="inline-flex items-center rounded-xl border border-base-300 bg-base-100 p-0.5 text-[11px] font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryDirection("all");
+                    setHistoryPage(1);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                    historyDirection === "all"
+                      ? "bg-base-content text-base-100"
+                      : "text-base-content/65 hover:text-base-content"
+                  }`}
+                >
+                  All ({directionCounts.all})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryDirection("increase");
+                    setHistoryPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                    historyDirection === "increase"
+                      ? "bg-emerald-600 text-white"
+                      : "text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+                  }`}
+                >
+                  <TrendingUp className="w-3 h-3" />
+                  <span>Up ({directionCounts.increase})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHistoryDirection("decrease");
+                    setHistoryPage(1);
+                  }}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg transition-colors cursor-pointer ${
+                    historyDirection === "decrease"
+                      ? "bg-rose-600 text-white"
+                      : "text-rose-700 dark:text-rose-300 hover:bg-rose-500/10"
+                  }`}
+                >
+                  <TrendingDown className="w-3 h-3" />
+                  <span>Down ({directionCounts.decrease})</span>
+                </button>
+              </div>
+
+              {/* Search within changes */}
+              <div className="relative min-w-[200px] flex-1 sm:flex-none">
+                <Search className="w-3.5 h-3.5 text-base-content/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  value={historySearch}
+                  onChange={(e) => {
+                    setHistorySearch(e.target.value);
+                    setHistoryPage(1);
+                  }}
+                  placeholder="Search reason, actor, rate..."
+                  className="w-full sm:w-52 pl-8 pr-7 py-1.5 text-xs rounded-xl bg-base-100 border border-base-300 focus:outline-none focus:border-primary"
+                />
+                {historySearch && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHistorySearch("");
+                      setHistoryPage(1);
+                    }}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content cursor-pointer"
+                    aria-label="Clear history search"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-        ) : (
-          <div className="rounded-2xl border border-base-300 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-base-200/60 font-semibold text-base-content/70 border-b border-base-300">
-                <tr>
-                  <th className="py-2.5 px-4">Timestamp</th>
-                  <th className="py-2.5 px-4">Tier</th>
-                  <th className="py-2.5 px-4">Selling Price Change</th>
-                  <th className="py-2.5 px-4">MRP Change</th>
-                  <th className="py-2.5 px-4">Cost Change</th>
-                  <th className="py-2.5 px-4">Reason</th>
-                  <th className="py-2.5 px-4 text-right">Changed By</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-base-200">
-                {enrichedHistory.map((h) => {
+
+          <AnimatedTabContent activeTab={`${historyTab}:${historyDirection}`}>
+            {filteredHistory.length === 0 ? (
+              <div className="p-8 rounded-2xl border border-base-300 bg-base-100 text-center space-y-1.5">
+                <p className="text-xs font-bold text-base-content">
+                  {enrichedHistory.length === 0
+                    ? "No price changes recorded yet"
+                    : "No price changes match this tab or filter"}
+                </p>
+                <p className="text-[11px] text-base-content/55 max-w-md mx-auto">
+                  {enrichedHistory.length === 0
+                    ? "Initial rate setups and unchanged status logs are excluded; only actual Selling, MRP, Cost, or Purchase revisions appear here."
+                    : "Try switching tabs, clearing the search query, or viewing All directions."}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <div className="rounded-2xl border border-base-300 bg-base-100 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-base-200/60 font-semibold text-base-content/70 border-b border-base-300">
+                      <tr>
+                        <th className="py-2.5 px-4">Timestamp</th>
+                        <th className="py-2.5 px-4">Tier</th>
+                        <th className="py-2.5 px-4">Selling Price Change</th>
+                        <th className="py-2.5 px-4">MRP Change</th>
+                        <th className="py-2.5 px-4">Cost / Purchase Change</th>
+                        <th className="py-2.5 px-4">Reason</th>
+                        <th className="py-2.5 px-4 text-right">Changed By</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-base-200">
+                      {paginatedHistory.map((h) => {
                   const getDiff = (oldVal, newVal) =>
                     oldVal != null && newVal != null ? Number(newVal) - Number(oldVal) : null;
                   const sellDiff = getDiff(h.old_selling_price, h.new_selling_price);
                   const mrpDiff = getDiff(h.old_mrp, h.new_mrp);
                   const costDiff = getDiff(h.old_cost_price, h.new_cost_price);
+                  const purDiff = getDiff(h.old_purchase_price, h.new_purchase_price);
 
                   const renderInlineDelta = (diffVal) => {
                     if (diffVal === null || diffVal === 0) return null;
@@ -615,23 +871,42 @@ export default function VariantPricingPanel({
                         </div>
                       </td>
                       <td className="py-2.5 px-4 font-mono text-base-content/70">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={costDiff ? "line-through text-base-content/45" : ""}>
-                            {h.old_cost_price != null ? formatCurrency(h.old_cost_price, "INR", false) : "—"}
-                          </span>
-                          <span>→</span>
-                          <span
-                            className={`font-bold ${
-                              costDiff !== null && costDiff > 0
-                                ? "text-emerald-600 dark:text-emerald-400"
-                                : costDiff !== null && costDiff < 0
-                                ? "text-rose-600 dark:text-rose-400"
-                                : "text-base-content"
-                            }`}
-                          >
-                            {h.new_cost_price != null ? formatCurrency(h.new_cost_price, "INR", false) : "—"}
-                          </span>
-                          {renderInlineDelta(costDiff)}
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className={costDiff ? "line-through text-base-content/45" : ""}>
+                              {h.old_cost_price != null ? formatCurrency(h.old_cost_price, "INR", false) : "—"}
+                            </span>
+                            <span>→</span>
+                            <span
+                              className={`font-bold ${
+                                costDiff !== null && costDiff > 0
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : costDiff !== null && costDiff < 0
+                                  ? "text-rose-600 dark:text-rose-400"
+                                  : "text-base-content"
+                              }`}
+                            >
+                              {h.new_cost_price != null ? formatCurrency(h.new_cost_price, "INR", false) : "—"}
+                            </span>
+                            {renderInlineDelta(costDiff)}
+                          </div>
+                          {purDiff !== null && purDiff !== 0 && (
+                            <div className="flex items-center gap-1.5 flex-wrap text-[11px] text-base-content/60">
+                              <span>Pur:</span>
+                              <span className="line-through text-base-content/45">
+                                {h.old_purchase_price != null
+                                  ? formatCurrency(h.old_purchase_price, "INR", false)
+                                  : "—"}
+                              </span>
+                              <span>→</span>
+                              <span className="font-bold text-base-content">
+                                {h.new_purchase_price != null
+                                  ? formatCurrency(h.new_purchase_price, "INR", false)
+                                  : "—"}
+                              </span>
+                              {renderInlineDelta(purDiff)}
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="py-2.5 px-4 text-base-content/80 max-w-[200px] truncate">
@@ -643,10 +918,29 @@ export default function VariantPricingPanel({
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                    </tbody>
+                  </table>
+                </div>
+
+                {filteredHistory.length > 5 && (
+                  <div className="pt-1">
+                    <Pagination
+                      currentPage={safeHistoryPage}
+                      totalItems={filteredHistory.length}
+                      pageSize={historyPageSize}
+                      pageSizeOptions={[5, 10, 20, 50]}
+                      onPageChange={setHistoryPage}
+                      onPageSizeChange={(nextSize) => {
+                        setHistoryPageSize(Number(nextSize) || 10);
+                        setHistoryPage(1);
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+            )}
+          </AnimatedTabContent>
+        </div>
       </div>
 
       {/* Add / Edit Price Modal */}

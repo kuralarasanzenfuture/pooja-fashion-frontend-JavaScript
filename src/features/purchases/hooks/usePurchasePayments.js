@@ -6,6 +6,7 @@ const invalidatePaymentRelated = (qc, id = null) => {
   qc.invalidateQueries({ queryKey: queryKeys.purchasePayments.all });
   qc.invalidateQueries({ queryKey: queryKeys.purchasePaymentAllocations.all });
   qc.invalidateQueries({ queryKey: queryKeys.purchaseInvoices.all });
+  qc.invalidateQueries({ queryKey: queryKeys.purchaseDashboard.all });
   qc.invalidateQueries({ queryKey: queryKeys.supplierTransactions.all });
   qc.invalidateQueries({ queryKey: queryKeys.suppliers.all });
   if (id) qc.invalidateQueries({ queryKey: queryKeys.purchasePayments.detail(id) });

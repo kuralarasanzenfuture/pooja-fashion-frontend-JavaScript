@@ -7,7 +7,10 @@ import { CompanySelect } from "../../../company/components/index.js";
 import FormSelect from "../../products/components/FormSelect.jsx";
 import { useProducts } from "../../products/hooks/useProducts.js";
 import { useProductVariants } from "../../product-variants/hooks/useProductVariants.js";
-import { useAutoGenerateBarcodeMutation } from "../hooks/useProductBarcodes.js";
+import {
+  useProductBarcodesList,
+  useAutoGenerateBarcodeMutation,
+} from "../hooks/useProductBarcodes.js";
 import { BARCODE_TYPE_OPTIONS, getBarcodeErrorMessage } from "../utils/barcodeHelper.js";
 import { toast } from "../../../../common/components/toast/index.js";
 
@@ -74,12 +77,29 @@ export default function ProductBarcodeAutoGenModal({
   const products = useMemo(() => extractArray(productsResp, ["products", "items"]), [productsResp]);
   const variants = useMemo(() => extractArray(variantsResp, ["variants", "items"]), [variantsResp]);
 
+  const { data: existingBcResp } = useProductBarcodesList(
+    { variant_id: variantId, limit: 5 },
+    { enabled: Boolean(isOpen && variantId) }
+  );
+  const existingBarcodes = useMemo(
+    () => extractArray(existingBcResp, ["barcodes", "items"]),
+    [existingBcResp]
+  );
+  const existingVariantBarcode =
+    existingBarcodes.find((b) => b.is_primary) || existingBarcodes[0] || null;
+
   const autoGenMutation = useAutoGenerateBarcodeMutation();
 
   const handleGenerate = async (e) => {
     e.preventDefault();
     if (!variantId) {
       setErrorMsg("Select a variant SKU to generate a barcode.");
+      return;
+    }
+    if (existingVariantBarcode) {
+      setErrorMsg(
+        `Variant already has barcode "${existingVariantBarcode.barcode}". Only one barcode per variant is allowed.`
+      );
       return;
     }
     setErrorMsg("");
@@ -179,10 +199,17 @@ export default function ProductBarcodeAutoGenModal({
             options={variants.map((v) => ({
               value: String(v.id),
               label: v.variant_name || v.name || v.sku || `Variant #${v.id}`,
-              sub: [v.sku, v.color_name, v.size_name].filter(Boolean).join(" · "),
+              sub: [
+                v.sku,
+                v.color_name,
+                v.primary_barcode ? `Has barcode: ${v.primary_barcode}` : null,
+              ]
+                .filter(Boolean)
+                .join(" · "),
             }))}
             onChange={(val) => {
               setVariantId(val);
+              setErrorMsg("");
               const picked = variants.find((v) => String(v.id) === String(val));
               if (picked?.product_id && !productId) setProductId(String(picked.product_id));
             }}
@@ -190,6 +217,13 @@ export default function ProductBarcodeAutoGenModal({
             size="sm"
             placeholder="Select variant SKU..."
           />
+
+          {existingVariantBarcode && (
+            <div className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-200 text-[11px] font-semibold">
+              This variant already has barcode{" "}
+              <span className="font-mono font-bold">{existingVariantBarcode.barcode}</span>. Only one barcode per variant is allowed.
+            </div>
+          )}
 
           <FormSelect
             label="Barcode Format"
@@ -229,6 +263,7 @@ export default function ProductBarcodeAutoGenModal({
               size="sm"
               icon={Wand2}
               loading={autoGenMutation.isPending}
+              disabled={Boolean(existingVariantBarcode)}
             >
               Generate Now
             </Button>

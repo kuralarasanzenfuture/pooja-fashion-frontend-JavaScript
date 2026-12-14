@@ -13,11 +13,13 @@ import {
 /**
  * Hook to fetch paginated & filtered list of companies
  */
-export const useCompanies = (params = {}) => {
+export const useCompanies = (params = {}, options = {}) => {
   return useQuery({
     queryKey: queryKeys.companies.list(params),
     queryFn: () => getCompanies(params),
     placeholderData: (previousData) => previousData,
+    enabled: options.enabled !== false,
+    ...options,
   });
 };
 

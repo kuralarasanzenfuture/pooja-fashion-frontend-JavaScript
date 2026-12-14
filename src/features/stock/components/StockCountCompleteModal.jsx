@@ -290,7 +290,7 @@ function StockCountCompleteBody({
                             step="0.001"
                             value={rawVal}
                             onChange={(e) => setItemField(item.id, "counted_quantity", e.target.value)}
-                            className="w-28 h-9 px-2.5 text-right rounded-xl bg-base-100 border border-base-300 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
+                            className="w-28 h-9 px-2.5 text-left rounded-xl bg-base-100 border border-base-300 font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500/30"
                           />
                         </td>
                         <td className="px-4 py-3 text-right">

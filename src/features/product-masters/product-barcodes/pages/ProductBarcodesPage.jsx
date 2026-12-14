@@ -1,6 +1,6 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   ScanBarcode,
   ScanLine,
@@ -18,7 +18,9 @@ import {
   LayoutGrid,
   Table as TableIcon,
   ArrowUpDown,
+  Printer,
 } from "lucide-react";
+import { ROUTES } from "../../../../constants/routes.js";
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
 import Pagination from "../../../../common/components/ui/pagination/Pagination.jsx";
@@ -26,6 +28,7 @@ import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/t
 import MasterFilterDropdown from "../../../../common/components/ui/dropdown/MasterFilterDropdown.jsx";
 import { toast } from "../../../../common/components/toast/index.js";
 import { useCompanies } from "../../../company/hooks/useCompanies.js";
+import { usePosPrimaryImages } from "../../../pos/hooks/usePosPrimaryImages.js";
 import { useProducts } from "../../products/hooks/useProducts.js";
 import {
   useProductBarcodesList,
@@ -69,6 +72,7 @@ const SORT_OPTIONS = [
 ];
 
 export default function ProductBarcodesPage() {
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const user = useSelector((state) => state.auth.user);
   const roleCode = String(user?.roleCode || user?.role || "").toUpperCase();
@@ -157,6 +161,9 @@ export default function ProductBarcodesPage() {
   const toggleStatusMutation = useToggleBarcodeStatusMutation();
   const setPrimaryMutation = useSetPrimaryBarcodeMutation();
   const deleteMutation = useDeleteBarcodeMutation();
+  const { resolvePrimaryImage } = usePosPrimaryImages(
+    canSelectCompany ? companyFilter : userCompanyId || ""
+  );
 
   const stats = useMemo(() => {
     const activeCount = barcodes.filter((b) => b.is_active).length;
@@ -301,6 +308,17 @@ export default function ProductBarcodesPage() {
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <div className="tooltip tooltip-bottom" data-tip="Print sheet or custom qty barcode labels">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={Printer}
+                onClick={() => navigate(ROUTES.PRINT_LABELS)}
+              >
+                Print Labels
+              </Button>
+            </div>
             <div className="tooltip tooltip-bottom" data-tip="Verify handheld POS scan lookup">
               <Button
                 type="button"
@@ -585,6 +603,14 @@ export default function ProductBarcodesPage() {
               onDelete={(row) => setDeleteModal({ isOpen: true, data: row })}
               onToggleStatus={handleToggleStatus}
               onSetPrimary={handleSetPrimary}
+              onOpenPrintStudio={(row) =>
+                navigate(
+                  `${ROUTES.PRINT_LABELS}?variant_id=${row.variant_id}&barcode=${encodeURIComponent(
+                    row.barcode
+                  )}`
+                )
+              }
+              resolveImage={resolvePrimaryImage}
               togglingId={togglingId}
               settingPrimaryId={settingPrimaryId}
               copiedKey={copiedKey}
@@ -597,6 +623,14 @@ export default function ProductBarcodesPage() {
               onDelete={(row) => setDeleteModal({ isOpen: true, data: row })}
               onToggleStatus={handleToggleStatus}
               onSetPrimary={handleSetPrimary}
+              onOpenPrintStudio={(row) =>
+                navigate(
+                  `${ROUTES.PRINT_LABELS}?variant_id=${row.variant_id}&barcode=${encodeURIComponent(
+                    row.barcode
+                  )}`
+                )
+              }
+              resolveImage={resolvePrimaryImage}
               togglingId={togglingId}
               settingPrimaryId={settingPrimaryId}
               copiedKey={copiedKey}

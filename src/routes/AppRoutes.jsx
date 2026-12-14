@@ -55,7 +55,10 @@ import {
 } from "../features/product-masters/product-discounts/index.js";
 import { PriceHistoryPage } from "../features/product-masters/price-history/index.js";
 import { ProductPricesPage } from "../features/product-masters/product-prices/index.js";
-import { ProductBarcodesPage } from "../features/product-masters/product-barcodes/index.js";
+import {
+  ProductBarcodesPage,
+  PrintLabelsPage,
+} from "../features/product-masters/product-barcodes/index.js";
 import { ProductImagesPage } from "../features/product-masters/product-images/index.js";
 import {
   ProductsPage,
@@ -107,6 +110,15 @@ import {
   StockCountsPage,
   StockReservationsPage,
 } from "../features/stock/index.js";
+import {
+  POSBillingPage,
+  POSSalesPage,
+  POSRegistersSessionsPage,
+  PaymentMethodsPage,
+  InvoiceTemplatesPage,
+  SalesReturnsPage,
+  SalesExchangesPage,
+} from "../features/pos/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
@@ -173,16 +185,18 @@ export default function AppRoutes() {
           <Route path={ROUTES.PRODUCT_VIEW_ALT} element={<ProductViewPage />} />
           <Route path="/products/:id" element={<ProductViewPage />} />
           <Route path="/products/view/:id" element={<ProductViewPage />} />
-          <Route
-            path={ROUTES.BILLING}
-            element={
-              <ModulePlaceholder
-                title="Point of Sale & Invoicing"
-                description="Create GST invoices, metre calculations, discounts, and print bills."
-                moduleName="Invoice"
-              />
-            }
-          />
+          <Route path={ROUTES.BILLING} element={<POSBillingPage />} />
+          <Route path={ROUTES.POS} element={<POSBillingPage />} />
+          <Route path={ROUTES.POS_REGISTERS} element={<POSRegistersSessionsPage key="pos-reg" defaultTab="registers" />} />
+          <Route path={ROUTES.POS_SESSIONS} element={<POSRegistersSessionsPage key="pos-ses" defaultTab="sessions" />} />
+          <Route path={ROUTES.POS_PAYMENT_METHODS} element={<PaymentMethodsPage />} />
+          <Route path={ROUTES.POS_INVOICE_TEMPLATES} element={<InvoiceTemplatesPage />} />
+          <Route path={ROUTES.SALES} element={<POSSalesPage key="sales-dash" presetMode="dashboard" />} />
+          <Route path={ROUTES.SALES_ALL} element={<POSSalesPage key="sales-all" presetMode="all" />} />
+          <Route path={ROUTES.SALES_RETURNS} element={<SalesReturnsPage />} />
+          <Route path={ROUTES.SALES_PAYMENTS} element={<POSSalesPage key="sales-pay" presetMode="payments" />} />
+          <Route path={ROUTES.SALES_EXCHANGES} element={<SalesExchangesPage />} />
+          <Route path={ROUTES.SALES_CANCELLED} element={<POSSalesPage key="sales-cancel" presetMode="cancelled" />} />
           <Route path={ROUTES.STOCK} element={<StockOverviewPage key="stock-overview" mode="overview" />} />
           <Route path={ROUTES.STOCK_BRANCHES} element={<StockOverviewPage key="stock-branches" mode="branches" />} />
           <Route path={ROUTES.STOCK_LOCATIONS} element={<StockLocationsPage />} />
@@ -359,6 +373,9 @@ export default function AppRoutes() {
           <Route path={ROUTES.BARCODES} element={<ProductBarcodesPage />} />
           <Route path="/products/barcodes" element={<ProductBarcodesPage />} />
           <Route path="/barcodes" element={<ProductBarcodesPage />} />
+          <Route path={ROUTES.PRINT_LABELS} element={<PrintLabelsPage />} />
+          <Route path="/products/print-labels" element={<PrintLabelsPage />} />
+          <Route path="/print-labels" element={<PrintLabelsPage />} />
           <Route path={ROUTES.IMAGES} element={<ProductImagesPage />} />
           <Route path="/products/images" element={<ProductImagesPage />} />
           <Route path="/images" element={<ProductImagesPage />} />

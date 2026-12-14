@@ -144,16 +144,23 @@ export const queryKeys = {
     detail: (id) => ["supplierTransactions", "detail", id],
   },
 
-  sales: {
-    all: ["sales"],
-    list: (params) => ["sales", "list", params],
-    detail: (id) => ["sales", "detail", id],
-  },
-
   purchases: {
     all: ["purchases"],
     list: (params) => ["purchases", "list", params],
     detail: (id) => ["purchases", "detail", id],
+  },
+
+  purchaseDashboard: {
+    all: ["purchaseDashboard"],
+    overview: (params) => ["purchaseDashboard", "overview", params],
+    summary: (params) => ["purchaseDashboard", "summary", params],
+    overdueInvoices: (params) => ["purchaseDashboard", "overdueInvoices", params],
+    topProducts: (params) => ["purchaseDashboard", "topProducts", params],
+    topSuppliers: (params) => ["purchaseDashboard", "topSuppliers", params],
+    supplierOutstanding: (params) => ["purchaseDashboard", "supplierOutstanding", params],
+    supplierAdvances: (params) => ["purchaseDashboard", "supplierAdvances", params],
+    supplierPayments: (params) => ["purchaseDashboard", "supplierPayments", params],
+    supplierReturns: (params) => ["purchaseDashboard", "supplierReturns", params],
   },
 
   purchaseOrders: {
@@ -495,6 +502,66 @@ export const queryKeys = {
     byProduct: (productId, params) => ["productDiscounts", "byProduct", productId, params],
     byVariant: (variantId, params) => ["productDiscounts", "byVariant", variantId, params],
     byDiscount: (discountId, params) => ["productDiscounts", "byDiscount", discountId, params],
+  },
+
+  posRegisters: {
+    all: ["posRegisters"],
+    list: (params) => ["posRegisters", "list", params],
+    allList: (params) => ["posRegisters", "allList", params],
+    stats: (params) => ["posRegisters", "stats", params],
+    detail: (id) => ["posRegisters", "detail", id],
+  },
+
+  posSessions: {
+    all: ["posSessions"],
+    list: (params) => ["posSessions", "list", params],
+    open: (params) => ["posSessions", "open", params],
+    stats: (params) => ["posSessions", "stats", params],
+    activeByRegister: (registerId) => ["posSessions", "activeByRegister", registerId],
+    summary: (id) => ["posSessions", "summary", id],
+    detail: (id) => ["posSessions", "detail", id],
+  },
+
+  paymentMethods: {
+    all: ["paymentMethods"],
+    list: (params) => ["paymentMethods", "list", params],
+    allList: (params) => ["paymentMethods", "allList", params],
+    detail: (id) => ["paymentMethods", "detail", id],
+  },
+
+  sales: {
+    all: ["sales"],
+    list: (params) => ["sales", "list", params],
+    held: (params) => ["sales", "held", params],
+    stats: (params) => ["sales", "stats", params],
+    byNumber: (number, params) => ["sales", "byNumber", number, params],
+    detail: (id) => ["sales", "detail", id],
+    catalogLookup: (params) => ["sales", "catalogLookup", params],
+  },
+
+  salesReturns: {
+    all: ["salesReturns"],
+    list: (params) => ["salesReturns", "list", params],
+    stats: (params) => ["salesReturns", "stats", params],
+    bySale: (saleId) => ["salesReturns", "bySale", saleId],
+    detail: (id) => ["salesReturns", "detail", id],
+  },
+
+  salesExchanges: {
+    all: ["salesExchanges"],
+    list: (params) => ["salesExchanges", "list", params],
+    stats: (params) => ["salesExchanges", "stats", params],
+    detail: (id) => ["salesExchanges", "detail", id],
+  },
+
+  dashboard: {
+    all: ["dashboard"],
+    overview: (params) => ["dashboard", "overview", params],
+    summary: (params) => ["dashboard", "summary", params],
+    dailyTrend: (params) => ["dashboard", "dailyTrend", params],
+    monthlyComparison: (params) => ["dashboard", "monthlyComparison", params],
+    paymentMethods: (params) => ["dashboard", "paymentMethods", params],
+    categories: (params) => ["dashboard", "categories", params],
   },
 };
 

@@ -284,8 +284,8 @@ export default function CustomersPage({ openCreateOnMount = false }) {
   return (
     <div className="space-y-6 pb-12">
       <PageHeader
-        title="Customer Directory & Khata"
-        description="Manage retail customers, wholesale boutiques, GST registrations, addresses, and real-time receivable balances."
+        title="Customers"
+        description="Manage retail shoppers, B2B buyers, GST details, and credit balances."
         actions={
           <div className="flex flex-wrap items-center md:justify-end lg:flex-nowrap gap-2 whitespace-nowrap">
             <div className="tooltip tooltip-bottom" data-tip="Refresh Customers">
@@ -335,75 +335,59 @@ export default function CustomersPage({ openCreateOnMount = false }) {
 
       {/* Metric Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="rounded-3xl border border-base-300 bg-base-100 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-base-content/60">
-              Total Customers
-            </span>
-            <div className="w-9 h-9 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600">
-              <Users className="w-4 h-4" />
-            </div>
+        <div className="rounded-xl border border-base-300/80 bg-base-100 p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-base-content/60">
+            <span>Total customers</span>
+            <Users className="w-3.5 h-3.5 text-base-content/40" />
           </div>
-          <div className="mt-3 text-2xl sm:text-3xl font-black text-base-content">
+          <div className="mt-2 text-2xl font-semibold tracking-tight text-base-content tabular-nums">
             {stats.total ?? meta.total ?? customers.length}
           </div>
-          <span className="text-[11px] text-base-content/50 mt-1 block">
-            {stats.individual_count ?? 0} retail • {stats.business_count ?? 0} business
+          <span className="text-xs text-base-content/50 mt-1 block tabular-nums">
+            {stats.individual_count ?? 0} retail · {stats.business_count ?? 0} business
           </span>
         </div>
 
-        <div className="rounded-3xl border border-base-300 bg-base-100 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-base-content/60">
-              Active Accounts
-            </span>
-            <div className="w-9 h-9 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-600">
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
+        <div className="rounded-xl border border-base-300/80 bg-base-100 p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-base-content/60">
+            <span>Active accounts</span>
+            <CheckCircle2 className="w-3.5 h-3.5 text-base-content/40" />
           </div>
-          <div className="mt-3 text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">
+          <div className="mt-2 text-2xl font-semibold tracking-tight text-base-content tabular-nums">
             {stats.active ?? 0}
           </div>
-          <span className="text-[11px] text-base-content/50 mt-1 block">Ready for POS billing</span>
+          <span className="text-xs text-base-content/50 mt-1 block">Ready for POS billing</span>
         </div>
 
-        <div className="rounded-3xl border border-base-300 bg-base-100 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-base-content/60">
-              Inactive / Blocked
-            </span>
-            <div className="w-9 h-9 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600">
-              <AlertCircle className="w-4 h-4" />
-            </div>
+        <div className="rounded-xl border border-base-300/80 bg-base-100 p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-base-content/60">
+            <span>Inactive / blocked</span>
+            <AlertCircle className="w-3.5 h-3.5 text-base-content/40" />
           </div>
-          <div className="mt-3 text-2xl sm:text-3xl font-black text-base-content/85">
+          <div className="mt-2 text-2xl font-semibold tracking-tight text-base-content tabular-nums">
             {Number(stats.inactive || 0) + Number(stats.blocked || 0)}
           </div>
-          <span className="text-[11px] text-base-content/50 mt-1 block">
+          <span className="text-xs text-base-content/50 mt-1 block tabular-nums">
             {stats.blocked ?? 0} credit-blocked
           </span>
         </div>
 
-        <div className="rounded-3xl border border-base-300 bg-base-100 p-5 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-base-content/60">
-              Net Receivable Due
-            </span>
-            <div className="w-9 h-9 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-600">
-              <Wallet className="w-4 h-4" />
-            </div>
+        <div className="rounded-xl border border-base-300/80 bg-base-100 p-4">
+          <div className="flex items-center justify-between text-xs font-medium text-base-content/60">
+            <span>Receivable balance</span>
+            <Wallet className="w-3.5 h-3.5 text-base-content/40" />
           </div>
-          <div className="mt-3 text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400 font-mono">
+          <div className="mt-2 text-2xl font-semibold tracking-tight text-rose-600 dark:text-rose-400 tabular-nums">
             {formatCompactCurrency(stats.total_outstanding ?? 0)}
           </div>
-          <span className="text-[11px] text-base-content/50 mt-1 block">
-            Live ledger SUM(Dr - Cr)
+          <span className="text-xs text-base-content/50 mt-1 block">
+            Open customer dues
           </span>
         </div>
       </div>
 
       {/* Toolbar */}
-      <div className="rounded-3xl border border-base-300 bg-base-100 p-4 sm:p-5 shadow-xs space-y-3.5">
+      <div className="rounded-xl border border-base-300/80 bg-base-100 p-4 space-y-3">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <CustomerSearchBar
             value={search}
@@ -570,7 +554,7 @@ export default function CustomersPage({ openCreateOnMount = false }) {
 
       {/* Main Content */}
       {isLoading ? (
-        <div className="p-12 rounded-3xl border border-base-300 bg-base-100 flex items-center justify-center">
+        <div className="p-12 rounded-xl border border-base-300/80 bg-base-100 flex items-center justify-center">
           <span className="loading loading-spinner loading-md text-primary" />
         </div>
       ) : (

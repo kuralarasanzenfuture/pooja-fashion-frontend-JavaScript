@@ -39,6 +39,7 @@ export function StockNumberInput({
   inputClassName = "",
 }) {
   const heightClass = size === "xs" ? "h-8" : size === "sm" ? "h-9" : "h-10";
+  const stepBtnWidth = size === "xs" ? "w-7" : size === "sm" ? "w-8" : "w-9";
   const ringClass = TONE_RING[tone] || TONE_RING.primary;
   const textClass = TONE_TEXT[tone] || TONE_TEXT.primary;
 
@@ -57,18 +58,18 @@ export function StockNumberInput({
   };
 
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div className={`space-y-1.5 min-w-0 ${className}`}>
       {(label || hint) && (
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 min-w-0">
           {label ? (
-            <label className="text-[11px] font-bold uppercase tracking-wider text-base-content/65 block truncate">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-base-content/65 block truncate leading-4">
               {label} {required && <span className="text-rose-500 font-black">*</span>}
             </label>
           ) : (
             <span />
           )}
           {hint && (
-            <span className="text-[11px] font-bold text-primary/85 tabular-nums whitespace-nowrap">
+            <span className="text-[11px] font-bold text-primary/85 tabular-nums whitespace-nowrap shrink-0 leading-4">
               {hint}
             </span>
           )}
@@ -76,7 +77,7 @@ export function StockNumberInput({
       )}
 
       <div
-        className={`flex items-center ${heightClass} w-full rounded-xl bg-base-100 dark:bg-base-200/50 border transition-all overflow-hidden shadow-2xs ${ringClass} ${
+        className={`flex items-center ${heightClass} w-full min-w-0 rounded-xl bg-base-100 dark:bg-base-200/50 border transition-all overflow-hidden shadow-2xs ${ringClass} ${
           disabled ? "opacity-55 pointer-events-none" : ""
         }`}
       >
@@ -86,7 +87,7 @@ export function StockNumberInput({
             tabIndex={-1}
             onClick={() => adjustValue(-Number(stepperStep || 1))}
             disabled={disabled || (min !== undefined && Number(value || 0) <= Number(min))}
-            className="w-9 h-full border-r border-slate-200/80 dark:border-base-300 bg-base-200/45 hover:bg-primary/10 hover:text-primary active:bg-primary/20 text-base-content/70 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+            className={`${stepBtnWidth} h-full border-r border-slate-200/80 dark:border-base-300 bg-base-200/45 hover:bg-primary/10 hover:text-primary active:bg-primary/20 text-base-content/70 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0`}
             title="Decrease"
           >
             <Minus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -130,7 +131,7 @@ export function StockNumberInput({
             tabIndex={-1}
             onClick={() => adjustValue(Number(stepperStep || 1))}
             disabled={disabled || (max !== undefined && Number(value || 0) >= Number(max))}
-            className="w-9 h-full border-l border-slate-200/80 dark:border-base-300 bg-base-200/45 hover:bg-primary/10 hover:text-primary active:bg-primary/20 text-base-content/70 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0"
+            className={`${stepBtnWidth} h-full border-l border-slate-200/80 dark:border-base-300 bg-base-200/45 hover:bg-primary/10 hover:text-primary active:bg-primary/20 text-base-content/70 flex items-center justify-center transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed shrink-0`}
             title="Increase"
           >
             <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -156,14 +157,14 @@ export function StockTextInput({
   const heightClass = size === "xs" ? "h-8" : size === "sm" ? "h-9" : "h-10";
 
   return (
-    <div className={`space-y-1.5 ${className}`}>
+    <div className={`space-y-1.5 min-w-0 ${className}`}>
       {label && (
-        <label className="text-[11px] font-bold uppercase tracking-wider text-base-content/65 block">
+        <label className="text-[11px] font-bold uppercase tracking-wider text-base-content/65 block truncate leading-4">
           {label} {required && <span className="text-rose-500 font-black">*</span>}
         </label>
       )}
       <div
-        className={`flex items-center ${heightClass} w-full rounded-xl bg-base-100 dark:bg-base-200/50 border border-slate-200/90 dark:border-base-300 hover:border-primary/50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all overflow-hidden shadow-2xs ${
+        className={`flex items-center ${heightClass} w-full min-w-0 rounded-xl bg-base-100 dark:bg-base-200/50 border border-slate-200/90 dark:border-base-300 hover:border-primary/50 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 transition-all overflow-hidden shadow-2xs ${
           disabled ? "opacity-55 pointer-events-none" : ""
         }`}
       >

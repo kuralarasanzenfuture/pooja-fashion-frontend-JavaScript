@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useSearchParams, Link } from "react-router-dom";
 import {
@@ -43,6 +43,7 @@ import {
   PRICE_TYPES,
   classifyHistoryEvent,
   enrichHistoryWithPriorSnapshots,
+  isActualPriceChangeEntry,
   toStartOfDayIso,
   toEndOfDayIso,
   getLocalDateInputString,
@@ -93,7 +94,7 @@ export default function PriceHistoryPage() {
 
   // Instant Client Filters & UI State
   const [search, setSearch] = useState("");
-  const [directionFilter, setDirectionFilter] = useState(""); // "" | "increase" | "decrease" | "initial" | "status"
+  const [directionFilter, setDirectionFilter] = useState("changes"); // "changes" | "" (all) | "increase" | "decrease" | "initial" | "status"
   const [viewMode, setViewMode] = useState("table"); // "table" | "timeline"
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -102,18 +103,16 @@ export default function PriceHistoryPage() {
   const [reviseModal, setReviseModal] = useState({ isOpen: false, entry: null });
 
   // Recent Searches Popover
-  const [recentSearches, setRecentSearches] = useState([]);
-  const [isRecentSearchesOpen, setIsRecentSearchesOpen] = useState(false);
-  const searchBoxRef = useRef(null);
-
-  useEffect(() => {
+  const [recentSearches, setRecentSearches] = useState(() => {
     try {
       const stored = localStorage.getItem(RECENT_SEARCHES_KEY);
-      if (stored) setRecentSearches(JSON.parse(stored));
+      return stored ? JSON.parse(stored) : [];
     } catch {
-      // ignore storage errors
+      return [];
     }
-  }, []);
+  });
+  const [isRecentSearchesOpen, setIsRecentSearchesOpen] = useState(false);
+  const searchBoxRef = useRef(null);
 
   useEffect(() => {
     const handleClickOutside = (e) => {
@@ -247,7 +246,9 @@ export default function PriceHistoryPage() {
   const filteredHistory = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rawHistory.filter((entry) => {
-      if (directionFilter) {
+      if (directionFilter === "changes") {
+        if (!isActualPriceChangeEntry(entry)) return false;
+      } else if (directionFilter) {
         const ev = classifyHistoryEvent(entry);
         if (ev.key !== directionFilter) return false;
       }
@@ -305,7 +306,8 @@ export default function PriceHistoryPage() {
 
   const directionOptions = useMemo(
     () => [
-      { value: "", label: "All Change Types" },
+      { value: "changes", label: "Price Changes Only", dotColor: "bg-primary" },
+      { value: "", label: "All Audit Events (incl. Setup)", dotColor: "bg-base-content/50" },
       { value: "increase", label: "Price Increases", dotColor: "bg-emerald-500" },
       { value: "decrease", label: "Markdowns / Drops", dotColor: "bg-rose-500" },
       { value: "initial", label: "Initial Setups", dotColor: "bg-indigo-500" },
@@ -399,7 +401,7 @@ export default function PriceHistoryPage() {
     companyFilter,
     dateFrom,
     dateTo,
-    directionFilter,
+    directionFilter && directionFilter !== "changes" ? directionFilter : "",
   ].filter(Boolean).length;
 
   const handleResetFilters = () => {
@@ -411,7 +413,7 @@ export default function PriceHistoryPage() {
     setDateFrom("");
     setDateTo("");
     setDatePreset("all");
-    setDirectionFilter("");
+    setDirectionFilter("changes");
     setSearch("");
     setPage(1);
     if (searchParams.toString()) {

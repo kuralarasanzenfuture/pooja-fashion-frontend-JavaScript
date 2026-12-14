@@ -467,7 +467,7 @@ function PurchasePaymentFormBody({
                                 }))
                               }
                               placeholder="0.00"
-                              className="input input-bordered input-xs w-32 rounded-lg text-right font-bold"
+                              className="input input-bordered input-xs w-32 rounded-lg text-left tabular-nums font-bold"
                             />
                           </td>
                         </tr>
