@@ -42,9 +42,11 @@ if (typeof document !== "undefined") {
   document.documentElement.style.setProperty("font-size", savedFontSize, "important");
   if (savedHeadingFont) {
     document.documentElement.style.setProperty("--font-display", savedHeadingFont);
+    document.documentElement.style.setProperty("--font-heading", savedHeadingFont);
   }
   if (savedMonoFont) {
-    document.documentElement.style.setProperty("--font-geist-mono", savedMonoFont);
+    document.documentElement.style.setProperty("--font-mono-family", savedMonoFont);
+    document.documentElement.style.setProperty("--font-mono", savedMonoFont);
   }
   if (savedLineHeight) {
     document.documentElement.style.setProperty("--app-line-height", savedLineHeight);
@@ -91,11 +93,19 @@ const uiSlice = createSlice({
 
     setFontFamily: (state, action) => {
       state.fontFamily = action.payload;
+      state.headingFont = "";
       if (typeof window !== "undefined") {
         localStorage.setItem("pooja_app_font", action.payload);
+        localStorage.removeItem("pooja_app_heading_font");
       }
       if (typeof document !== "undefined") {
-        document.documentElement.setAttribute("data-font", action.payload);
+        const root = document.documentElement;
+        root.style.removeProperty("--font-family");
+        root.style.removeProperty("--font-body");
+        root.style.removeProperty("--font-display");
+        root.style.removeProperty("--font-heading");
+        root.style.removeProperty("--font-geist-mono");
+        root.setAttribute("data-font", action.payload);
       }
     },
 
@@ -136,12 +146,18 @@ const uiSlice = createSlice({
       if (headingFamily) {
         state.headingFont = headingFamily;
         if (typeof window !== "undefined") localStorage.setItem("pooja_app_heading_font", headingFamily);
-        if (typeof document !== "undefined") document.documentElement.style.setProperty("--font-display", headingFamily);
+        if (typeof document !== "undefined") {
+          document.documentElement.style.setProperty("--font-display", headingFamily);
+          document.documentElement.style.setProperty("--font-heading", headingFamily);
+        }
       }
       if (monoFamily) {
         state.monoFont = monoFamily;
         if (typeof window !== "undefined") localStorage.setItem("pooja_app_mono_font", monoFamily);
-        if (typeof document !== "undefined") document.documentElement.style.setProperty("--font-geist-mono", monoFamily);
+        if (typeof document !== "undefined") {
+          document.documentElement.style.setProperty("--font-mono-family", monoFamily);
+          document.documentElement.style.setProperty("--font-mono", monoFamily);
+        }
       }
       if (lineHeight) {
         state.lineHeight = lineHeight;

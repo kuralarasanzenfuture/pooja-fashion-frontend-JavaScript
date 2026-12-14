@@ -10,12 +10,14 @@
 :root {
   --font-geist: 'Geist Variable', sans-serif;
   --font-geist-mono: 'Geist Mono Variable', monospace;
+  --font-mono-family: var(--font-geist-mono, monospace);
+  --font-mono: var(--font-mono-family);
 }
 
 .typeset-docs {
   --typeset-font-body: var(--font-geist, sans-serif);
   --typeset-font-heading: var(--font-geist, sans-serif);
-  --typeset-font-mono: var(--font-geist-mono, monospace);
+  --typeset-font-mono: var(--font-mono-family, var(--font-geist-mono, monospace));
   --typeset-size: 15px;
   --typeset-leading: 1.75;
   --typeset-flow: 1.25em;
@@ -68,6 +70,9 @@
   --font-family: var(--font-google-sans);
   --font-body: var(--font-family);
   --font-display: var(--font-family);
+  --font-heading: var(--font-display);
+  --font-mono-family: var(--font-geist-mono, monospace);
+  --font-mono: var(--font-mono-family);
   --app-font-size: 15px;
   --app-line-height: 1.6;
 }
@@ -132,6 +137,7 @@ html:not([data-font]) {
   --font-family: var(--font-google-sans);
   --font-body: var(--font-family);
   --font-display: var(--font-family);
+  --font-heading: var(--font-display);
 }
 
 html[data-font="geist"] {
@@ -144,6 +150,8 @@ html[data-font="geist-mono"] {
   --font-family: var(--font-geist-mono, 'Geist Mono Variable', monospace);
   --font-body: var(--font-family);
   --font-display: var(--font-family);
+  --font-mono-family: var(--font-geist-mono, 'Geist Mono Variable', monospace);
+  --font-mono: var(--font-mono-family);
 }
 
 html[data-font="jakarta"] {
@@ -206,15 +214,119 @@ html[data-font="public-sans"] {
   --font-display: var(--font-family);
 }
 
+html[data-font="oxanium"] {
+  --font-family: "Oxanium", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="manrope"] {
+  --font-family: "Manrope", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="space-grotesk"] {
+  --font-family: "Space Grotesk", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="montserrat"] {
+  --font-family: "Montserrat", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="ibm-plex-sans"] {
+  --font-family: "IBM Plex Sans", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="source-sans-3"] {
+  --font-family: "Source Sans 3", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="instrument-sans"] {
+  --font-family: "Instrument Sans", sans-serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="noto-serif"] {
+  --font-family: "Noto Serif", Georgia, serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="roboto-slab"] {
+  --font-family: "Roboto Slab", Georgia, serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="merriweather"] {
+  --font-family: "Merriweather", Georgia, serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="lora"] {
+  --font-family: "Lora", Georgia, serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="playfair-display"] {
+  --font-family: "Playfair Display", Georgia, serif;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+}
+
+html[data-font="jetbrains-mono"] {
+  --font-family: "JetBrains Mono", monospace;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+  --font-mono-family: "JetBrains Mono", monospace;
+  --font-mono: var(--font-mono-family);
+}
+
+html[data-font="fira-code"] {
+  --font-family: "Fira Code", monospace;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+  --font-mono-family: "Fira Code", monospace;
+  --font-mono: var(--font-mono-family);
+}
+
+html[data-font="ibm-plex-mono"] {
+  --font-family: "IBM Plex Mono", monospace;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+  --font-mono-family: "IBM Plex Mono", monospace;
+  --font-mono: var(--font-mono-family);
+}
+
+html[data-font="courier-new"] {
+  --font-family: "Courier New", Courier, monospace;
+  --font-body: var(--font-family);
+  --font-display: var(--font-family);
+  --font-mono-family: "Courier New", Courier, monospace;
+  --font-mono: var(--font-mono-family);
+}
+
 html[data-font="luxury"] {
   --font-family: "Playfair Display", Georgia, serif;
   --font-body: "Plus Jakarta Sans", -apple-system, sans-serif;
   --font-display: "Playfair Display", Georgia, serif;
 }
 
-/* Enforce font family across UI elements (excluding .typeset containers) */
+/* Enforce font family across UI elements (excluding .typeset containers and font previews) */
 body,
-button,
+button:not([data-font-preview]),
 input,
 optgroup,
 select,
@@ -235,23 +347,23 @@ h6:not(.typeset *),
   font-family: var(--font-display, var(--font-body)), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
 }
 
-p:not(.typeset *),
-span:not(.typeset *),
-div:not(.typeset *):not(.font-mono),
-a:not(.typeset *),
-label:not(.typeset *),
-table:not(.typeset *),
-th:not(.typeset *),
-td:not(.typeset *) {
+p:not(.typeset *):not(.font-mono *):not([data-font-preview]),
+span:not(.typeset *):not(.font-mono *):not(.font-mono):not([data-font-preview]),
+div:not(.typeset *):not(.font-mono):not(.font-mono *):not([data-font-preview]),
+a:not(.typeset *):not(.font-mono *):not([data-font-preview]),
+label:not(.typeset *):not(.font-mono *):not([data-font-preview]),
+table:not(.typeset *):not(.font-mono *),
+th:not(.typeset *):not(.font-mono *),
+td:not(.typeset *):not(.font-mono *) {
   font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-code:not(.typeset *),
-pre:not(.typeset *),
-kbd:not(.typeset *),
-samp:not(.typeset *),
-.font-mono {
-  font-family: var(--font-geist-mono, monospace) !important;
+code:not(.typeset *):not([data-font-preview]),
+pre:not(.typeset *):not([data-font-preview]),
+kbd:not(.typeset *):not([data-font-preview]),
+samp:not(.typeset *):not([data-font-preview]),
+.font-mono:not(.typeset *):not([data-font-preview]) {
+  font-family: var(--font-mono-family, var(--font-mono, var(--font-geist-mono, monospace)));
 }
 
 html[data-font="luxury"] h1:not(.typeset *),
@@ -270,12 +382,12 @@ html[data-font="luxury"] .font-luxury {
   line-height: var(--typeset-leading, 1.75) !important;
 }
 
-.typeset p,
-.typeset span,
-.typeset li,
-.typeset td,
-.typeset th,
-.typeset blockquote {
+.typeset p:not(.font-mono):not([data-font-preview]),
+.typeset span:not(.font-mono):not([data-font-preview]),
+.typeset li:not(.font-mono):not([data-font-preview]),
+.typeset td:not(.font-mono):not([data-font-preview]),
+.typeset th:not(.font-mono):not([data-font-preview]),
+.typeset blockquote:not(.font-mono):not([data-font-preview]) {
   font-family: var(--typeset-font-body, inherit) !important;
   line-height: var(--typeset-leading, 1.75) !important;
 }
@@ -292,7 +404,8 @@ html[data-font="luxury"] .font-luxury {
 .typeset code,
 .typeset pre,
 .typeset kbd,
-.typeset samp {
+.typeset samp,
+.typeset .font-mono {
   font-family: var(--typeset-font-mono, monospace) !important;
 }
 

@@ -1,51 +1,71 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { setFontFamily, setFontSize, setTypography } from "../../../../redux/ui/uiSlice.js";
+import { setTypography } from "../../../../redux/ui/uiSlice.js";
 import {
   Type,
   Check,
   Sparkles,
   Shuffle,
   Copy,
-  RotateCcw,
-  Undo2,
-  Redo2,
-  ChevronDown,
-  Code2,
-  FileText,
-  BookOpen,
-  Laptop,
-  Layers,
-  ArrowRight,
   Menu as MenuIcon,
-  Sun,
-  Moon,
 } from "lucide-react";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
 
-// Font Options as seen in ui.shadcn.com/typeset
-const HEADING_BODY_FONTS = [
-  { id: "google-sans", label: "Google Sans (Default)", family: "'Google Sans Flex Variable', 'Google Sans Text', 'Google Sans', 'Roboto', sans-serif", category: "Sans" },
-  { id: "roboto", label: "Roboto", family: "'Roboto', sans-serif", category: "Sans" },
+// Grouped Font Catalog matching ui.shadcn.com/typeset + boutique defaults
+const SANS_FONTS = [
   { id: "geist", label: "Geist", family: "var(--font-geist, 'Geist Variable', sans-serif)", category: "Sans" },
   { id: "inter", label: "Inter", family: "'Inter', sans-serif", category: "Sans" },
   { id: "noto-sans", label: "Noto Sans", family: "'Noto Sans', sans-serif", category: "Sans" },
   { id: "nunito-sans", label: "Nunito Sans", family: "'Nunito Sans', sans-serif", category: "Sans" },
   { id: "figtree", label: "Figtree", family: "'Figtree', sans-serif", category: "Sans" },
+  { id: "roboto", label: "Roboto", family: "'Roboto', sans-serif", category: "Sans" },
   { id: "raleway", label: "Raleway", family: "'Raleway', sans-serif", category: "Sans" },
   { id: "dm-sans", label: "DM Sans", family: "'DM Sans', sans-serif", category: "Sans" },
   { id: "public-sans", label: "Public Sans", family: "'Public Sans', sans-serif", category: "Sans" },
   { id: "outfit", label: "Outfit", family: "'Outfit', sans-serif", category: "Sans" },
+  { id: "oxanium", label: "Oxanium", family: "'Oxanium', sans-serif", category: "Sans" },
+  { id: "manrope", label: "Manrope", family: "'Manrope', sans-serif", category: "Sans" },
+  { id: "space-grotesk", label: "Space Grotesk", family: "'Space Grotesk', sans-serif", category: "Sans" },
+  { id: "montserrat", label: "Montserrat", family: "'Montserrat', sans-serif", category: "Sans" },
+  { id: "ibm-plex-sans", label: "IBM Plex Sans", family: "'IBM Plex Sans', sans-serif", category: "Sans" },
+  { id: "source-sans-3", label: "Source Sans 3", family: "'Source Sans 3', sans-serif", category: "Sans" },
+  { id: "instrument-sans", label: "Instrument Sans", family: "'Instrument Sans', sans-serif", category: "Sans" },
+  { id: "google-sans", label: "Google Sans (Default)", family: "'Google Sans Flex Variable', 'Google Sans Text', 'Google Sans', 'Roboto', sans-serif", category: "Sans" },
   { id: "jakarta", label: "Plus Jakarta Sans", family: "'Plus Jakarta Sans', sans-serif", category: "Sans" },
-  { id: "playfair", label: "Playfair Display", family: "'Playfair Display', Georgia, serif", category: "Serif" },
+];
+
+const SERIF_FONTS = [
+  { id: "noto-serif", label: "Noto Serif", family: "'Noto Serif', Georgia, serif", category: "Serif" },
+  { id: "roboto-slab", label: "Roboto Slab", family: "'Roboto Slab', Georgia, serif", category: "Serif" },
+  { id: "merriweather", label: "Merriweather", family: "'Merriweather', Georgia, serif", category: "Serif" },
+  { id: "lora", label: "Lora", family: "'Lora', Georgia, serif", category: "Serif" },
+  { id: "playfair-display", label: "Playfair Display", family: "'Playfair Display', Georgia, serif", category: "Serif", aliases: ["playfair", "luxury"] },
 ];
 
 const MONO_FONTS = [
-  { id: "geist-mono", label: "Geist Mono", family: "var(--font-geist-mono, 'Geist Mono Variable', monospace)" },
-  { id: "jetbrains-mono", label: "JetBrains Mono", family: "'JetBrains Mono', monospace" },
-  { id: "fira-code", label: "Fira Code", family: "'Fira Code', monospace" },
-  { id: "courier", label: "Courier New", family: "'Courier New', monospace" },
+  { id: "jetbrains-mono", label: "JetBrains Mono", family: "'JetBrains Mono', monospace", category: "Mono" },
+  { id: "geist-mono", label: "Geist Mono", family: "var(--font-geist-mono, 'Geist Mono Variable', monospace)", category: "Mono" },
+  { id: "fira-code", label: "Fira Code", family: "'Fira Code', monospace", category: "Mono" },
+  { id: "ibm-plex-mono", label: "IBM Plex Mono", family: "'IBM Plex Mono', monospace", category: "Mono" },
+  { id: "courier-new", label: "Courier New", family: "'Courier New', Courier, monospace", category: "Mono", aliases: ["courier"] },
 ];
+
+const FONT_GROUPS = [
+  { key: "Sans", fonts: SANS_FONTS },
+  { key: "Serif", fonts: SERIF_FONTS },
+  { key: "Mono", fonts: MONO_FONTS },
+];
+
+const ALL_FONTS = [...SANS_FONTS, ...SERIF_FONTS, ...MONO_FONTS];
+
+const findFontOption = (value) => {
+  if (!value) return null;
+  return ALL_FONTS.find(
+    (f) => f.id === value || f.family === value || (f.aliases && f.aliases.includes(value))
+  );
+};
+
+const toAppFontId = (font) => font.id;
 
 const MEASURE_OPTIONS = ["37em", "60ch", "70ch", "80ch", "90ch"];
 
@@ -179,6 +199,140 @@ const CONTENT_SAMPLES = [
   },
 ];
 
+/**
+ * Reusable categorized font picker (Sans / Serif / Mono) matching the Typeset Studio sidebar.
+ */
+function FontSelectorControl({
+  label,
+  badgeText,
+  badgeClassName,
+  selectedFont,
+  hoveredFont,
+  inheritBodyFont = null,
+  isOpen,
+  onToggle,
+  onHover,
+  onLeave,
+  onSelect,
+}) {
+  const effectiveFont = hoveredFont || selectedFont;
+  const selectedItemRef = useRef(null);
+
+  useEffect(() => {
+    if (isOpen && selectedItemRef.current) {
+      selectedItemRef.current.scrollIntoView({ block: "nearest" });
+    }
+  }, [isOpen]);
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`w-full flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer text-left ${
+          hoveredFont
+            ? "bg-primary/25 border border-primary/40 text-white"
+            : "bg-[#27272a]/50 hover:bg-[#27272a] text-white"
+        }`}
+      >
+        <div className="min-w-0 pr-2">
+          <div className="text-[10.5px] text-white/50 font-normal flex items-center gap-1.5">
+            <span>{label}</span>
+            {hoveredFont && (
+              <span className="text-[9px] text-primary bg-primary/20 px-1 rounded font-mono font-bold">
+                Live
+              </span>
+            )}
+          </div>
+          <div
+            data-font-preview="true"
+            className="text-[13px] font-bold mt-0.5 truncate"
+            style={{ fontFamily: effectiveFont.family }}
+          >
+            {effectiveFont.label}
+          </div>
+        </div>
+        <span className={`text-white/40 text-sm shrink-0 ${badgeClassName}`}>{badgeText}</span>
+      </button>
+
+      {isOpen && (
+        <div
+          onMouseLeave={onLeave}
+          className="absolute left-0 top-full lg:left-full lg:top-0 lg:ml-2 mt-1.5 lg:mt-0 w-56 max-h-80 overflow-y-auto rounded-xl bg-[#27272a] border border-[#3f3f46] shadow-2xl p-1.5 z-50 scrollbar-thin animate-in fade-in duration-150"
+        >
+          {inheritBodyFont && (
+            <div className="pb-1.5 mb-1 border-b border-white/10">
+              <button
+                type="button"
+                data-font-preview="true"
+                title={`Match Body (${inheritBodyFont.label})`}
+                onMouseEnter={() => onHover(inheritBodyFont)}
+                onClick={() => onSelect(inheritBodyFont)}
+                className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                  hoveredFont?.id === inheritBodyFont.id
+                    ? "bg-white/20 text-white font-semibold"
+                    : "bg-white/10 text-white hover:bg-white/15 font-medium"
+                }`}
+              >
+                <span
+                  data-font-preview="true"
+                  className="truncate text-[13px]"
+                  style={{ fontFamily: inheritBodyFont.family }}
+                >
+                  {inheritBodyFont.label}
+                </span>
+                <span className="text-[10px] text-white/45 shrink-0 ml-2">Body</span>
+              </button>
+            </div>
+          )}
+          {FONT_GROUPS.map((group, groupIdx) => (
+            <div key={group.key} className={groupIdx > 0 ? "mt-1.5 pt-1 border-t border-white/10" : ""}>
+              <div className="px-2.5 py-1 text-[11px] font-medium text-white/45 flex items-center justify-between">
+                <span>{group.key}</span>
+                {groupIdx === 0 && hoveredFont && (
+                  <span className="text-[9px] text-primary font-mono font-bold uppercase tracking-wider">
+                    Previewing
+                  </span>
+                )}
+              </div>
+              {group.fonts.map((font) => {
+                const isSelected = selectedFont.id === font.id;
+                const isHovered = hoveredFont?.id === font.id;
+                return (
+                  <button
+                    key={font.id}
+                    ref={isSelected ? selectedItemRef : null}
+                    type="button"
+                    data-font-preview="true"
+                    onMouseEnter={() => onHover(font)}
+                    onClick={() => onSelect(font)}
+                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer my-0.5 ${
+                      isHovered
+                        ? "bg-white/15 text-white font-semibold"
+                        : isSelected
+                        ? "bg-white/10 text-white font-semibold"
+                        : "text-white/85 hover:text-white hover:bg-white/10"
+                    }`}
+                  >
+                    <span
+                      data-font-preview="true"
+                      className="truncate text-[13px]"
+                      style={{ fontFamily: font.family }}
+                    >
+                      {font.label}
+                    </span>
+                    {isSelected && <Check className="w-3.5 h-3.5 text-white/90 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function FontSettings() {
   const dispatch = useDispatch();
   const currentAppFontId = useSelector((state) => state.ui?.fontFamily) || (typeof window !== "undefined" ? localStorage.getItem("pooja_app_font") : "") || "google-sans";
@@ -187,17 +341,11 @@ export default function FontSettings() {
   const currentAppMono = useSelector((state) => state.ui?.monoFont) || (typeof window !== "undefined" ? localStorage.getItem("pooja_app_mono_font") : "") || "";
   const currentAppLineHeight = useSelector((state) => state.ui?.lineHeight) || (typeof window !== "undefined" ? localStorage.getItem("pooja_app_line_height") : "") || "1.75";
 
-  const initialBody =
-    HEADING_BODY_FONTS.find((f) => f.id === currentAppFontId || (currentAppFontId === "luxury" && f.id === "playfair")) ||
-    HEADING_BODY_FONTS[0];
+  const initialBody = findFontOption(currentAppFontId) || findFontOption("google-sans");
 
-  const initialHeading =
-    HEADING_BODY_FONTS.find((f) => f.family === currentAppHeading || f.id === currentAppHeading) ||
-    initialBody;
+  const initialHeading = findFontOption(currentAppHeading) || initialBody;
 
-  const initialMono =
-    MONO_FONTS.find((f) => f.family === currentAppMono || f.id === currentAppMono) ||
-    MONO_FONTS[0];
+  const initialMono = findFontOption(currentAppMono) || findFontOption("geist-mono");
 
   const initialSize = SIZE_OPTIONS.includes(currentAppFontSize) ? currentAppFontSize : "15px";
 
@@ -271,7 +419,7 @@ export default function FontSettings() {
 
   // Helper to apply typography changes across the whole application
   const applyGlobalTypography = ({
-    targetFontId = bodyFont.id === "playfair" ? "luxury" : bodyFont.id,
+    targetFontId = toAppFontId(bodyFont),
     targetBodyFamily = bodyFont.family,
     targetHeadingFamily = headingFont.family,
     targetMonoFamily = monoFont.family,
@@ -297,7 +445,10 @@ export default function FontSettings() {
       document.documentElement.style.setProperty("--font-family", targetBodyFamily);
       document.documentElement.style.setProperty("--font-body", targetBodyFamily);
       document.documentElement.style.setProperty("--font-display", targetHeadingFamily);
-      document.documentElement.style.setProperty("--font-geist-mono", targetMonoFamily);
+      document.documentElement.style.setProperty("--font-heading", targetHeadingFamily);
+      document.documentElement.style.setProperty("--font-mono-family", targetMonoFamily);
+      document.documentElement.style.setProperty("--font-mono", targetMonoFamily);
+      document.documentElement.style.removeProperty("--font-geist-mono");
       document.documentElement.style.setProperty("--app-line-height", targetLeading);
       if (document.body) {
         document.body.style.setProperty("font-size", targetSize);
@@ -356,8 +507,7 @@ export default function FontSettings() {
     setHoveredBody(null);
     setOpenDropdown(null);
     if (liveSync) {
-      const fid = font.id === "playfair" ? "luxury" : font.id;
-      applyGlobalTypography({ targetFontId: fid, targetBodyFamily: font.family });
+      applyGlobalTypography({ targetFontId: toAppFontId(font), targetBodyFamily: font.family });
     }
   };
 
@@ -407,8 +557,9 @@ export default function FontSettings() {
 
   // Shuffle algorithm
   const handleShuffle = () => {
-    const randomHeading = HEADING_BODY_FONTS[Math.floor(Math.random() * HEADING_BODY_FONTS.length)];
-    const randomBody = HEADING_BODY_FONTS[Math.floor(Math.random() * HEADING_BODY_FONTS.length)];
+    const readabilityPool = [...SANS_FONTS, ...SERIF_FONTS];
+    const randomHeading = ALL_FONTS[Math.floor(Math.random() * ALL_FONTS.length)];
+    const randomBody = readabilityPool[Math.floor(Math.random() * readabilityPool.length)];
     const randomMono = MONO_FONTS[Math.floor(Math.random() * MONO_FONTS.length)];
     const randomMeasure = MEASURE_OPTIONS[Math.floor(Math.random() * MEASURE_OPTIONS.length)];
     const randomSize = SIZE_OPTIONS[Math.floor(Math.random() * SIZE_OPTIONS.length)];
@@ -425,9 +576,8 @@ export default function FontSettings() {
     setOpenDropdown(null);
 
     if (liveSync) {
-      const fid = randomBody.id === "playfair" ? "luxury" : randomBody.id;
       applyGlobalTypography({
-        targetFontId: fid,
+        targetFontId: toAppFontId(randomBody),
         targetBodyFamily: randomBody.family,
         targetHeadingFamily: randomHeading.family,
         targetMonoFamily: randomMono.family,
@@ -439,9 +589,9 @@ export default function FontSettings() {
 
   // Reset to default Google Sans specs
   const handleReset = () => {
-    const defaultHeading = HEADING_BODY_FONTS[0]; // Google Sans
-    const defaultBody = HEADING_BODY_FONTS[0]; // Google Sans
-    const defaultMono = MONO_FONTS[0]; // Geist Mono
+    const defaultHeading = findFontOption("google-sans");
+    const defaultBody = findFontOption("google-sans");
+    const defaultMono = findFontOption("geist-mono");
     const defaultMeasure = "80ch";
     const defaultSize = "15px";
     const defaultLeading = LEADING_OPTIONS[0]; // Tight 1.6
@@ -469,7 +619,7 @@ export default function FontSettings() {
 
   // Copy CSS code
   const handleCopyCode = () => {
-    const cssCode = `/* globals.css */\n@import "tailwindcss";\n@import "./typeset.css";\n@import "@fontsource-variable/geist";\n@import "@fontsource-variable/geist-mono";\n\n:root {\n  --font-geist: 'Geist Variable', sans-serif;\n  --font-geist-mono: 'Geist Mono Variable', monospace;\n}\n\n.typeset-docs {\n  --typeset-font-body: ${bodyFont.family};\n  --typeset-font-heading: ${headingFont.family};\n  --typeset-font-mono: ${monoFont.family};\n  --typeset-size: ${size};\n  --typeset-leading: ${leading.value};\n  --typeset-flow: ${flow.value};\n}`;
+    const cssCode = `/* globals.css */\n@import "tailwindcss";\n@import "./typeset.css";\n@import "@fontsource-variable/geist";\n@import "@fontsource-variable/geist-mono";\n\n:root {\n  --font-geist: 'Geist Variable', sans-serif;\n  --font-geist-mono: 'Geist Mono Variable', monospace;\n  --font-mono: ${monoFont.family};\n}\n\n.typeset-docs {\n  --typeset-font-body: ${bodyFont.family};\n  --typeset-font-heading: ${headingFont.family};\n  --typeset-font-mono: ${monoFont.family};\n  --typeset-size: ${size};\n  --typeset-leading: ${leading.value};\n  --typeset-flow: ${flow.value};\n}`;
     navigator.clipboard.writeText(cssCode);
     setCopiedCode(true);
     setTimeout(() => setCopiedCode(false), 2000);
@@ -477,9 +627,8 @@ export default function FontSettings() {
 
   // Explicitly apply chosen typography to entire application
   const handleApplyToApp = () => {
-    const targetFontId = bodyFont.id === "playfair" ? "luxury" : bodyFont.id;
     applyGlobalTypography({
-      targetFontId,
+      targetFontId: toAppFontId(bodyFont),
       targetBodyFamily: bodyFont.family,
       targetHeadingFamily: headingFont.family,
       targetMonoFamily: monoFont.family,
@@ -650,198 +799,47 @@ export default function FontSettings() {
             </div>
 
             {/* 3. Heading Font Selector */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggleDropdown("heading")}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer text-left ${
-                  hoveredHeading
-                    ? "bg-primary/25 border border-primary/40 text-white"
-                    : "bg-[#27272a]/50 hover:bg-[#27272a] text-white"
-                }`}
-              >
-                <div className="min-w-0 pr-2">
-                  <div className="text-[10.5px] text-white/50 font-normal flex items-center gap-1.5">
-                    <span>Heading</span>
-                    {hoveredHeading && <span className="text-[9px] text-primary bg-primary/20 px-1 rounded font-mono font-bold">Live</span>}
-                  </div>
-                  <div className="text-[13px] font-bold mt-0.5 truncate" style={{ fontFamily: effectiveHeading.family }}>
-                    {effectiveHeading.label}
-                  </div>
-                </div>
-                <span className="text-white/40 font-serif text-sm">Aa</span>
-              </button>
-
-              {openDropdown === "heading" && (
-                <div
-                  onMouseLeave={handleLeaveHeading}
-                  className="absolute left-0 top-full lg:left-full lg:top-0 lg:ml-2 mt-1.5 lg:mt-0 w-56 max-h-72 overflow-y-auto rounded-xl bg-[#27272a] border border-[#3f3f46] shadow-2xl p-1.5 z-50 scrollbar-thin animate-in fade-in duration-150"
-                >
-                  <div className="px-2.5 py-1 text-[10px] text-white/40 font-mono uppercase tracking-wider flex items-center justify-between">
-                    <span>Heading Typeface</span>
-                    {hoveredHeading && <span className="text-primary font-bold">Previewing</span>}
-                  </div>
-                  {HEADING_BODY_FONTS.map((font) => {
-                    const isSelected = headingFont.id === font.id;
-                    const isHovered = hoveredHeading?.id === font.id;
-                    return (
-                      <button
-                        key={font.id}
-                        type="button"
-                        onMouseEnter={() => handleHoverHeading(font)}
-                        onClick={() => handleSelectHeading(font)}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer my-0.5 ${
-                          isHovered
-                            ? "bg-primary text-primary-content font-bold shadow-sm scale-[1.02]"
-                            : isSelected
-                            ? "bg-white/20 text-white font-semibold"
-                            : "text-white/70 hover:text-white hover:bg-white/10"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="truncate text-xs" style={{ fontFamily: font.family }}>
-                            {font.label}
-                          </span>
-                          <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono uppercase ${
-                            isHovered ? "bg-primary-content/20 text-primary-content" : "bg-white/10 text-white/50"
-                          }`}>
-                            {font.category}
-                          </span>
-                        </div>
-                        {isSelected && <Check className={`w-3.5 h-3.5 ${isHovered ? "text-primary-content" : "text-primary"}`} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <FontSelectorControl
+              label="Heading"
+              badgeText="Aa"
+              badgeClassName="font-serif"
+              selectedFont={headingFont}
+              hoveredFont={hoveredHeading}
+              inheritBodyFont={bodyFont}
+              isOpen={openDropdown === "heading"}
+              onToggle={() => toggleDropdown("heading")}
+              onHover={handleHoverHeading}
+              onLeave={handleLeaveHeading}
+              onSelect={handleSelectHeading}
+            />
 
             {/* 4. Body Font Selector */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggleDropdown("body")}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer text-left ${
-                  hoveredBody
-                    ? "bg-primary/25 border border-primary/40 text-white"
-                    : "bg-[#27272a]/50 hover:bg-[#27272a] text-white"
-                }`}
-              >
-                <div className="min-w-0 pr-2">
-                  <div className="text-[10.5px] text-white/50 font-normal flex items-center gap-1.5">
-                    <span>Body</span>
-                    {hoveredBody && <span className="text-[9px] text-primary bg-primary/20 px-1 rounded font-mono font-bold">Live</span>}
-                  </div>
-                  <div className="text-[13px] font-bold mt-0.5 truncate" style={{ fontFamily: effectiveBody.family }}>
-                    {effectiveBody.label}
-                  </div>
-                </div>
-                <span className="text-white/40 font-sans text-sm">Aa</span>
-              </button>
-
-              {openDropdown === "body" && (
-                <div
-                  onMouseLeave={handleLeaveBody}
-                  className="absolute left-0 top-full lg:left-full lg:top-0 lg:ml-2 mt-1.5 lg:mt-0 w-56 max-h-72 overflow-y-auto rounded-xl bg-[#27272a] border border-[#3f3f46] shadow-2xl p-1.5 z-50 scrollbar-thin animate-in fade-in duration-150"
-                >
-                  <div className="px-2.5 py-1 text-[10px] text-white/40 font-mono uppercase tracking-wider flex items-center justify-between">
-                    <span>Body Typeface</span>
-                    {hoveredBody && <span className="text-primary font-bold">Previewing</span>}
-                  </div>
-                  {HEADING_BODY_FONTS.map((font) => {
-                    const isSelected = bodyFont.id === font.id;
-                    const isHovered = hoveredBody?.id === font.id;
-                    return (
-                      <button
-                        key={font.id}
-                        type="button"
-                        onMouseEnter={() => handleHoverBody(font)}
-                        onClick={() => handleSelectBody(font)}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer my-0.5 ${
-                          isHovered
-                            ? "bg-primary text-primary-content font-bold shadow-sm scale-[1.02]"
-                            : isSelected
-                            ? "bg-white/20 text-white font-semibold"
-                            : "text-white/70 hover:text-white hover:bg-white/10"
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span className="truncate text-xs" style={{ fontFamily: font.family }}>
-                            {font.label}
-                          </span>
-                          <span className={`text-[9px] px-1.5 py-0.2 rounded font-mono uppercase ${
-                            isHovered ? "bg-primary-content/20 text-primary-content" : "bg-white/10 text-white/50"
-                          }`}>
-                            {font.category}
-                          </span>
-                        </div>
-                        {isSelected && <Check className={`w-3.5 h-3.5 ${isHovered ? "text-primary-content" : "text-primary"}`} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <FontSelectorControl
+              label="Body"
+              badgeText="Aa"
+              badgeClassName="font-sans"
+              selectedFont={bodyFont}
+              hoveredFont={hoveredBody}
+              isOpen={openDropdown === "body"}
+              onToggle={() => toggleDropdown("body")}
+              onHover={handleHoverBody}
+              onLeave={handleLeaveBody}
+              onSelect={handleSelectBody}
+            />
 
             {/* 5. Mono Font Selector */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={() => toggleDropdown("mono")}
-                className={`w-full flex items-center justify-between p-3 rounded-xl transition-all cursor-pointer text-left ${
-                  hoveredMono
-                    ? "bg-primary/25 border border-primary/40 text-white"
-                    : "bg-[#27272a]/50 hover:bg-[#27272a] text-white"
-                }`}
-              >
-                <div className="min-w-0 pr-2">
-                  <div className="text-[10.5px] text-white/50 font-normal flex items-center gap-1.5">
-                    <span>Mono</span>
-                    {hoveredMono && <span className="text-[9px] text-primary bg-primary/20 px-1 rounded font-mono font-bold">Live</span>}
-                  </div>
-                  <div className="text-[13px] font-bold mt-0.5 truncate" style={{ fontFamily: effectiveMono.family }}>
-                    {effectiveMono.label}
-                  </div>
-                </div>
-                <span className="text-white/40 font-mono text-xs">Aa</span>
-              </button>
-
-              {openDropdown === "mono" && (
-                <div
-                  onMouseLeave={handleLeaveMono}
-                  className="absolute left-0 top-full lg:left-full lg:top-0 lg:ml-2 mt-1.5 lg:mt-0 w-52 rounded-xl bg-[#27272a] border border-[#3f3f46] shadow-2xl p-1.5 z-50 animate-in fade-in duration-150"
-                >
-                  <div className="px-2.5 py-1 text-[10px] text-white/40 font-mono uppercase tracking-wider flex items-center justify-between">
-                    <span>Monospace Typeface</span>
-                    {hoveredMono && <span className="text-primary font-bold">Previewing</span>}
-                  </div>
-                  {MONO_FONTS.map((font) => {
-                    const isSelected = monoFont.id === font.id;
-                    const isHovered = hoveredMono?.id === font.id;
-                    return (
-                      <button
-                        key={font.id}
-                        type="button"
-                        onMouseEnter={() => handleHoverMono(font)}
-                        onClick={() => handleSelectMono(font)}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all cursor-pointer my-0.5 ${
-                          isHovered
-                            ? "bg-primary text-primary-content font-bold shadow-sm scale-[1.02]"
-                            : isSelected
-                            ? "bg-white/20 text-white font-semibold"
-                            : "text-white/70 hover:text-white hover:bg-white/10"
-                        }`}
-                      >
-                        <span className="truncate text-xs font-mono" style={{ fontFamily: font.family }}>
-                          {font.label}
-                        </span>
-                        {isSelected && <Check className={`w-3.5 h-3.5 ${isHovered ? "text-primary-content" : "text-primary"}`} />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <FontSelectorControl
+              label="Mono"
+              badgeText="Aa"
+              badgeClassName="font-mono"
+              selectedFont={monoFont}
+              hoveredFont={hoveredMono}
+              isOpen={openDropdown === "mono"}
+              onToggle={() => toggleDropdown("mono")}
+              onHover={handleHoverMono}
+              onLeave={handleLeaveMono}
+              onSelect={handleSelectMono}
+            />
 
             {/* 6. Size Selector */}
             <div className="relative">
@@ -1096,7 +1094,10 @@ export default function FontSettings() {
                   style={{
                     "--typeset-font-body": effectiveBody.family,
                     "--typeset-font-heading": effectiveHeading.family,
+                    "--font-heading": effectiveHeading.family,
                     "--typeset-font-mono": effectiveMono.family,
+                    "--font-mono": effectiveMono.family,
+                    "--font-mono-family": effectiveMono.family,
                     "--typeset-size": effectiveSize,
                     "--typeset-leading": effectiveLeading.value,
                     "--typeset-flow": effectiveFlow.value,
@@ -1107,7 +1108,10 @@ export default function FontSettings() {
                   }}
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <p className="text-sm font-semibold text-primary/80 uppercase tracking-wider font-mono">
+                    <p
+                      className="text-sm font-semibold text-primary/80 uppercase tracking-wider font-mono"
+                      style={{ fontFamily: effectiveMono.family }}
+                    >
                       {currentSample.tag}
                     </p>
                     {(hoveredHeading || hoveredBody || hoveredMono || hoveredMeasure || hoveredSize || hoveredLeading || hoveredFlow) && (
@@ -1170,25 +1174,25 @@ export default function FontSettings() {
                   <table style={{ fontFamily: effectiveBody.family }}>
                     <thead>
                       <tr>
-                        <th style={{ fontFamily: effectiveHeading.family }}>Setting</th>
-                        <th style={{ fontFamily: effectiveHeading.family }}>Preview / Active Value</th>
-                        <th style={{ fontFamily: effectiveHeading.family }}>CSS Rhythm Token</th>
+                        <th data-font-preview="true" style={{ fontFamily: effectiveHeading.family }}>Setting</th>
+                        <th data-font-preview="true" style={{ fontFamily: effectiveHeading.family }}>Preview / Active Value</th>
+                        <th data-font-preview="true" style={{ fontFamily: effectiveHeading.family }}>CSS Rhythm Token</th>
                       </tr>
                     </thead>
                     <tbody>
                       <tr className={hoveredHeading ? "bg-primary/10 font-bold" : ""}>
                         <td>Heading Font</td>
-                        <td style={{ fontFamily: effectiveHeading.family }}>{effectiveHeading.label}</td>
+                        <td data-font-preview="true" style={{ fontFamily: effectiveHeading.family }}>{effectiveHeading.label}</td>
                         <td><code>--typeset-font-heading</code></td>
                       </tr>
                       <tr className={hoveredBody ? "bg-primary/10 font-bold" : ""}>
                         <td>Body Font</td>
-                        <td style={{ fontFamily: effectiveBody.family }}>{effectiveBody.label}</td>
+                        <td data-font-preview="true" style={{ fontFamily: effectiveBody.family }}>{effectiveBody.label}</td>
                         <td><code>--typeset-font-body</code></td>
                       </tr>
                       <tr className={hoveredMono ? "bg-primary/10 font-bold" : ""}>
                         <td>Monospace</td>
-                        <td style={{ fontFamily: effectiveMono.family }}>{effectiveMono.label}</td>
+                        <td data-font-preview="true" style={{ fontFamily: effectiveMono.family }}>{effectiveMono.label}</td>
                         <td><code>--typeset-font-mono</code></td>
                       </tr>
                       <tr className={hoveredSize ? "bg-primary/10 font-bold" : ""}>
@@ -1235,7 +1239,10 @@ export default function FontSettings() {
             {activeTab === "code" && (
               <div className="w-full flex justify-center">
                 <div className="w-full space-y-4 transition-all duration-150" style={{ maxWidth: effectiveMeasure }}>
-                  <div className="p-5 rounded-2xl bg-[#0f172a] text-slate-100 border border-slate-800 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto shadow-lg">
+                  <div
+                    className="p-5 rounded-2xl bg-[#0f172a] text-slate-100 border border-slate-800 font-mono text-xs sm:text-sm leading-relaxed overflow-x-auto shadow-lg"
+                    style={{ fontFamily: effectiveMono.family }}
+                  >
                     <div className="text-slate-400 mb-2">/* 1. In your globals.css or index.css */</div>
                     <div className="text-sky-300">@import "tailwindcss";</div>
                     <div className="text-sky-300">@import "./typeset.css";</div>
@@ -1245,6 +1252,7 @@ export default function FontSettings() {
                     <div className="text-slate-400 mb-1">:root &#123;</div>
                     <div className="pl-4 text-emerald-300">--font-geist: 'Geist Variable', sans-serif;</div>
                     <div className="pl-4 text-emerald-300">--font-geist-mono: 'Geist Mono Variable', monospace;</div>
+                    <div className="pl-4 text-emerald-300">--font-mono: {effectiveMono.family};</div>
                     <div className="text-slate-400 mb-3">&#125;</div>
 
                     <div className="text-slate-400 mb-1">/* 2. Custom Typeset Container Definition */</div>
