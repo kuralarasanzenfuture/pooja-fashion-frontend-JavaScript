@@ -1,9 +1,26 @@
 import api from "../../../../config/api.js";
 
 const BASE_URL = "/product-master/product-barcodes";
+const TPL_URL = "/barcode-templates";
+const LBL_URL = "/label-templates";
+const JOBS_URL = "/barcode-print-jobs";
+const SETTINGS_URL = "/barcode-settings";
 
+// =========================================================================
+// Product Barcodes & Generator Endpoints
+// =========================================================================
 export const getBarcodes = async (params = {}) => {
   const response = await api.get(BASE_URL, { params });
+  return response.data;
+};
+
+export const getMissingVariants = async (params = {}) => {
+  const response = await api.get(`${BASE_URL}/missing-variants`, { params });
+  return response.data;
+};
+
+export const previewGeneratedBarcode = async (data) => {
+  const response = await api.post(`${BASE_URL}/preview`, data);
   return response.data;
 };
 
@@ -44,8 +61,152 @@ export const deleteBarcode = async (id) => {
   return response.data;
 };
 
+// =========================================================================
+// Barcode Symbology Templates (/barcode-templates)
+// =========================================================================
+export const getBarcodeTemplates = async (params = {}) => {
+  const response = await api.get(TPL_URL, { params });
+  return response.data;
+};
+
+export const getBarcodeTemplateById = async (id) => {
+  const response = await api.get(`${TPL_URL}/${id}`);
+  return response.data;
+};
+
+export const createBarcodeTemplate = async (data) => {
+  const response = await api.post(TPL_URL, data);
+  return response.data;
+};
+
+export const updateBarcodeTemplate = async (id, data) => {
+  const response = await api.put(`${TPL_URL}/${id}`, data);
+  return response.data;
+};
+
+export const setDefaultBarcodeTemplate = async (id) => {
+  const response = await api.post(`${TPL_URL}/${id}/set-default`);
+  return response.data;
+};
+
+export const updateBarcodeTemplateStatus = async (id, is_active) => {
+  const response = await api.patch(`${TPL_URL}/${id}/status`, { is_active });
+  return response.data;
+};
+
+export const seedBarcodeTemplates = async (data = {}) => {
+  const response = await api.post(`${TPL_URL}/seed-defaults`, data);
+  return response.data;
+};
+
+export const deleteBarcodeTemplate = async (id) => {
+  const response = await api.delete(`${TPL_URL}/${id}`);
+  return response.data;
+};
+
+// =========================================================================
+// Label Layout Templates (/label-templates)
+// =========================================================================
+export const getLabelTemplates = async (params = {}) => {
+  const response = await api.get(LBL_URL, { params });
+  return response.data;
+};
+
+export const getLabelTemplateById = async (id) => {
+  const response = await api.get(`${LBL_URL}/${id}`);
+  return response.data;
+};
+
+export const createLabelTemplate = async (data) => {
+  const response = await api.post(LBL_URL, data);
+  return response.data;
+};
+
+export const updateLabelTemplate = async (id, data) => {
+  const response = await api.put(`${LBL_URL}/${id}`, data);
+  return response.data;
+};
+
+export const setDefaultLabelTemplate = async (id) => {
+  const response = await api.post(`${LBL_URL}/${id}/set-default`);
+  return response.data;
+};
+
+export const updateLabelTemplateStatus = async (id, is_active) => {
+  const response = await api.patch(`${LBL_URL}/${id}/status`, { is_active });
+  return response.data;
+};
+
+export const seedLabelTemplates = async (data = {}) => {
+  const response = await api.post(`${LBL_URL}/seed-defaults`, data);
+  return response.data;
+};
+
+export const deleteLabelTemplate = async (id) => {
+  const response = await api.delete(`${LBL_URL}/${id}`);
+  return response.data;
+};
+
+// =========================================================================
+// Barcode Print Jobs / Print History (/barcode-print-jobs)
+// =========================================================================
+export const getPrintJobs = async (params = {}) => {
+  const response = await api.get(JOBS_URL, { params });
+  return response.data;
+};
+
+export const getPrintJobStats = async (params = {}) => {
+  const response = await api.get(`${JOBS_URL}/stats`, { params });
+  return response.data;
+};
+
+export const getPrintJobById = async (id) => {
+  const response = await api.get(`${JOBS_URL}/${id}`);
+  return response.data;
+};
+
+export const createPrintJob = async (data) => {
+  const response = await api.post(JOBS_URL, data);
+  return response.data;
+};
+
+export const reprintPrintJob = async (id) => {
+  const response = await api.post(`${JOBS_URL}/${id}/reprint`);
+  return response.data;
+};
+
+export const updatePrintJobStatus = async (id, status) => {
+  const response = await api.patch(`${JOBS_URL}/${id}/status`, { status });
+  return response.data;
+};
+
+export const deletePrintJob = async (id) => {
+  const response = await api.delete(`${JOBS_URL}/${id}`);
+  return response.data;
+};
+
+// =========================================================================
+// Barcode Settings (/barcode-settings)
+// =========================================================================
+export const getBarcodeSettings = async (params = {}) => {
+  const response = await api.get(SETTINGS_URL, { params });
+  return response.data;
+};
+
+export const saveBarcodeSettings = async (data) => {
+  const response = await api.put(SETTINGS_URL, data);
+  return response.data;
+};
+
+export const resetBarcodeSettings = async (data = {}) => {
+  const response = await api.post(`${SETTINGS_URL}/reset`, data);
+  return response.data;
+};
+
 export default {
   getBarcodes,
+  getMissingVariants,
+  previewGeneratedBarcode,
   scanBarcode,
   autoGenerateBarcode,
   createBarcode,
@@ -53,4 +214,30 @@ export default {
   updateBarcodeStatus,
   setPrimaryBarcode,
   deleteBarcode,
+  getBarcodeTemplates,
+  getBarcodeTemplateById,
+  createBarcodeTemplate,
+  updateBarcodeTemplate,
+  setDefaultBarcodeTemplate,
+  updateBarcodeTemplateStatus,
+  seedBarcodeTemplates,
+  deleteBarcodeTemplate,
+  getLabelTemplates,
+  getLabelTemplateById,
+  createLabelTemplate,
+  updateLabelTemplate,
+  setDefaultLabelTemplate,
+  updateLabelTemplateStatus,
+  seedLabelTemplates,
+  deleteLabelTemplate,
+  getPrintJobs,
+  getPrintJobStats,
+  getPrintJobById,
+  createPrintJob,
+  reprintPrintJob,
+  updatePrintJobStatus,
+  deletePrintJob,
+  getBarcodeSettings,
+  saveBarcodeSettings,
+  resetBarcodeSettings,
 };

@@ -572,6 +572,15 @@ textarea:focus-visible {
 .tooltip-primary:after {
   border-color: #1e1b4b transparent transparent transparent !important;
 }
+.tooltip-primary.tooltip-bottom:after {
+  border-color: transparent transparent #1e1b4b transparent !important;
+}
+.tooltip-primary.tooltip-left:after {
+  border-color: transparent transparent transparent #1e1b4b !important;
+}
+.tooltip-primary.tooltip-right:after {
+  border-color: transparent #1e1b4b transparent transparent !important;
+}
 
 .tooltip-error:before {
   background-color: #3b0712 !important;
@@ -581,11 +590,14 @@ textarea:focus-visible {
 .tooltip-error:after {
   border-color: #3b0712 transparent transparent transparent !important;
 }
+.tooltip-error.tooltip-bottom:after {
+  border-color: transparent transparent #3b0712 transparent !important;
+}
 .tooltip-error.tooltip-left:after {
   border-color: transparent transparent transparent #3b0712 !important;
 }
-.tooltip-primary.tooltip-left:after {
-  border-color: transparent transparent transparent #1e1b4b !important;
+.tooltip-error.tooltip-right:after {
+  border-color: transparent #3b0712 transparent transparent !important;
 }
 
 /* Ensure table rows stay in top stacking context on hover for perfect tooltips */

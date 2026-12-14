@@ -465,8 +465,33 @@ export const queryKeys = {
   productBarcodes: {
     all: ["productBarcodes"],
     list: (params) => ["productBarcodes", "list", params],
+    missingVariants: (params) => ["productBarcodes", "missingVariants", params],
     byVariant: (variantId) => ["productBarcodes", "byVariant", variantId],
     scan: (companyId, barcode) => ["productBarcodes", "scan", companyId, barcode],
+  },
+
+  barcodeTemplates: {
+    all: ["barcodeTemplates"],
+    list: (params) => ["barcodeTemplates", "list", params],
+    detail: (id) => ["barcodeTemplates", "detail", id],
+  },
+
+  labelTemplates: {
+    all: ["labelTemplates"],
+    list: (params) => ["labelTemplates", "list", params],
+    detail: (id) => ["labelTemplates", "detail", id],
+  },
+
+  barcodePrintJobs: {
+    all: ["barcodePrintJobs"],
+    list: (params) => ["barcodePrintJobs", "list", params],
+    stats: (params) => ["barcodePrintJobs", "stats", params],
+    detail: (id) => ["barcodePrintJobs", "detail", id],
+  },
+
+  barcodeSettings: {
+    all: ["barcodeSettings"],
+    detail: (companyId) => ["barcodeSettings", "detail", companyId],
   },
 
   productPrices: {

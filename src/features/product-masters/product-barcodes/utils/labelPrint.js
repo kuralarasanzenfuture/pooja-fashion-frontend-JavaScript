@@ -344,12 +344,19 @@ export const SELLING_PRICE_GROUPS = Object.freeze([
 
 export const DEFAULT_LABEL_CONFIG = Object.freeze({
   presetId: "roll_50x25",
+  labelWidthMm: null,
+  labelHeightMm: null,
   printTarget: "sheet", // "sheet" (pack exact mm tags onto A4 pages) | "roll" (1 label per roll feed)
+  contentAlign: "center", // "left" | "center" | "right"
+  labelPaddingMm: 1.5,
+  elementGapPx: 2,
+  barcodeNumGapPx: 2,
+  sheetGapMm: 2.5,
   showBusinessImage: false,
   businessImageSize: 20,
   imageSource: "company_logo", // "company_logo" | "product_image"
   showBarcode: true,
-  barcodeHeight: 26,
+  barcodeHeight: 28,
   showQrCode: false,
   qrSize: 34,
   showProductName: true,
@@ -419,11 +426,107 @@ export const getPresetById = (presetId) =>
   LABEL_SHEET_PRESETS.find((p) => p.id === presetId) || LABEL_SHEET_PRESETS[0];
 
 /**
+ * Computes consistent physical padding, line gaps, alignment, and safe fitted barcode height
+ * so both live preview and printed PDF/thermal tags share identical balanced typography.
+ */
+export const resolveLabelGeometryMetrics = (config = DEFAULT_LABEL_CONFIG, widthMm = 50, heightMm = 25) => {
+  const wMm = Math.max(15, Number(widthMm) || 50);
+  const hMm = Math.max(10, Number(heightMm) || 25);
+  const isTiny = hMm <= 16 || wMm <= 26;
+  const isCompact = !isTiny && (hMm <= 31 || wMm <= 45);
+
+  const rawPad = config?.labelPaddingMm != null && config?.labelPaddingMm !== ""
+    ? Number(config.labelPaddingMm)
+    : isTiny
+    ? 0.8
+    : isCompact
+    ? 1.5
+    : 2.0;
+  const padMm = Math.max(0.4, Math.min(6, Number.isNaN(rawPad) ? 1.5 : rawPad));
+  const padVMm = Number((padMm * 0.9).toFixed(2));
+  const padHMm = Number(padMm.toFixed(2));
+
+  const rawLineGap = config?.elementGapPx != null && config?.elementGapPx !== ""
+    ? Number(config.elementGapPx)
+    : isTiny
+    ? 1
+    : 2;
+  const elementGapPx = Math.max(0, Math.min(10, Number.isNaN(rawLineGap) ? 2 : rawLineGap));
+
+  const rawNumGap = config?.barcodeNumGapPx != null && config?.barcodeNumGapPx !== ""
+    ? Number(config.barcodeNumGapPx)
+    : isTiny
+    ? 1
+    : 2;
+  const barcodeNumGapPx = Math.max(0.5, Math.min(8, Number.isNaN(rawNumGap) ? 2 : rawNumGap));
+
+  const align = ["left", "center", "right"].includes(config?.contentAlign)
+    ? config.contentAlign
+    : "center";
+  const flexAlign = align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center";
+  const justifyCss = align === "left" ? "flex-start" : align === "right" ? "flex-end" : "center";
+
+  // Available vertical px inside sticker at CSS 96 DPI (1mm = 3.7795px)
+  const pxPerMm = 96 / 25.4;
+  const innerHeightPx = Math.max(24, (hMm - padVMm * 2) * pxPerMm);
+  const headerLinesPx =
+    (config.showBusinessImage || config.showBusinessName
+      ? Math.max(
+          config.showBusinessImage ? Number(config.businessImageSize) || 18 : 0,
+          config.showBusinessName ? (Number(config.businessNameSize) || 9) * 1.18 : 0
+        ) + elementGapPx
+      : 0) +
+    (config.showProductName ? (Number(config.productNameSize) || 9) * 1.18 + elementGapPx : 0) +
+    (config.showVariation ? (Number(config.variationSize) || 8) * 1.16 + elementGapPx : 0) +
+    (config.showPrice ? (Number(config.priceSize) || 10) * 1.18 + elementGapPx : 0);
+  const footerPx =
+    config.showSku || config.showPackingDate
+      ? Math.max(Number(config.skuSize) || 8, Number(config.packingDateSize) || 8) * 1.15 + 3
+      : 0;
+  const codeNumFontPx = isTiny ? 6.5 : 8.5;
+  const codeOverheadPx = codeNumFontPx + barcodeNumGapPx + 3;
+  const maxAvailBarsPx = Math.max(12, Math.floor(innerHeightPx - headerLinesPx - footerPx - codeOverheadPx));
+  const requestedBarH = Number(config.barcodeHeight) || (isTiny ? 16 : isCompact ? 24 : 28);
+  const barHeightPx = Math.max(12, Math.min(requestedBarH, maxAvailBarsPx));
+
+  return {
+    isTiny,
+    isCompact,
+    padVMm,
+    padHMm,
+    padCss: `${padVMm}mm ${padHMm}mm`,
+    elementGapPx,
+    barcodeNumGapPx,
+    align,
+    flexAlign,
+    justifyCss,
+    codeNumFontPx,
+    barHeightPx,
+  };
+};
+
+/**
  * Resolves effective grid geometry for printing/previewing a label preset either packed onto
  * A4 sheets ("sheet") or as continuous die-cut thermal roll tags ("roll").
+ * Custom Width (mm), Height (mm), and Sheet Gap (mm) override preset dimensions cleanly.
  */
-export const resolveEffectiveLabelLayout = (preset, printTarget = "sheet") => {
+export const resolveEffectiveLabelLayout = (
+  preset,
+  printTarget = "sheet",
+  customDims = null
+) => {
   const safePreset = preset || LABEL_SHEET_PRESETS[0];
+  const wMm = Math.max(15, Math.min(210, Number(customDims?.widthMm) || safePreset.labelWidthMm || 50));
+  const hMm = Math.max(10, Math.min(297, Number(customDims?.heightMm) || safePreset.labelHeightMm || 25));
+  const customGap =
+    customDims?.gapMm != null && customDims?.gapMm !== "" && !Number.isNaN(Number(customDims.gapMm))
+      ? Math.max(0, Math.min(12, Number(customDims.gapMm)))
+      : null;
+  const isCustomSize =
+    Boolean(customDims?.widthMm || customDims?.heightMm || customGap !== null) &&
+    (wMm !== safePreset.labelWidthMm ||
+      hMm !== safePreset.labelHeightMm ||
+      (customGap !== null && customGap !== (safePreset.gapMm ?? 2)));
   const isSheetMode = safePreset.mode === "sheet" || printTarget !== "roll";
 
   if (!isSheetMode) {
@@ -434,30 +537,30 @@ export const resolveEffectiveLabelLayout = (preset, printTarget = "sheet") => {
       perSheet: 1,
       gapMm: 0,
       pageMarginMm: 0,
-      pageSize: `${safePreset.labelWidthMm}mm ${safePreset.labelHeightMm}mm`,
-      cellWidthMm: safePreset.labelWidthMm,
-      cellHeightMm: safePreset.labelHeightMm,
+      pageSize: `${wMm}mm ${hMm}mm`,
+      cellWidthMm: wMm,
+      cellHeightMm: hMm,
     };
   }
 
-  if (safePreset.mode === "sheet") {
+  if (safePreset.mode === "sheet" && !isCustomSize) {
     return {
       isSheetMode: true,
       cols: safePreset.cols,
       rows: safePreset.rows,
       perSheet: safePreset.perSheet,
-      gapMm: safePreset.gapMm ?? 2,
+      gapMm: customGap ?? safePreset.gapMm ?? 2,
       pageMarginMm: safePreset.pageMarginMm ?? 6,
       pageSize: safePreset.pageSize || "A4 portrait",
-      cellWidthMm: safePreset.labelWidthMm,
-      cellHeightMm: safePreset.labelHeightMm,
+      cellWidthMm: wMm,
+      cellHeightMm: hMm,
     };
   }
 
   // Pack custom thermal mm dimensions cleanly onto safe 196mm x 283mm A4 printable area
-  const gapMm = safePreset.labelWidthMm <= 26 ? 1.5 : 2;
-  const cols = Math.max(1, Math.min(8, Math.floor((196 + gapMm) / (safePreset.labelWidthMm + gapMm))));
-  const rows = Math.max(1, Math.min(18, Math.floor((283 + gapMm) / (safePreset.labelHeightMm + gapMm))));
+  const gapMm = customGap ?? (wMm <= 26 ? 1.5 : 2.5);
+  const cols = Math.max(1, Math.min(8, Math.floor((196 + gapMm) / (wMm + gapMm))));
+  const rows = Math.max(1, Math.min(18, Math.floor((283 + gapMm) / (hMm + gapMm))));
   return {
     isSheetMode: true,
     cols,
@@ -466,8 +569,8 @@ export const resolveEffectiveLabelLayout = (preset, printTarget = "sheet") => {
     gapMm,
     pageMarginMm: 6,
     pageSize: "A4 portrait",
-    cellWidthMm: safePreset.labelWidthMm,
-    cellHeightMm: safePreset.labelHeightMm,
+    cellWidthMm: wMm,
+    cellHeightMm: hMm,
   };
 };
 
@@ -615,15 +718,14 @@ export const printBarcodeLabelsSheet = ({
   if (validItems.length === 0) return;
 
   const preset = getPresetById(config.presetId);
-  const layout = resolveEffectiveLabelLayout(preset, config.printTarget);
-  const isTinyLabel = preset.labelHeightMm <= 16 || preset.labelWidthMm <= 26;
-  const isCompactLabel = !isTinyLabel && (preset.labelHeightMm <= 31 || preset.labelWidthMm <= 45);
-  const effectivePad = isTinyLabel ? "0.6mm 0.8mm" : isCompactLabel ? "1mm 1.4mm" : "1.5mm 2mm";
-  const effectiveBarHeight = isTinyLabel
-    ? Math.min(18, Math.max(12, Number(config.barcodeHeight) || 16))
-    : isCompactLabel
-    ? Math.min(28, Math.max(18, Number(config.barcodeHeight) || 24))
-    : Math.max(20, Math.min(72, Number(config.barcodeHeight) || 32));
+  const layout = resolveEffectiveLabelLayout(preset, config.printTarget, {
+    widthMm: config.labelWidthMm,
+    heightMm: config.labelHeightMm,
+    gapMm: config.sheetGapMm,
+  });
+  const geo = resolveLabelGeometryMetrics(config, layout.cellWidthMm, layout.cellHeightMm);
+  const effectivePad = geo.padCss;
+  const effectiveBarHeight = geo.barHeightPx;
   const expanded = [];
 
   for (const item of validItems) {
@@ -632,7 +734,7 @@ export const printBarcodeLabelsSheet = ({
     const barcodeSvg =
       config.showBarcode && item.barcode
         ? buildBarcodeSvgMarkup(item.barcode, {
-            width: preset.labelWidthMm >= 70 ? 220 : preset.labelWidthMm <= 28 ? 120 : 170,
+            width: layout.cellWidthMm >= 70 ? 220 : layout.cellWidthMm <= 28 ? 120 : 170,
             height: effectiveBarHeight,
             preserveAspectRatio: "none",
           })
@@ -674,40 +776,51 @@ export const printBarcodeLabelsSheet = ({
     const { item, priceLabel, mrpLabel, barcodeSvg, qrSvg, imgUrl, packDateStr } = spec;
     const imgSize = Math.max(12, Math.min(48, Number(config.businessImageSize) || 20));
     const showHeader = (config.showBusinessImage && imgUrl) || config.showBusinessName;
+    const hasTopBlock =
+      showHeader ||
+      config.showProductName ||
+      (config.showVariation && item.variantName) ||
+      (config.showPrice && priceLabel);
     const showFooter = (config.showSku && item.sku) || (config.showPackingDate && packDateStr);
 
     return `<div class="lbl-cell">
       ${
-        showHeader
-          ? `<div class="lbl-head">
+        hasTopBlock
+          ? `<div class="lbl-top-group">
         ${
-          config.showBusinessImage && imgUrl
-            ? `<img class="lbl-logo" src="${esc(imgUrl)}" alt="" style="width:${imgSize}px;height:${imgSize}px;" />`
+          showHeader
+            ? `<div class="lbl-head">
+          ${
+            config.showBusinessImage && imgUrl
+              ? `<img class="lbl-logo" src="${esc(imgUrl)}" alt="" style="width:${imgSize}px;height:${imgSize}px;" />`
+              : ""
+          }
+          ${
+            config.showBusinessName
+              ? `<div class="lbl-biz" style="font-size:${Number(config.businessNameSize) || 9}px;">${esc(businessName)}</div>`
+              : ""
+          }
+        </div>`
             : ""
         }
         ${
-          config.showBusinessName
-            ? `<div class="lbl-biz" style="font-size:${Number(config.businessNameSize) || 9}px;">${esc(businessName)}</div>`
+          config.showProductName
+            ? `<div class="lbl-prod" style="font-size:${Number(config.productNameSize) || 9}px;">${esc(item.productName)}</div>`
+            : ""
+        }
+        ${
+          config.showVariation && item.variantName
+            ? `<div class="lbl-var" style="font-size:${Number(config.variationSize) || 8}px;">${esc(item.variantName)}</div>`
+            : ""
+        }
+        ${
+          config.showPrice && priceLabel
+            ? `<div class="lbl-price" style="font-size:${Number(config.priceSize) || 10}px;"><span class="lbl-price-val">${esc(priceLabel)}</span>${
+                mrpLabel ? `<span class="lbl-mrp">${esc(mrpLabel)}</span>` : ""
+              }</div>`
             : ""
         }
       </div>`
-          : ""
-      }
-      ${
-        config.showProductName
-          ? `<div class="lbl-prod" style="font-size:${Number(config.productNameSize) || 9}px;">${esc(item.productName)}</div>`
-          : ""
-      }
-      ${
-        config.showVariation && item.variantName
-          ? `<div class="lbl-var" style="font-size:${Number(config.variationSize) || 8}px;">${esc(item.variantName)}</div>`
-          : ""
-      }
-      ${
-        config.showPrice && priceLabel
-          ? `<div class="lbl-price" style="font-size:${Number(config.priceSize) || 10}px;"><span class="lbl-price-val">${esc(priceLabel)}</span>${
-              mrpLabel ? `<span class="lbl-mrp">${esc(mrpLabel)}</span>` : ""
-            }</div>`
           : ""
       }
       ${
@@ -748,8 +861,7 @@ export const printBarcodeLabelsSheet = ({
       if (!layout.isSheetMode) {
         return `<div class="roll-page ${isLast ? "" : "page-break"}">${cellsHtml}</div>`;
       }
-      const colTrack =
-        preset.mode === "sheet" ? "minmax(0, 1fr)" : `${layout.cellWidthMm}mm`;
+      const colTrack = `${layout.cellWidthMm}mm`;
       return `<div class="sheet-page ${isLast ? "" : "page-break"}">
         <div class="sheet-grid" style="grid-template-columns: repeat(${layout.cols}, ${colTrack}); gap: ${layout.gapMm}mm;">
           ${cellsHtml}
@@ -797,7 +909,7 @@ export const printBarcodeLabelsSheet = ({
       height: ${layout.cellHeightMm}mm;
       margin: 10px auto;
       background: #ffffff;
-      padding: ${effectivePad};
+      padding: 0;
       overflow: hidden;
       display: flex;
       box-shadow: 0 2px 10px rgba(15, 23, 42, 0.12);
@@ -810,61 +922,69 @@ export const printBarcodeLabelsSheet = ({
       justify-content: center;
     }
     .lbl-cell {
-      width: ${preset.mode === "sheet" ? "100%" : `${layout.cellWidthMm}mm`};
+      width: ${layout.cellWidthMm}mm;
       height: ${layout.cellHeightMm}mm;
       border: ${config.showLabelBorder ? "0.75px dashed #94a3b8" : "1px solid transparent"};
       border-radius: 2px;
       padding: ${effectivePad};
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: space-evenly;
-      gap: 1px;
-      text-align: center;
+      align-items: ${geo.flexAlign};
+      justify-content: space-between;
+      gap: ${Math.max(1, geo.elementGapPx)}px;
+      text-align: ${geo.align};
       background: #ffffff;
       overflow: hidden;
       break-inside: avoid;
       page-break-inside: avoid;
     }
+    .lbl-top-group {
+      display: flex;
+      flex-direction: column;
+      align-items: ${geo.flexAlign};
+      gap: ${geo.elementGapPx}px;
+      width: 100%;
+      flex-shrink: 0;
+    }
     .lbl-head {
-      display: flex; align-items: center; justify-content: center; gap: 3px;
+      display: flex; align-items: center; justify-content: ${geo.justifyCss}; gap: 3px;
       width: 100%; flex-shrink: 0; overflow: hidden;
     }
     .lbl-logo { object-fit: cover; border-radius: 50%; border: 1px solid #e2e8f0; flex-shrink: 0; }
     .lbl-biz {
       font-weight: 900; letter-spacing: 0.03em; text-transform: uppercase;
-      color: #0f172a; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      color: #0f172a; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       max-width: 100%;
     }
     .lbl-prod {
-      font-weight: 700; color: #0f172a; line-height: 1.08;
+      font-weight: 700; color: #0f172a; line-height: 1.15;
       max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0;
     }
     .lbl-var {
-      font-weight: 600; color: #475569; line-height: 1.05;
+      font-weight: 600; color: #475569; line-height: 1.14;
       max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0;
     }
     .lbl-price {
-      font-weight: 800; color: #0f172a; line-height: 1.05; flex-shrink: 0;
-      display: flex; align-items: baseline; justify-content: center; gap: 4px;
+      font-weight: 800; color: #0f172a; line-height: 1.15; flex-shrink: 0;
+      display: flex; align-items: baseline; justify-content: ${geo.justifyCss}; gap: 4px;
       max-width: 100%; white-space: nowrap; overflow: hidden;
     }
     .lbl-price-val { white-space: nowrap; }
     .lbl-mrp { font-size: 0.78em; color: #64748b; text-decoration: line-through; font-weight: 600; white-space: nowrap; }
     .lbl-codes {
-      display: flex; align-items: center; justify-content: center; gap: 4px;
-      width: 100%; max-width: 100%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: ${geo.justifyCss}; gap: 4px;
+      width: 100%; max-width: 100%; flex-shrink: 0; margin: auto 0 0;
     }
     .lbl-bc-wrap {
-      display: flex; flex-direction: column; align-items: center;
-      width: 100%; max-width: 100%;
+      display: flex; flex-direction: column; align-items: ${geo.flexAlign};
+      width: ${config.showQrCode ? "74%" : "94%"}; max-width: 100%; gap: ${geo.barcodeNumGapPx}px;
     }
-    .lbl-svg-box { width: 92%; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+    .lbl-svg-box { width: 100%; overflow: hidden; display: flex; align-items: center; justify-content: ${geo.justifyCss}; }
     .lbl-svg-box svg { width: 100% !important; height: 100% !important; display: block; }
     .lbl-code-num {
-      font-family: ui-monospace, monospace; font-size: ${isTinyLabel ? "6.5px" : "8px"};
-      font-weight: 700; letter-spacing: 0.08em; color: #0f172a; line-height: 1; margin-top: 1px;
-      white-space: nowrap;
+      font-family: ui-monospace, monospace; font-size: ${geo.codeNumFontPx}px;
+      font-weight: 700; letter-spacing: 0.08em; color: #0f172a; line-height: 1.05;
+      white-space: nowrap; width: 100%; text-align: ${geo.align};
     }
     .lbl-qr-wrap { flex-shrink: 0; }
     .lbl-qr-wrap svg { display: block; }
@@ -878,7 +998,7 @@ export const printBarcodeLabelsSheet = ({
       html, body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .toolbar-screen { display: none !important; }
       .sheet-page { margin: 0 !important; padding: 0 !important; box-shadow: none !important; width: 100% !important; }
-      .roll-page { margin: 0 !important; box-shadow: none !important; width: ${layout.cellWidthMm}mm !important; height: ${layout.cellHeightMm}mm !important; padding: ${effectivePad} !important; }
+      .roll-page { margin: 0 !important; box-shadow: none !important; width: ${layout.cellWidthMm}mm !important; height: ${layout.cellHeightMm}mm !important; padding: 0 !important; }
       .lbl-cell { border: ${config.showLabelBorder ? "0.45px dashed #94a3b8" : "none"}; }
     }
   </style>
@@ -886,7 +1006,7 @@ export const printBarcodeLabelsSheet = ({
 <body>
   <div class="toolbar-screen">
     <div>
-      <div><strong>${esc(businessName)}</strong> · ${expanded.length} labels (${esc(preset.shortLabel)}) · ${pages.length} ${layout.isSheetMode ? `sheet(s) (${layout.cols}×${layout.rows} = ${layout.perSheet}/sheet)` : "roll label(s)"}</div>
+      <div><strong>${esc(businessName)}</strong> · ${expanded.length} labels (${layout.cellWidthMm} × ${layout.cellHeightMm} mm) · ${pages.length} ${layout.isSheetMode ? `sheet(s) (${layout.cols}×${layout.rows} = ${layout.perSheet}/sheet)` : "roll label(s)"}</div>
       <div class="toolbar-tip">Tip: Uncheck &quot;Headers and footers&quot; &amp; use 100% Scale in print dialog for exact mm accuracy.</div>
     </div>
     <button type="button" onclick="window.print()">Print ${expanded.length} Labels (${pages.length} ${layout.isSheetMode ? "Page" : "Tag"}${pages.length === 1 ? "" : "s"})</button>

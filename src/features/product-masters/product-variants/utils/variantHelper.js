@@ -171,10 +171,25 @@ export const buildBarcodeBitPattern = (rawCode = "") => {
  */
 export const buildBarcodeSvgMarkup = (
   code,
-  { width = 220, height = 56, preserveAspectRatio = "xMidYMid meet" } = {}
+  {
+    width = 220,
+    height = 56,
+    barWidth = null,
+    barColor = "#0f172a",
+    backgroundColor = null,
+    showText = false,
+    fontSize = 12,
+    textAlign = "center",
+    quietZone = 0,
+    preserveAspectRatio = "xMidYMid meet",
+  } = {}
 ) => {
-  const bits = buildBarcodeBitPattern(code);
-  const modW = width / bits.length;
+  const safeCode = String(code || "");
+  const bits = buildBarcodeBitPattern(safeCode);
+  const padX = Math.max(0, Number(quietZone) || 0);
+  const barsW = barWidth ? Math.max(100, Math.round(bits.length * Number(barWidth) * 0.72)) : width;
+  const totalW = barsW + padX * 2;
+  const modW = barsW / bits.length;
   let rects = "";
   let i = 0;
   while (i < bits.length) {
@@ -183,19 +198,122 @@ export const buildBarcodeSvgMarkup = (
       while (i + run < bits.length && bits[i + run] === "1") {
         run++;
       }
-      const x = (i * modW).toFixed(2);
+      const x = (padX + i * modW).toFixed(2);
       const w = (run * modW).toFixed(2);
-      rects += `<rect x="${x}" y="0" width="${w}" height="${height}" fill="#0f172a"/>`;
+      rects += `<rect x="${x}" y="${padX ? padX : 0}" width="${w}" height="${height}" fill="${barColor}"/>`;
       i += run;
     } else {
       i++;
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" preserveAspectRatio="${preserveAspectRatio}" shape-rendering="crispEdges">${rects}</svg>`;
+  const fSize = Math.max(8, Number(fontSize) || 12);
+  const textHeight = showText && safeCode ? fSize + 8 : 0;
+  const totalH = height + padX * 2 + textHeight;
+  const bgRect = backgroundColor
+    ? `<rect x="0" y="0" width="${totalW}" height="${totalH}" fill="${backgroundColor}"/>`
+    : "";
+  const escText = safeCode
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+  const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
+  const textX =
+    textAlign === "left" ? padX : textAlign === "right" ? totalW - padX : (totalW / 2).toFixed(2);
+  const textEl =
+    showText && safeCode
+      ? `<text x="${textX}" y="${padX + height + fSize + 3}" text-anchor="${textAnchor}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${fSize}" font-weight="700" letter-spacing="1.5" fill="${barColor}">${escText}</text>`
+      : "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${totalW} ${totalH}" width="${totalW}" height="${totalH}" preserveAspectRatio="${preserveAspectRatio}" shape-rendering="crispEdges">${bgRect}${rects}${textEl}</svg>`;
+};
+
+/**
+ * Generates an exact physical millimeter SVG label/sticker document (e.g. 38mm × 25mm)
+ */
+export const buildStickerSvgMarkup = ({
+  code,
+  widthMm = 38,
+  heightMm = 25,
+  title = "",
+  showTitle = true,
+  barWidth = 1.5,
+  barHeight = 40,
+  barColor = "#0f172a",
+  backgroundColor = "#ffffff",
+  showText = true,
+  fontSize = 9,
+  textAlign = "center",
+  quietZone = 3,
+} = {}) => {
+  const safeCode = String(code || "");
+  const wMm = Math.max(15, Number(widthMm) || 38);
+  const hMm = Math.max(10, Number(heightMm) || 25);
+  const pxPerMm = 96 / 25.4;
+  const viewW = Math.round(wMm * pxPerMm * 10) / 10;
+  const viewH = Math.round(hMm * pxPerMm * 10) / 10;
+  const esc = (str) =>
+    String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+
+  const pad = Math.min(viewW * 0.14, Math.max(4, Number(quietZone) || 4));
+  const titleText = showTitle && title ? String(title).trim().toUpperCase() : "";
+  const titleFont = Math.max(6.5, Math.min(10, hMm <= 18 ? 6.5 : 8.5));
+  const titleReserved = titleText ? titleFont + 5 : 0;
+  const codeFont = Math.max(6.5, Math.min(13, Number(fontSize) || 9));
+  const codeReserved = showText && safeCode ? codeFont + 5 : 0;
+  const maxAvailBarH = Math.max(14, viewH - pad * 2 - titleReserved - codeReserved - 4);
+  const effBarH = Math.max(14, Math.min(maxAvailBarH, Number(barHeight) || maxAvailBarH));
+  const contentTop =
+    pad + Math.max(0, (viewH - pad * 2 - (titleReserved + effBarH + codeReserved)) / 2);
+
+  const bits = buildBarcodeBitPattern(safeCode || "000000");
+  const availW = Math.max(30, viewW - pad * 2);
+  const rawBarsW = bits.length * Math.max(0.8, Number(barWidth) || 1.5) * 0.72;
+  const barsW = Math.min(availW, Math.max(availW * 0.65, rawBarsW));
+  const startX = pad + (availW - barsW) / 2;
+  const modW = bits.length > 0 ? barsW / bits.length : 1;
+  const barY = contentTop + titleReserved;
+
+  let rects = "";
+  let i = 0;
+  while (i < bits.length) {
+    if (bits[i] === "1") {
+      let run = 1;
+      while (i + run < bits.length && bits[i + run] === "1") run += 1;
+      rects += `<rect x="${(startX + i * modW).toFixed(2)}" y="${barY.toFixed(2)}" width="${(
+        run * modW
+      ).toFixed(2)}" height="${effBarH.toFixed(2)}" fill="${barColor}"/>`;
+      i += run;
+    } else {
+      i += 1;
+    }
+  }
+
+  const textAnchor = textAlign === "left" ? "start" : textAlign === "right" ? "end" : "middle";
+  const textX =
+    textAlign === "left" ? startX : textAlign === "right" ? startX + barsW : viewW / 2;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${wMm}mm" height="${hMm}mm" viewBox="0 0 ${viewW} ${viewH}" shape-rendering="crispEdges">
+  <rect x="0" y="0" width="${viewW}" height="${viewH}" rx="4" fill="${backgroundColor}"/>
+  ${
+    titleText
+      ? `<text x="${(viewW / 2).toFixed(2)}" y="${(contentTop + titleFont).toFixed(2)}" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="${titleFont}" font-weight="700" letter-spacing="0.4" fill="#64748b">${esc(titleText.slice(0, 32))}</text>`
+      : ""
+  }
+  ${rects}
+  ${
+    showText && safeCode
+      ? `<text x="${textX.toFixed(2)}" y="${(barY + effBarH + codeFont + 3).toFixed(2)}" text-anchor="${textAnchor}" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="${codeFont}" font-weight="700" letter-spacing="1.2" fill="${barColor}">${esc(safeCode)}</text>`
+      : ""
+  }
+</svg>`;
 };
 
 /**
  * Opens a printable thermal garment barcode hang-tag window
+ * Supports exact physical mm sticker dimensions (e.g. 38mm × 25mm) when widthMm/heightMm are passed.
  */
 export const printBarcodeTag = ({
   barcode,
@@ -206,10 +324,20 @@ export const printBarcodeTag = ({
   sizeName = "",
   mrp = null,
   sellingPrice = null,
+  widthMm = null,
+  heightMm = null,
+  barColor = "#0f172a",
+  backgroundColor = "#ffffff",
+  showText = true,
+  fontSize = 9,
+  textAlign = "center",
+  barWidth = 1.5,
+  barHeight = 40,
+  quietZone = 3,
+  showTitle = true,
 }) => {
   if (!barcode) return;
-  const svg = buildBarcodeSvgMarkup(barcode, { width: 240, height: 64 });
-  const win = window.open("", "_blank", "width=460,height=520");
+  const win = window.open("", "_blank", "width=520,height=560");
   if (!win) return;
 
   const esc = (str) =>
@@ -218,6 +346,105 @@ export const printBarcodeTag = ({
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+
+  if (widthMm && heightMm) {
+    const wMm = Math.max(15, Number(widthMm) || 38);
+    const hMm = Math.max(10, Number(heightMm) || 25);
+    const titleLabel = showTitle ? (productName || variantName || "").trim() : "";
+    const pxPerMm = 96 / 25.4;
+    const availHpx = Math.max(
+      14,
+      hMm * pxPerMm - Math.max(6, quietZone * 2) - (titleLabel ? 15 : 0) - (showText ? 15 : 0)
+    );
+    const effBarH = Math.max(14, Math.min(availHpx, Number(barHeight) || availHpx));
+    const svg = buildBarcodeSvgMarkup(barcode, {
+      width: Math.max(80, Math.round((wMm - 4) * pxPerMm)),
+      height: effBarH,
+      barWidth,
+      barColor,
+      backgroundColor: null,
+      showText: false,
+      preserveAspectRatio: "none",
+    });
+
+    win.document.write(`<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Sticker ${wMm}x${hMm}mm - ${esc(barcode)}</title>
+  <style>
+    @page { size: ${wMm}mm ${hMm}mm; margin: 0; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #e2e8f0; }
+    .screen-bar {
+      background: #0f172a; color: #fff; padding: 8px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+      font-family: ui-sans-serif, system-ui, sans-serif; font-size: 12px;
+    }
+    .screen-bar button {
+      background: #4f46e5; color: #fff; border: none; border-radius: 6px;
+      padding: 5px 12px; font-weight: 700; cursor: pointer; font-size: 12px;
+    }
+    .stage { padding: 28px; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .dim-note { font-family: ui-monospace, monospace; font-size: 11px; color: #475569; }
+    .sticker {
+      width: ${wMm}mm;
+      height: ${hMm}mm;
+      background: ${esc(backgroundColor)};
+      border: 0.5px dashed #94a3b8;
+      padding: ${Math.max(0.8, Math.min(4, Number((Number(quietZone) || 3) * 0.25).toFixed(2)))}mm ${Math.max(1.2, Math.min(5, Number((Number(quietZone) || 3) * 0.35).toFixed(2)))}mm;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      overflow: hidden;
+      border-radius: 2mm;
+    }
+    .st-title {
+      width: 100%; text-align: center; font-family: ui-sans-serif, system-ui, sans-serif;
+      font-size: ${hMm <= 18 ? "6.5px" : "8px"}; font-weight: 700; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.04em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+    }
+    .st-bars { width: 100%; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+    .st-bars svg { max-width: 100%; max-height: 100%; width: 100%; height: 100%; display: block; }
+    .st-code {
+      width: 100%; font-family: ui-monospace, monospace;
+      font-size: ${Math.max(6.5, Math.min(12, Number(fontSize) || 9))}px;
+      font-weight: 700; letter-spacing: 0.08em; color: ${esc(barColor)};
+      text-align: ${esc(textAlign)}; line-height: 1.05; white-space: nowrap; flex-shrink: 0;
+    }
+    @media print {
+      html, body { background: #fff !important; width: ${wMm}mm; height: ${hMm}mm; }
+      .screen-bar, .dim-note { display: none !important; }
+      .stage { padding: 0 !important; display: block; }
+      .sticker { border: none !important; border-radius: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="screen-bar">
+    <span>One Label: <strong>${wMm} × ${hMm} mm</strong> (Scale 100%)</span>
+    <button type="button" onclick="window.print()">Print Sticker</button>
+  </div>
+  <div class="stage">
+    <div class="dim-note">Measured Physical Size: ${wMm} mm × ${hMm} mm</div>
+    <div class="sticker">
+      ${titleLabel ? `<div class="st-title">${esc(titleLabel)}</div>` : ""}
+      <div class="st-bars">${svg}</div>
+      ${showText ? `<div class="st-code">${esc(barcode)}</div>` : ""}
+    </div>
+  </div>
+  <script>
+    window.onload = function() { setTimeout(function() { window.print(); }, 200); };
+  </script>
+</body>
+</html>`);
+    win.document.close();
+    return;
+  }
+
+  const svg = buildBarcodeSvgMarkup(barcode, { width: 240, height: 64 });
 
   const mrpText = mrp != null ? `MRP ₹${Number(mrp).toFixed(2)}` : "";
   const sellText = sellingPrice != null ? `₹${Number(sellingPrice).toFixed(2)}` : "";

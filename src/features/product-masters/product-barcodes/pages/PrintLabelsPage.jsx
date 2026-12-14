@@ -17,14 +17,18 @@ import {
   Check,
   ArrowLeft,
   Sparkles,
+  History,
+  Save,
+  Building,
 } from "lucide-react";
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
+import MasterFilterDropdown from "../../../../common/components/ui/dropdown/MasterFilterDropdown.jsx";
 import { DatePicker } from "../../../../common/components/ui/date/index.js";
 import { toast } from "../../../../common/components/toast/index.js";
+import FormSelect from "../../products/components/FormSelect.jsx";
 import { ROUTES } from "../../../../constants/routes.js";
 import { queryKeys } from "../../../../query/queryKeys.js";
-import { CompanySelect } from "../../../company/components/index.js";
 import { useCompany, useCompanies } from "../../../company/hooks/useCompanies.js";
 import { usePosPrimaryImages } from "../../../pos/hooks/usePosPrimaryImages.js";
 import imageService from "../../product-images/services/imageService.js";
@@ -33,6 +37,12 @@ import {
   useProductVariants,
   useFullProductVariant,
 } from "../../product-variants/hooks/useProductVariants.js";
+import {
+  useLabelTemplatesList,
+  useCreateLabelTemplateMutation,
+  useCreatePrintJobMutation,
+  usePrintJobDetail,
+} from "../hooks/useProductBarcodes.js";
 import {
   buildBarcodeBitPattern,
   normalizeVariantImageUrl,
@@ -50,6 +60,7 @@ import {
   printBarcodeLabelsSheet,
   resolveEffectiveLabelLayout,
   resolveLabelBusinessName,
+  resolveLabelGeometryMetrics,
   resolveLabelPriceDisplay,
   saveLabelPrintConfig,
 } from "../utils/labelPrint.js";
@@ -98,7 +109,7 @@ function PreviewBarcodeSvg({ code, height = 28 }) {
       height={height}
       preserveAspectRatio="none"
       shapeRendering="crispEdges"
-      className="w-full max-w-[160px] shrink-0"
+      className="w-full max-w-full block shrink-0"
       style={{ height: `${height}px` }}
       aria-label={`Barcode ${code}`}
     >
@@ -220,17 +231,30 @@ export default function PrintLabelsPage() {
 
   const urlVariantId = searchParams.get("variant_id") || "";
   const urlBarcode = searchParams.get("barcode") || "";
+  const urlCustomBarcode = searchParams.get("custom_barcode") || "";
+  const urlCustomName = searchParams.get("custom_name") || "";
+  const urlCustomType = searchParams.get("custom_type") || "CODE128";
   const urlQty = Math.max(1, Number(searchParams.get("qty")) || 50);
+  const urlTemplateId = searchParams.get("template_id") || "";
+  const urlReprintJobId = searchParams.get("reprint_job_id") || "";
+  const urlWidthMm = Number(searchParams.get("w_mm")) || 0;
+  const urlHeightMm = Number(searchParams.get("h_mm")) || 0;
 
   const [companyId, setCompanyId] = useState(userCompanyId ? String(userCompanyId) : "");
   const [searchText, setSearchText] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const [manualQueue, setManualQueue] = useState([]);
   const [urlRowState, setUrlRowState] = useState(null); // null | { dismissed?: boolean, qty?, packingDate?, priceGroup? }
-  const [config, setConfig] = useState(() => getLabelPrintConfig());
+  const [customRowState, setCustomRowState] = useState(null);
+  const [reprintRowEdits, setReprintRowEdits] = useState({});
+  const [localConfig, setLocalConfig] = useState(() => getLabelPrintConfig());
+  const [hasLocalConfigOverride, setHasLocalConfigOverride] = useState(false);
+  const [selectedDbTemplateId, setSelectedDbTemplateId] = useState(urlTemplateId);
+  const [previewScale, setPreviewScale] = useState(1);
 
   const updateConfig = (patch) => {
-    setConfig((prev) => saveLabelPrintConfig({ ...prev, ...patch }));
+    setHasLocalConfigOverride(true);
+    setLocalConfig((prev) => saveLabelPrintConfig({ ...prev, ...patch }));
   };
 
   // Company profile for Business Name & Logo
@@ -241,6 +265,14 @@ export default function PrintLabelsPage() {
   const companies = useMemo(() => extractList(companiesResp, ["companies"]), [companiesResp]);
   const activeCompanyId =
     companyId || (userCompanyId ? String(userCompanyId) : companies[0]?.id ? String(companies[0].id) : "");
+  const companyOptions = useMemo(
+    () =>
+      companies.map((c) => ({
+        value: String(c.id),
+        label: c.companyName || c.company_name || `Company #${c.id}`,
+      })),
+    [companies]
+  );
 
   const { resolvePrimaryImage } = usePosPrimaryImages(activeCompanyId);
 
@@ -249,8 +281,133 @@ export default function PrintLabelsPage() {
   });
   const companyDoc = companyResp?.data || companyResp || null;
   const autoBusinessName = resolveLabelBusinessName(companyDoc);
+
+  const { data: dbTemplatesResp } = useLabelTemplatesList(
+    { ...(activeCompanyId ? { company_id: Number(activeCompanyId) } : {}), is_active: true, limit: 50 },
+    { enabled: Boolean(activeCompanyId) }
+  );
+  const dbTemplates = useMemo(
+    () => extractList(dbTemplatesResp, ["templates"]),
+    [dbTemplatesResp]
+  );
+
+  const { data: reprintJobResp } = usePrintJobDetail(urlReprintJobId, {
+    enabled: Boolean(urlReprintJobId),
+  });
+  const reprintJobDoc = reprintJobResp?.data || reprintJobResp || null;
+
+  const createPrintJobMut = useCreatePrintJobMutation();
+  const createLabelTplMut = useCreateLabelTemplateMutation();
+
+  const tplToConfigPatch = (tpl) => ({
+    presetId: tpl.preset_id || "roll_50x25",
+    labelWidthMm: Number(tpl.label_width_mm) || 50,
+    labelHeightMm: Number(tpl.label_height_mm) || 25,
+    printTarget: tpl.print_target || "sheet",
+    showBusinessImage: Boolean(tpl.show_business_image),
+    businessImageSize: Number(tpl.business_image_size) || 20,
+    imageSource: tpl.image_source || "company_logo",
+    showBarcode: tpl.show_barcode !== false,
+    barcodeHeight: Number(tpl.barcode_height) || 26,
+    showQrCode: Boolean(tpl.show_qr_code),
+    qrSize: Number(tpl.qr_size) || 34,
+    showProductName: tpl.show_product_name !== false,
+    productNameSize: Number(tpl.product_name_size) || 9,
+    showSku: Boolean(tpl.show_sku),
+    skuSize: Number(tpl.sku_size) || 8,
+    showVariation: tpl.show_variation !== false,
+    variationSize: Number(tpl.variation_size) || 8,
+    showPrice: tpl.show_price !== false,
+    priceSize: Number(tpl.price_size) || 10,
+    showBusinessName: tpl.show_business_name !== false,
+    businessNameSize: Number(tpl.business_name_size) || 9,
+    customBusinessName: tpl.custom_business_name || "",
+    showPackingDate: Boolean(tpl.show_packing_date),
+    packingDateSize: Number(tpl.packing_date_size) || 8,
+    showLabelBorder: tpl.show_label_border !== false,
+  });
+
+  const applyDbTemplateToConfig = (tpl) => {
+    if (!tpl) return;
+    setSelectedDbTemplateId(String(tpl.id));
+    updateConfig(tplToConfigPatch(tpl));
+  };
+
+  const config = useMemo(() => {
+    let base = localConfig;
+    if (!hasLocalConfigOverride) {
+      if (urlReprintJobId && reprintJobDoc?.config_snapshot) {
+        base = {
+          ...localConfig,
+          ...reprintJobDoc.config_snapshot,
+          presetId: reprintJobDoc.preset_id || reprintJobDoc.config_snapshot.presetId || localConfig.presetId,
+          printTarget: reprintJobDoc.print_target || reprintJobDoc.config_snapshot.printTarget || localConfig.printTarget,
+        };
+      } else if (urlTemplateId && dbTemplates.length > 0) {
+        const match = dbTemplates.find((t) => String(t.id) === String(urlTemplateId));
+        if (match) {
+          base = { ...localConfig, ...tplToConfigPatch(match) };
+        }
+      }
+      if (urlWidthMm > 0 || urlHeightMm > 0) {
+        const matchingPreset = LABEL_SHEET_PRESETS.find(
+          (p) =>
+            p.labelWidthMm === (urlWidthMm || base.labelWidthMm) &&
+            p.labelHeightMm === (urlHeightMm || base.labelHeightMm)
+        );
+        base = {
+          ...base,
+          ...(matchingPreset ? { presetId: matchingPreset.id } : {}),
+          ...(urlWidthMm > 0 ? { labelWidthMm: urlWidthMm } : {}),
+          ...(urlHeightMm > 0 ? { labelHeightMm: urlHeightMm } : {}),
+        };
+      }
+    }
+    return base;
+  }, [
+    hasLocalConfigOverride,
+    localConfig,
+    urlReprintJobId,
+    reprintJobDoc,
+    urlTemplateId,
+    dbTemplates,
+    urlWidthMm,
+    urlHeightMm,
+  ]);
+
   const businessName = (config.customBusinessName || "").trim() || autoBusinessName;
   const businessLogoUrl = companyDoc?.logoUrl || companyDoc?.logo_url || THERMAL_RECEIPT_LOGO;
+
+  const reprintSeedItems = useMemo(() => {
+    if (!urlReprintJobId || !reprintJobDoc?.id) return [];
+    return (reprintJobDoc.items || [])
+      .map((it, idx) => {
+        const uid = `job-${reprintJobDoc.id}-${idx}`;
+        const edits = reprintRowEdits[uid];
+        if (edits?.dismissed) return null;
+        return {
+          uid,
+          variantId: it.variant_id || null,
+          productId: it.product_id || null,
+          companyId: reprintJobDoc.company_id || null,
+          productName: it.product_name_snapshot,
+          variantName: it.variant_name_snapshot || "",
+          sku: it.sku_snapshot || "",
+          barcode: it.barcode_snapshot || "",
+          barcodeType: it.barcode_type_snapshot || "INTERNAL",
+          imageUrl: it.image_url_snapshot || null,
+          retailPrice: it.unit_price_snapshot ?? null,
+          mrp: it.mrp_snapshot ?? null,
+          wholesalePrice: it.wholesale_price_snapshot ?? null,
+          minSellingPrice: it.min_selling_price_snapshot ?? null,
+          qty: Number(it.quantity) || 10,
+          packingDate: it.packing_date || "",
+          priceGroup: it.price_group || reprintJobDoc.price_group || "RETAIL",
+          ...(edits || {}),
+        };
+      })
+      .filter(Boolean);
+  }, [urlReprintJobId, reprintJobDoc, reprintRowEdits]);
 
   // Optional pre-loaded variant from query params (?variant_id=...&barcode=...)
   const { data: urlVariantResp } = useFullProductVariant(urlVariantId, {
@@ -339,10 +496,50 @@ export default function PrintLabelsPage() {
     resolvePrimaryImage,
   ]);
 
+  const customSeedItem = useMemo(() => {
+    if (urlVariantId || !urlCustomBarcode || customRowState?.dismissed) return null;
+    return {
+      uid: `custom-${urlCustomBarcode}`,
+      variantId: null,
+      productId: null,
+      companyId: activeCompanyId ? Number(activeCompanyId) : null,
+      productName: urlCustomName || urlCustomBarcode,
+      variantName: `${urlCustomType} Custom Tag`,
+      sku: urlCustomBarcode,
+      barcode: urlCustomBarcode,
+      barcodeType: urlCustomType || "CODE128",
+      imageUrl: null,
+      retailPrice: null,
+      mrp: null,
+      wholesalePrice: null,
+      minSellingPrice: null,
+      qty: Number(searchParams.get("qty")) || 10,
+      packingDate: "",
+      priceGroup: "RETAIL",
+      ...(customRowState || {}),
+    };
+  }, [
+    urlVariantId,
+    urlCustomBarcode,
+    urlCustomName,
+    urlCustomType,
+    customRowState,
+    activeCompanyId,
+    searchParams,
+  ]);
+
   const queue = useMemo(() => {
     const list = [];
     if (urlSeedItem && !manualQueue.some((m) => m.variantId === urlSeedItem.variantId)) {
       list.push(urlSeedItem);
+    }
+    if (customSeedItem && !manualQueue.some((m) => m.uid === customSeedItem.uid)) {
+      list.push(customSeedItem);
+    }
+    for (const rItem of reprintSeedItems) {
+      if (!list.some((x) => x.uid === rItem.uid)) {
+        list.push(rItem);
+      }
     }
     return [...list, ...manualQueue].map((item) => {
       const resolvedUrl =
@@ -355,7 +552,7 @@ export default function PrintLabelsPage() {
         ? { ...item, imageUrl: resolvedUrl }
         : item;
     });
-  }, [urlSeedItem, manualQueue, resolvePrimaryImage]);
+  }, [urlSeedItem, customSeedItem, reprintSeedItems, manualQueue, resolvePrimaryImage]);
 
   // Search catalog variants
   const { data: variantsResp, isFetching: isSearchingVariants } = useProductVariants(
@@ -416,6 +613,13 @@ export default function PrintLabelsPage() {
   const handleUpdateQueueItem = (item, patch) => {
     if (urlSeedItem && item.uid === urlSeedItem.uid) {
       setUrlRowState((prev) => ({ ...(prev || {}), ...patch }));
+    } else if (customSeedItem && item.uid === customSeedItem.uid) {
+      setCustomRowState((prev) => ({ ...(prev || {}), ...patch }));
+    } else if (reprintSeedItems.some((r) => r.uid === item.uid)) {
+      setReprintRowEdits((prev) => ({
+        ...prev,
+        [item.uid]: { ...(prev[item.uid] || {}), ...patch },
+      }));
     } else {
       setManualQueue((prev) => prev.map((r) => (r.uid === item.uid ? { ...r, ...patch } : r)));
     }
@@ -424,15 +628,40 @@ export default function PrintLabelsPage() {
   const handleRemoveQueueItem = (item) => {
     if (urlSeedItem && item.uid === urlSeedItem.uid) {
       setUrlRowState({ dismissed: true });
+    } else if (customSeedItem && item.uid === customSeedItem.uid) {
+      setCustomRowState({ dismissed: true });
+    } else if (reprintSeedItems.some((r) => r.uid === item.uid)) {
+      setReprintRowEdits((prev) => ({ ...prev, [item.uid]: { dismissed: true } }));
     } else {
       setManualQueue((prev) => prev.filter((r) => r.uid !== item.uid));
     }
   };
 
   const preset = getPresetById(config.presetId);
+  const effectiveWidthMm = Math.max(
+    15,
+    Math.min(210, Number(config.labelWidthMm) || preset.labelWidthMm || 50)
+  );
+  const effectiveHeightMm = Math.max(
+    10,
+    Math.min(297, Number(config.labelHeightMm) || preset.labelHeightMm || 25)
+  );
+  const effectiveConfig = useMemo(
+    () => ({
+      ...config,
+      labelWidthMm: effectiveWidthMm,
+      labelHeightMm: effectiveHeightMm,
+    }),
+    [config, effectiveWidthMm, effectiveHeightMm]
+  );
   const layout = useMemo(
-    () => resolveEffectiveLabelLayout(preset, config.printTarget),
-    [preset, config.printTarget]
+    () =>
+      resolveEffectiveLabelLayout(preset, config.printTarget, {
+        widthMm: effectiveWidthMm,
+        heightMm: effectiveHeightMm,
+        gapMm: config.sheetGapMm,
+      }),
+    [preset, config.printTarget, effectiveWidthMm, effectiveHeightMm, config.sheetGapMm]
   );
   const thermalCatalogPresets = useMemo(
     () => LABEL_SHEET_PRESETS.filter((p) => p.category === "thermal"),
@@ -459,6 +688,8 @@ export default function PrintLabelsPage() {
         : {};
     updateConfig({
       presetId: recPreset.id,
+      labelWidthMm: recPreset.labelWidthMm,
+      labelHeightMm: recPreset.labelHeightMm,
       ...(recPreset.recommendedPatch || tinyPatch),
     });
     if (notify) {
@@ -500,10 +731,95 @@ export default function PrintLabelsPage() {
     }
     printBarcodeLabelsSheet({
       items: queue,
-      config,
+      config: effectiveConfig,
       businessName,
       businessLogoUrl,
     });
+
+    const printableItems = queue.filter((it) => Number(it.qty) > 0);
+    if (activeCompanyId && printableItems.length > 0) {
+      createPrintJobMut
+        .mutateAsync({
+          company_id: Number(activeCompanyId),
+          label_template_id: selectedDbTemplateId ? Number(selectedDbTemplateId) : null,
+          preset_id: preset.id,
+          template_name:
+            effectiveWidthMm !== preset.labelWidthMm || effectiveHeightMm !== preset.labelHeightMm
+              ? `${effectiveWidthMm} × ${effectiveHeightMm} mm Custom`
+              : preset.label,
+          print_target: layout.isSheetMode ? "sheet" : "roll",
+          paper_size_label: `${effectiveWidthMm} × ${effectiveHeightMm} mm`,
+          total_sheets: Math.max(1, totalSheets),
+          price_group: printableItems[0]?.priceGroup || "RETAIL",
+          business_name_snapshot: businessName,
+          config_snapshot: effectiveConfig,
+          status: "completed",
+          items: printableItems.map((it) => ({
+            product_id: it.productId || null,
+            variant_id: it.variantId || null,
+            product_name_snapshot: it.productName || "Item",
+            variant_name_snapshot: it.variantName || null,
+            sku_snapshot: it.sku || null,
+            barcode_snapshot: it.barcode || null,
+            barcode_type_snapshot: it.barcodeType || "INTERNAL",
+            quantity: Math.max(1, Math.floor(Number(it.qty) || 1)),
+            price_group: it.priceGroup || "RETAIL",
+            unit_price_snapshot: it.retailPrice ?? null,
+            mrp_snapshot: it.mrp ?? null,
+            wholesale_price_snapshot: it.wholesalePrice ?? null,
+            min_selling_price_snapshot: it.minSellingPrice ?? null,
+            packing_date: it.packingDate || null,
+            image_url_snapshot: it.imageUrl || null,
+          })),
+        })
+        .catch(() => {});
+    }
+  };
+
+  const handleSaveAsTemplate = async () => {
+    if (!activeCompanyId) return;
+    try {
+      const created = await createLabelTplMut.mutateAsync({
+        company_id: Number(activeCompanyId),
+        template_name: `${effectiveWidthMm}×${effectiveHeightMm} mm Custom (${new Date().toLocaleDateString("en-IN")})`,
+        category: "custom",
+        preset_id: preset.id,
+        print_target: config.printTarget || "sheet",
+        label_width_mm: effectiveWidthMm,
+        label_height_mm: effectiveHeightMm,
+        cols: layout.cols || 1,
+        rows: layout.rows || 1,
+        gap_mm: layout.gapMm ?? 2,
+        page_margin_mm: layout.pageMarginMm ?? 6,
+        price_group: queue[0]?.priceGroup || "RETAIL",
+        show_business_image: Boolean(config.showBusinessImage),
+        business_image_size: Number(config.businessImageSize) || 20,
+        image_source: config.imageSource || "company_logo",
+        show_barcode: config.showBarcode !== false,
+        barcode_height: Number(config.barcodeHeight) || 26,
+        show_qr_code: Boolean(config.showQrCode),
+        qr_size: Number(config.qrSize) || 34,
+        show_product_name: config.showProductName !== false,
+        product_name_size: Number(config.productNameSize) || 9,
+        show_sku: Boolean(config.showSku),
+        sku_size: Number(config.skuSize) || 8,
+        show_variation: config.showVariation !== false,
+        variation_size: Number(config.variationSize) || 8,
+        show_price: config.showPrice !== false,
+        price_size: Number(config.priceSize) || 10,
+        show_business_name: config.showBusinessName !== false,
+        business_name_size: Number(config.businessNameSize) || 9,
+        custom_business_name: config.customBusinessName || null,
+        show_packing_date: Boolean(config.showPackingDate),
+        packing_date_size: Number(config.packingDateSize) || 8,
+        show_label_border: config.showLabelBorder !== false,
+      });
+      const tpl = created?.data || created;
+      if (tpl?.id) setSelectedDbTemplateId(String(tpl.id));
+      toast.success("Saved current layout to Label Templates!");
+    } catch (err) {
+      toast.error(err?.response?.data?.message || "Failed to save label template");
+    }
   };
 
   const handleQuickAddAll = () => {
@@ -546,33 +862,50 @@ export default function PrintLabelsPage() {
         ]}
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            {canSelectCompany && (
-              <div className="w-48">
-                <CompanySelect
-                  value={activeCompanyId}
-                  onChange={(val) => setCompanyId(val)}
-                />
-              </div>
+            {canSelectCompany && companyOptions.length > 0 && (
+              <MasterFilterDropdown
+                label="Company"
+                icon={Building}
+                value={activeCompanyId}
+                minWidth="min-w-[190px]"
+                options={companyOptions}
+                onChange={(val) => setCompanyId(val)}
+              />
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              icon={ArrowLeft}
-              onClick={() => navigate(ROUTES.BARCODES)}
-            >
-              Barcodes Master
-            </Button>
-            <Button
-              type="button"
-              variant="clip-six"
-              size="sm"
-              icon={Printer}
-              disabled={totalLabels <= 0}
-              onClick={handlePrintNow}
-            >
-              Print {totalLabels > 0 ? `${totalLabels} Labels` : "Labels"}
-            </Button>
+            <div className="tooltip tooltip-bottom" data-tip="View saved label print logs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={History}
+                onClick={() => navigate(ROUTES.BARCODE_PRINT_HISTORY)}
+              >
+                Print History
+              </Button>
+            </div>
+            <div className="tooltip tooltip-bottom" data-tip="Return to Barcode Generator Studio">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={ArrowLeft}
+                onClick={() => navigate(ROUTES.BARCODE_GENERATOR)}
+              >
+                Barcode Generator
+              </Button>
+            </div>
+            <div className="tooltip tooltip-bottom tooltip-primary" data-tip={`Print ${totalLabels || 0} queued sticker labels`}>
+              <Button
+                type="button"
+                variant="clip-six"
+                size="sm"
+                icon={Printer}
+                disabled={totalLabels <= 0}
+                onClick={handlePrintNow}
+              >
+                Print {totalLabels > 0 ? `${totalLabels} Labels` : "Labels"}
+              </Button>
+            </div>
           </div>
         }
       />
@@ -818,19 +1151,20 @@ export default function PrintLabelsPage() {
                       </td>
 
                       <td className="py-3 px-4">
-                        <select
+                        <FormSelect
+                          size="sm"
+                          required
+                          searchable={false}
+                          minMenuWidth={190}
                           value={item.priceGroup}
-                          onChange={(e) =>
-                            handleUpdateQueueItem(item, { priceGroup: e.target.value })
+                          options={SELLING_PRICE_GROUPS.map((g) => ({
+                            value: g.value,
+                            label: g.label,
+                          }))}
+                          onChange={(val) =>
+                            handleUpdateQueueItem(item, { priceGroup: val })
                           }
-                          className="select select-sm select-bordered w-full rounded-xl text-xs"
-                        >
-                          {SELLING_PRICE_GROUPS.map((g) => (
-                            <option key={g.value} value={g.value}>
-                              {g.label}
-                            </option>
-                          ))}
-                        </select>
+                        />
                         {resolved.label && (
                           <p className="text-[10px] font-bold text-primary mt-1">
                             Shows: {resolved.label}
@@ -868,15 +1202,53 @@ export default function PrintLabelsPage() {
               <Settings2 className="w-4 h-4 text-primary" />
               <span>Label Settings</span>
             </h3>
-            <button
-              type="button"
-              onClick={() => setConfig(saveLabelPrintConfig({ ...DEFAULT_LABEL_CONFIG }))}
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-base-content/60 hover:text-primary cursor-pointer"
-            >
-              <RotateCcw className="w-3 h-3" />
-              Reset
-            </button>
+            <div className="flex items-center gap-2">
+              <div className="tooltip tooltip-top tooltip-primary" data-tip="Save current layout to Label Templates">
+                <button
+                  type="button"
+                  onClick={handleSaveAsTemplate}
+                  disabled={createLabelTplMut.isPending}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
+                >
+                  <Save className="w-3 h-3" />
+                  Save
+                </button>
+              </div>
+              <div className="tooltip tooltip-left" data-tip="Reset all label settings to defaults">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasLocalConfigOverride(true);
+                    setLocalConfig(saveLabelPrintConfig({ ...DEFAULT_LABEL_CONFIG }));
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold text-base-content/60 hover:text-primary cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  Reset
+                </button>
+              </div>
+            </div>
           </div>
+
+          {dbTemplates.length > 0 && (
+            <FormSelect
+              size="sm"
+              label="Load Saved Label Template"
+              value={selectedDbTemplateId}
+              placeholder="Choose Saved Template..."
+              searchPlaceholder="Search saved templates..."
+              options={dbTemplates.map((t) => ({
+                value: String(t.id),
+                label: t.template_name,
+                sub: `${t.label_width_mm} × ${t.label_height_mm} mm · ${t.print_target}`,
+              }))}
+              onChange={(val) => {
+                const found = dbTemplates.find((t) => String(t.id) === String(val));
+                if (found) applyDbTemplateToConfig(found);
+                else setSelectedDbTemplateId("");
+              }}
+            />
+          )}
 
           {/* Recommended Textile Shop Sizes (6) */}
           <div className="space-y-2">
@@ -926,45 +1298,193 @@ export default function PrintLabelsPage() {
             </div>
           </div>
 
-          {/* All 26+ Standard Barcode Sheet / Roll Sizes Selector */}
-          <div className="space-y-1.5 pt-1">
-            <label className="text-xs font-bold text-base-content/75 block">
-              All Label Sizes (Thermal Roll &amp; A4 Sheet)
-            </label>
-            <select
+          {/* All 26+ Standard Barcode Sheet / Roll Sizes Selector + Manual Width / Height (mm) */}
+          <div className="pt-1 space-y-3">
+            <FormSelect
+              size="sm"
+              required
+              searchable={true}
+              label="All Label Sizes (Thermal Roll & A4 Sheet)"
               value={config.presetId}
-              onChange={(e) => handleSelectPreset(e.target.value, false)}
-              className="select select-sm select-bordered w-full rounded-xl text-xs font-semibold"
-            >
-              <optgroup label="Recommended Textile Sizes (Pooja Fashion)">
-                {RECOMMENDED_TEXTILE_PRESETS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.firstChoice ? `★ ${p.label}` : p.label}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Standard Retail & Warehouse Thermal Rolls">
-                {thermalCatalogPresets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="Thermal Multi-Up Rolls">
-                {multiRollPresets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </optgroup>
-              <optgroup label="A4 Multi-Label Sheets">
-                {a4SheetPresets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.label}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
+              searchPlaceholder="Search 25×15, 50×25, A4 sheet..."
+              options={[
+                ...RECOMMENDED_TEXTILE_PRESETS.map((p) => ({
+                  value: p.id,
+                  label: p.firstChoice ? `★ ${p.label}` : p.label,
+                  sub: "Recommended Textile Size",
+                })),
+                ...thermalCatalogPresets.map((p) => ({
+                  value: p.id,
+                  label: p.label,
+                  sub: "Standard Thermal Roll",
+                })),
+                ...multiRollPresets.map((p) => ({
+                  value: p.id,
+                  label: p.label,
+                  sub: "Multi-Up Roll",
+                })),
+                ...a4SheetPresets.map((p) => ({
+                  value: p.id,
+                  label: p.label,
+                  sub: "A4 Sticker Sheet",
+                })),
+              ]}
+              onChange={(val) => handleSelectPreset(val, false)}
+            />
+
+            <div className="rounded-2xl border border-base-300 bg-base-200/35 p-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-base-content/80">One Sticker Measure (mm)</span>
+                <span className="font-mono font-black text-primary">
+                  {effectiveWidthMm} × {effectiveHeightMm} mm
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold text-base-content/65 block mb-1">
+                    Width (mm)
+                  </label>
+                  <label className="input input-xs input-bordered flex items-center gap-1 rounded-lg font-mono font-bold">
+                    <input
+                      type="number"
+                      min={15}
+                      max={210}
+                      step="0.5"
+                      value={config.labelWidthMm ?? effectiveWidthMm}
+                      onChange={(e) => updateConfig({ labelWidthMm: e.target.value })}
+                      onBlur={() => updateConfig({ labelWidthMm: effectiveWidthMm })}
+                      className="w-full bg-transparent focus:outline-none"
+                    />
+                    <span className="text-[10px] text-base-content/50">mm</span>
+                  </label>
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-base-content/65 block mb-1">
+                    Height (mm)
+                  </label>
+                  <label className="input input-xs input-bordered flex items-center gap-1 rounded-lg font-mono font-bold">
+                    <input
+                      type="number"
+                      min={10}
+                      max={297}
+                      step="0.5"
+                      value={config.labelHeightMm ?? effectiveHeightMm}
+                      onChange={(e) => updateConfig({ labelHeightMm: e.target.value })}
+                      onBlur={() => updateConfig({ labelHeightMm: effectiveHeightMm })}
+                      className="w-full bg-transparent focus:outline-none"
+                    />
+                    <span className="text-[10px] text-base-content/50">mm</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            {/* Label Spacing & Content Alignment Controls */}
+            <div className="rounded-2xl border border-base-300 bg-base-200/35 p-3 space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-base-content/80">Spacing &amp; Alignment</span>
+                <div className="tooltip tooltip-top" data-tip="Align text & barcode inside sticker">
+                  <div className="join rounded-lg border border-base-300 bg-base-100 p-0.5">
+                    {["left", "center", "right"].map((al) => (
+                      <button
+                        key={al}
+                        type="button"
+                        onClick={() => updateConfig({ contentAlign: al })}
+                        className={`px-2 py-0.5 rounded-md text-[10px] font-bold capitalize cursor-pointer transition-colors ${
+                          (config.contentAlign || "center") === al
+                            ? "bg-primary text-primary-content shadow-2xs"
+                            : "text-base-content/65 hover:text-base-content"
+                        }`}
+                      >
+                        {al}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="text-[10px] font-bold text-base-content/65 block mb-1">
+                    Inner Pad (mm)
+                  </label>
+                  <input
+                    type="number"
+                    min={0.4}
+                    max={6}
+                    step="0.2"
+                    value={config.labelPaddingMm ?? 1.5}
+                    onChange={(e) => updateConfig({ labelPaddingMm: e.target.value })}
+                    onBlur={() =>
+                      updateConfig({
+                        labelPaddingMm: Math.max(0.4, Math.min(6, Number(config.labelPaddingMm) || 1.5)),
+                      })
+                    }
+                    className="input input-xs input-bordered w-full rounded-lg font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-base-content/65 block mb-1">
+                    Line Gap (px)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={8}
+                    step="0.5"
+                    value={config.elementGapPx ?? 2}
+                    onChange={(e) => updateConfig({ elementGapPx: e.target.value })}
+                    onBlur={() =>
+                      updateConfig({
+                        elementGapPx: Math.max(0, Math.min(8, Number(config.elementGapPx) || 0)),
+                      })
+                    }
+                    className="input input-xs input-bordered w-full rounded-lg font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-base-content/65 block mb-1">
+                    Code-Number Gap (px)
+                  </label>
+                  <input
+                    type="number"
+                    min={0.5}
+                    max={6}
+                    step="0.5"
+                    value={config.barcodeNumGapPx ?? 2}
+                    onChange={(e) => updateConfig({ barcodeNumGapPx: e.target.value })}
+                    onBlur={() =>
+                      updateConfig({
+                        barcodeNumGapPx: Math.max(
+                          0.5,
+                          Math.min(6, Number(config.barcodeNumGapPx) || 2)
+                        ),
+                      })
+                    }
+                    className="input input-xs input-bordered w-full rounded-lg font-mono font-bold"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-base-content/65 block mb-1">
+                    Sticker Sheet Gap (mm)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={10}
+                    step="0.5"
+                    value={config.sheetGapMm ?? 2.5}
+                    onChange={(e) => updateConfig({ sheetGapMm: e.target.value })}
+                    onBlur={() =>
+                      updateConfig({
+                        sheetGapMm: Math.max(0, Math.min(10, Number(config.sheetGapMm) || 0)),
+                      })
+                    }
+                    className="input input-xs input-bordered w-full rounded-lg font-mono font-bold"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           <div className="pt-1">
@@ -985,17 +1505,19 @@ export default function PrintLabelsPage() {
                 />
                 {config.showBusinessImage && (
                   <div className="pl-11 pb-1.5">
-                    <label className="text-[10px] font-bold text-base-content/55 block mb-1">
-                      Image Source
-                    </label>
-                    <select
+                    <FormSelect
+                      size="sm"
+                      required
+                      searchable={false}
+                      minMenuWidth={200}
+                      label="Image Source"
                       value={config.imageSource}
-                      onChange={(e) => updateConfig({ imageSource: e.target.value })}
-                      className="select select-xs select-bordered w-full rounded-lg text-[11px]"
-                    >
-                      <option value="company_logo">Store / Company Logo</option>
-                      <option value="product_image">Product Variant Photo</option>
-                    </select>
+                      options={[
+                        { value: "company_logo", label: "Store / Company Logo" },
+                        { value: "product_image", label: "Product Variant Photo" },
+                      ]}
+                      onChange={(val) => updateConfig({ imageSource: val })}
+                    />
                   </div>
                 )}
               </div>
@@ -1114,11 +1636,36 @@ export default function PrintLabelsPage() {
                 Label Preview
               </h3>
               <p className="text-[11px] text-base-content/55">
-                {preset.label} · {totalLabels} total label(s) queued
+                One label:{" "}
+                <span className="font-mono font-bold text-primary">
+                  {effectiveWidthMm} × {effectiveHeightMm} mm
+                </span>{" "}
+                · {totalLabels} total label(s) queued
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="tooltip tooltip-top"
+                data-tip="Switch between 1:1 physical mm or zoomed preview"
+              >
+                <div className="join rounded-xl border border-base-300 bg-base-200/40 p-0.5">
+                  {[1, 1.25, 1.5].map((sc) => (
+                    <button
+                      key={sc}
+                      type="button"
+                      onClick={() => setPreviewScale(sc)}
+                      className={`px-2 py-1 rounded-lg text-[11px] font-mono font-bold cursor-pointer transition-colors ${
+                        previewScale === sc
+                          ? "bg-primary text-primary-content shadow-2xs"
+                          : "text-base-content/65 hover:text-base-content"
+                      }`}
+                    >
+                      {sc === 1 ? "1:1 mm" : `${sc}×`}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <Button
                 type="button"
                 variant="clip-six"
@@ -1129,37 +1676,43 @@ export default function PrintLabelsPage() {
               >
                 Print Label{totalLabels === 1 ? "" : "s"}
               </Button>
-              <button
-                type="button"
-                onClick={() =>
-                  updateConfig({
-                    printTarget: config.printTarget === "roll" ? "sheet" : "roll",
-                  })
-                }
-                title="Switch between packing labels on A4 Sheet vs 1-up Direct Thermal Label Printer"
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                  !layout.isSheetMode
-                    ? "bg-emerald-600 text-white border-emerald-600"
-                    : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
-                }`}
+              <div
+                className="tooltip tooltip-top tooltip-primary"
+                data-tip="Switch between A4 Sheet Packing vs 1-Up Direct Thermal Roll"
               >
-                <Tag className="w-3.5 h-3.5" />
-                <span>
-                  {!layout.isSheetMode ? "Thermal Roll Feed (1/page)" : "A4 Sheet Packing"}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => updateConfig({ showQrCode: !config.showQrCode })}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
-                  config.showQrCode
-                    ? "bg-indigo-600 text-white border-indigo-600"
-                    : "bg-base-100 text-base-content/75 border-base-300 hover:border-primary/40"
-                }`}
-              >
-                <QrCode className="w-3.5 h-3.5" />
-                <span>QR Code</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    updateConfig({
+                      printTarget: config.printTarget === "roll" ? "sheet" : "roll",
+                    })
+                  }
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                    !layout.isSheetMode
+                      ? "bg-emerald-600 text-white border-emerald-600"
+                      : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20"
+                  }`}
+                >
+                  <Tag className="w-3.5 h-3.5" />
+                  <span>
+                    {!layout.isSheetMode ? "Thermal Roll Feed (1/page)" : "A4 Sheet Packing"}
+                  </span>
+                </button>
+              </div>
+              <div className="tooltip tooltip-top" data-tip="Toggle 2D QR Code beside barcode">
+                <button
+                  type="button"
+                  onClick={() => updateConfig({ showQrCode: !config.showQrCode })}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border cursor-pointer transition-colors ${
+                    config.showQrCode
+                      ? "bg-indigo-600 text-white border-indigo-600"
+                      : "bg-base-100 text-base-content/75 border-base-300 hover:border-primary/40"
+                  }`}
+                >
+                  <QrCode className="w-3.5 h-3.5" />
+                  <span>QR Code</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1171,8 +1724,8 @@ export default function PrintLabelsPage() {
                 Showing {Math.min(totalLabels, PREVIEW_CAP)}
                 {totalLabels > PREVIEW_CAP ? ` of ${totalLabels}` : ""} labels ·{" "}
                 {!layout.isSheetMode
-                  ? `Direct Thermal Roll (${preset.shortLabel}, 1 tag per roll feed)`
-                  : `Packed ${layout.cols} × ${layout.rows} (${layout.perSheet}/A4 sheet · ${totalSheets} A4 page${
+                  ? `Direct Thermal Roll (${effectiveWidthMm} × ${effectiveHeightMm} mm, 1 tag per feed)`
+                  : `Packed ${layout.cols} × ${layout.rows} of ${effectiveWidthMm} × ${effectiveHeightMm} mm (${layout.perSheet}/A4 sheet · ${totalSheets} A4 page${
                       totalSheets === 1 ? "" : "s"
                     })`}
                 {totalLabels > PREVIEW_CAP ? ` — all ${totalLabels} labels print.` : ""}
@@ -1190,32 +1743,31 @@ export default function PrintLabelsPage() {
                 <p className="text-xs font-bold">Label sheet preview is empty</p>
               </div>
             ) : (
-              <div className="bg-white text-slate-900 rounded-xl shadow-sm p-3 mx-auto min-w-[540px]">
+              <div className="bg-white text-slate-900 rounded-xl shadow-sm p-3 mx-auto w-fit min-w-full flex flex-col items-center">
                 {(() => {
                   const previewCols = layout.isSheetMode
-                    ? layout.cols
-                    : preset.labelWidthMm >= 70
+                    ? Math.min(layout.cols, previewScale > 1.2 ? 3 : layout.cols)
+                    : effectiveWidthMm >= 70
                     ? 2
-                    : preset.labelWidthMm <= 26
-                    ? 5
+                    : effectiveWidthMm <= 26
+                    ? 4
                     : 3;
-                  const cardWidthPx = Math.max(
-                    118,
-                    Math.min(310, Math.round(preset.labelWidthMm * 3.8))
+                  const geo = resolveLabelGeometryMetrics(
+                    effectiveConfig,
+                    effectiveWidthMm,
+                    effectiveHeightMm
                   );
-                  const isTiny = preset.labelHeightMm <= 16 || preset.labelWidthMm <= 26;
-                  const barHeightPx = isTiny
-                    ? Math.min(18, Math.max(12, Number(config.barcodeHeight) || 16))
-                    : Math.max(16, Math.min(64, Number(config.barcodeHeight) || 26));
+                  const previewGapMm =
+                    config.sheetGapMm != null && config.sheetGapMm !== ""
+                      ? Math.max(0, Math.min(12, Number(config.sheetGapMm)))
+                      : layout.gapMm || 2;
 
                   return (
                     <div
-                      className="grid"
+                      className="grid justify-center"
                       style={{
-                        gridTemplateColumns: !layout.isSheetMode
-                          ? `repeat(${previewCols}, minmax(${cardWidthPx}px, 1fr))`
-                          : `repeat(${previewCols}, minmax(0, 1fr))`,
-                        gap: "6px",
+                        gridTemplateColumns: `repeat(${previewCols}, ${effectiveWidthMm * previewScale}mm)`,
+                        gap: `${previewGapMm}mm`,
                       }}
                     >
                       {previewItems.map(({ key, item, priceInfo, packDateStr }) => {
@@ -1223,126 +1775,178 @@ export default function PrintLabelsPage() {
                           config.imageSource === "product_image"
                             ? item.imageUrl || ""
                             : businessLogoUrl || THERMAL_RECEIPT_LOGO;
+                        const hasTopBlock =
+                          (config.showBusinessImage && imgSrc) ||
+                          config.showBusinessName ||
+                          config.showProductName ||
+                          (config.showVariation && item.variantName) ||
+                          (config.showPrice && priceInfo.label);
+                        const hasFooter =
+                          (config.showSku && item.sku) ||
+                          (config.showPackingDate && packDateStr);
 
                         return (
                           <div
                             key={key}
                             style={{
-                              aspectRatio: `${preset.labelWidthMm} / ${preset.labelHeightMm}`,
+                              width: `${effectiveWidthMm * previewScale}mm`,
+                              height: `${effectiveHeightMm * previewScale}mm`,
                             }}
-                            className={`rounded ${
-                              isTiny ? "p-1" : "p-1.5"
-                            } flex flex-col items-center justify-evenly text-center bg-white overflow-hidden ${
-                              config.showLabelBorder
-                                ? "border border-dashed border-slate-300"
-                                : "border border-slate-100"
-                            }`}
+                            className="relative shrink-0"
                           >
-                            {((config.showBusinessImage && imgSrc) || config.showBusinessName) && (
-                              <div className="flex items-center justify-center gap-1 w-full shrink-0 overflow-hidden">
-                                {config.showBusinessImage && imgSrc && (
-                                  <img
-                                    src={imgSrc}
-                                    alt=""
-                                    className="rounded-full object-cover border border-slate-200 shrink-0"
-                                    style={{
-                                      width: `${config.businessImageSize}px`,
-                                      height: `${config.businessImageSize}px`,
-                                    }}
-                                  />
-                                )}
-                                {config.showBusinessName && (
-                                  <span
-                                    className="font-black uppercase tracking-tight text-slate-900 leading-none truncate"
-                                    style={{ fontSize: `${config.businessNameSize}px` }}
-                                  >
-                                    {businessName}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-
-                            {config.showProductName && (
-                              <div
-                                className="font-bold text-slate-800 leading-none truncate max-w-full shrink-0"
-                                style={{ fontSize: `${config.productNameSize}px` }}
-                              >
-                                {item.productName}
-                              </div>
-                            )}
-
-                            {config.showVariation && item.variantName && (
-                              <div
-                                className="font-semibold text-slate-500 leading-none truncate max-w-full shrink-0"
-                                style={{ fontSize: `${config.variationSize}px` }}
-                              >
-                                {item.variantName}
-                              </div>
-                            )}
-
-                            {config.showPrice && priceInfo.label && (
-                              <div
-                                className="font-extrabold text-slate-900 leading-none flex items-baseline justify-center gap-1.5 whitespace-nowrap shrink-0 max-w-full overflow-hidden"
-                                style={{ fontSize: `${config.priceSize}px` }}
-                              >
-                                <span>{priceInfo.label}</span>
-                                {priceInfo.mrpLabel && (
-                                  <span className="text-[0.78em] text-slate-400 line-through font-semibold">
-                                    {priceInfo.mrpLabel}
-                                  </span>
-                                )}
-                              </div>
-                            )}
-
-                            {(config.showBarcode || config.showQrCode) && (
-                              <div className="flex items-center justify-center gap-1.5 w-full max-w-full shrink-0">
-                                {config.showBarcode && item.barcode && (
-                                  <div className="flex flex-col items-center w-[92%] max-w-full">
-                                    <PreviewBarcodeSvg
-                                      code={item.barcode}
-                                      height={barHeightPx}
-                                    />
-                                    <span
-                                      className={`font-mono font-bold tracking-wider text-slate-900 leading-none mt-0.5 whitespace-nowrap ${
-                                        isTiny ? "text-[7px]" : "text-[8.5px]"
-                                      }`}
-                                    >
-                                      {item.barcode}
-                                    </span>
-                                  </div>
-                                )}
-                                {config.showQrCode && (
-                                  <PreviewQrSvg
-                                    value={
-                                      item.barcode
-                                        ? `${item.barcode}|${item.sku || ""}|${item.productName || ""}`
-                                        : item.sku || item.productName
-                                    }
-                                    size={config.qrSize}
-                                  />
-                                )}
-                              </div>
-                            )}
-
-                            {(config.showSku && item.sku) ||
-                            (config.showPackingDate && packDateStr) ? (
-                              <div className="w-full flex items-center justify-between gap-1 font-mono text-slate-500 font-semibold leading-none shrink-0">
-                                <span
-                                  className="truncate"
-                                  style={{ fontSize: `${config.skuSize}px` }}
+                            <div
+                              style={{
+                                width: `${effectiveWidthMm}mm`,
+                                height: `${effectiveHeightMm}mm`,
+                                transform: `scale(${previewScale})`,
+                                transformOrigin: "top left",
+                                boxSizing: "border-box",
+                                padding: geo.padCss,
+                                alignItems: geo.flexAlign,
+                                textAlign: geo.align,
+                                gap: `${Math.max(1, geo.elementGapPx)}px`,
+                              }}
+                              className={`rounded-sm flex flex-col justify-between bg-white overflow-hidden ${
+                                config.showLabelBorder
+                                  ? "border border-dashed border-slate-400"
+                                  : "border border-slate-200"
+                              }`}
+                            >
+                              {hasTopBlock && (
+                                <div
+                                  className="flex flex-col w-full shrink-0"
+                                  style={{
+                                    alignItems: geo.flexAlign,
+                                    gap: `${geo.elementGapPx}px`,
+                                  }}
                                 >
-                                  {config.showSku && item.sku ? item.sku : ""}
-                                </span>
-                                {config.showPackingDate && packDateStr && (
+                                  {((config.showBusinessImage && imgSrc) || config.showBusinessName) && (
+                                    <div
+                                      className="flex items-center gap-1 w-full shrink-0 overflow-hidden"
+                                      style={{ justifyContent: geo.justifyCss }}
+                                    >
+                                      {config.showBusinessImage && imgSrc && (
+                                        <img
+                                          src={imgSrc}
+                                          alt=""
+                                          className="rounded-full object-cover border border-slate-200 shrink-0"
+                                          style={{
+                                            width: `${config.businessImageSize}px`,
+                                            height: `${config.businessImageSize}px`,
+                                          }}
+                                        />
+                                      )}
+                                      {config.showBusinessName && (
+                                        <span
+                                          className="font-black uppercase tracking-tight text-slate-900 leading-[1.15] truncate"
+                                          style={{ fontSize: `${config.businessNameSize}px` }}
+                                        >
+                                          {businessName}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+
+                                  {config.showProductName && (
+                                    <div
+                                      className="font-bold text-slate-800 leading-[1.15] truncate max-w-full shrink-0"
+                                      style={{ fontSize: `${config.productNameSize}px` }}
+                                    >
+                                      {item.productName}
+                                    </div>
+                                  )}
+
+                                  {config.showVariation && item.variantName && (
+                                    <div
+                                      className="font-semibold text-slate-500 leading-[1.14] truncate max-w-full shrink-0"
+                                      style={{ fontSize: `${config.variationSize}px` }}
+                                    >
+                                      {item.variantName}
+                                    </div>
+                                  )}
+
+                                  {config.showPrice && priceInfo.label && (
+                                    <div
+                                      className="font-extrabold text-slate-900 leading-[1.15] flex items-baseline gap-1.5 whitespace-nowrap shrink-0 max-w-full overflow-hidden"
+                                      style={{
+                                        fontSize: `${config.priceSize}px`,
+                                        justifyContent: geo.justifyCss,
+                                      }}
+                                    >
+                                      <span>{priceInfo.label}</span>
+                                      {priceInfo.mrpLabel && (
+                                        <span className="text-[0.78em] text-slate-400 line-through font-semibold">
+                                          {priceInfo.mrpLabel}
+                                        </span>
+                                      )}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+
+                              {(config.showBarcode || config.showQrCode) && (
+                                <div
+                                  className={`flex items-center gap-1.5 w-full max-w-full shrink-0 ${
+                                    !hasTopBlock ? "my-auto" : !hasFooter ? "mt-auto" : ""
+                                  }`}
+                                  style={{ justifyContent: geo.justifyCss }}
+                                >
+                                  {config.showBarcode && item.barcode && (
+                                    <div
+                                      className="flex flex-col max-w-full shrink-0"
+                                      style={{
+                                        width: config.showQrCode ? "74%" : "94%",
+                                        alignItems: geo.flexAlign,
+                                        gap: `${geo.barcodeNumGapPx}px`,
+                                      }}
+                                    >
+                                      <PreviewBarcodeSvg
+                                        code={item.barcode}
+                                        height={geo.barHeightPx}
+                                      />
+                                      <span
+                                        className="font-mono font-bold tracking-wider text-slate-900 leading-[1.05] whitespace-nowrap w-full"
+                                        style={{
+                                          fontSize: `${geo.codeNumFontPx}px`,
+                                          textAlign: geo.align,
+                                        }}
+                                      >
+                                        {item.barcode}
+                                      </span>
+                                    </div>
+                                  )}
+                                  {config.showQrCode && (
+                                    <PreviewQrSvg
+                                      value={
+                                        item.barcode
+                                          ? `${item.barcode}|${item.sku || ""}|${item.productName || ""}`
+                                          : item.sku || item.productName
+                                      }
+                                      size={config.qrSize}
+                                    />
+                                  )}
+                                </div>
+                              )}
+
+                              {hasFooter && (
+                                <div className="w-full flex items-center justify-between gap-1 font-mono text-slate-500 font-semibold leading-none shrink-0">
                                   <span
-                                    className="shrink-0"
-                                    style={{ fontSize: `${config.packingDateSize}px` }}
+                                    className="truncate"
+                                    style={{ fontSize: `${config.skuSize}px` }}
                                   >
-                                    {packDateStr}
+                                    {config.showSku && item.sku ? item.sku : ""}
                                   </span>
-                                )}
-                              </div>
-                            ) : null}
+                                  {config.showPackingDate && packDateStr && (
+                                    <span
+                                      className="shrink-0"
+                                      style={{ fontSize: `${config.packingDateSize}px` }}
+                                    >
+                                      {packDateStr}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
                           </div>
                         );
                       })}

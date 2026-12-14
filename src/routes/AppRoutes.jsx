@@ -58,6 +58,11 @@ import { ProductPricesPage } from "../features/product-masters/product-prices/in
 import {
   ProductBarcodesPage,
   PrintLabelsPage,
+  BarcodeGeneratorPage,
+  BarcodeTemplatesPage,
+  LabelTemplatesPage,
+  PrintHistoryPage,
+  BarcodeSettingsPage,
 } from "../features/product-masters/product-barcodes/index.js";
 import { ProductImagesPage } from "../features/product-masters/product-images/index.js";
 import {
@@ -372,7 +377,13 @@ export default function AppRoutes() {
           <Route path="/prices" element={<ProductPricesPage />} />
           <Route path={ROUTES.BARCODES} element={<ProductBarcodesPage />} />
           <Route path="/products/barcodes" element={<ProductBarcodesPage />} />
-          <Route path="/barcodes" element={<ProductBarcodesPage />} />
+          <Route path="/barcodes" element={<BarcodeGeneratorPage />} />
+          <Route path={ROUTES.BARCODE_GENERATOR} element={<BarcodeGeneratorPage />} />
+          <Route path={ROUTES.BARCODE_TEMPLATES} element={<BarcodeTemplatesPage />} />
+          <Route path={ROUTES.BARCODE_PRINT} element={<PrintLabelsPage />} />
+          <Route path={ROUTES.BARCODE_PRINT_HISTORY} element={<PrintHistoryPage />} />
+          <Route path={ROUTES.BARCODE_LABEL_TEMPLATES} element={<LabelTemplatesPage />} />
+          <Route path={ROUTES.BARCODE_SETTINGS} element={<BarcodeSettingsPage />} />
           <Route path={ROUTES.PRINT_LABELS} element={<PrintLabelsPage />} />
           <Route path="/products/print-labels" element={<PrintLabelsPage />} />
           <Route path="/print-labels" element={<PrintLabelsPage />} />
