@@ -494,6 +494,12 @@ export const queryKeys = {
     detail: (companyId) => ["barcodeSettings", "detail", companyId],
   },
 
+  barcodePrinters: {
+    all: ["barcodePrinters"],
+    list: (params) => ["barcodePrinters", "list", params],
+    detail: (id) => ["barcodePrinters", "detail", id],
+  },
+
   productPrices: {
     all: ["productPrices"],
     list: (params) => ["productPrices", "list", params],

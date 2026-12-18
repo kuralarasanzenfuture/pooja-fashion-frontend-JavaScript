@@ -27,8 +27,13 @@ import {
   useResetBarcodeSettingsMutation,
   useBarcodeTemplatesList,
   useLabelTemplatesList,
+  useBarcodePrintersList,
   useScanBarcodeMutation,
 } from "../hooks/useProductBarcodes.js";
+import {
+  DEFAULT_LOCAL_PRINT_SERVICE_URL,
+  saveStoredPrintServiceConfig,
+} from "../services/localPrintService.js";
 import { BARCODE_TYPE_OPTIONS, getBarcodeErrorMessage } from "../utils/barcodeHelper.js";
 import {
   LABEL_SHEET_PRESETS,
@@ -106,6 +111,12 @@ export default function BarcodeSettingsPage() {
   );
   const lblTemplates = useMemo(() => extractList(lblTemplatesResp, ["templates"]), [lblTemplatesResp]);
 
+  const { data: printersResp } = useBarcodePrintersList(
+    { ...(activeCompanyId ? { company_id: Number(activeCompanyId) } : {}), is_active: true },
+    { enabled: Boolean(activeCompanyId) }
+  );
+  const savedPrinters = useMemo(() => extractList(printersResp, ["printers"]), [printersResp]);
+
   const form = useMemo(() => {
     if (!serverSettings) return null;
     const activePatch = draftCompanyId === String(activeCompanyId) ? draftPatch : {};
@@ -155,10 +166,21 @@ export default function BarcodeSettingsPage() {
         show_variation_on_label: Boolean(form.show_variation_on_label),
         show_sku_on_label: Boolean(form.show_sku_on_label),
         show_qr_on_label: Boolean(form.show_qr_on_label),
+        default_printer_id: form.default_printer_id ? Number(form.default_printer_id) : null,
+        local_print_service_url:
+          form.local_print_service_url?.trim() || DEFAULT_LOCAL_PRINT_SERVICE_URL,
+        prefer_direct_print: form.prefer_direct_print !== false,
+        print_density: Math.max(1, Math.min(15, Number(form.print_density) || 8)),
+        default_command_language: form.default_command_language || "AUTO",
       };
       const resp = await saveMut.mutateAsync(payload);
       const saved = resp?.data || resp;
       setDraftPatch({});
+
+      // Sync service endpoint to local browser print service client
+      saveStoredPrintServiceConfig({
+        url: saved.local_print_service_url || DEFAULT_LOCAL_PRINT_SERVICE_URL,
+      });
 
       // Sync label printer defaults into local storage helper for Print Barcodes
       const currentLocal = getLabelPrintConfig();
@@ -481,6 +503,87 @@ export default function BarcodeSettingsPage() {
                       <span>{lbl}</span>
                     </label>
                   ))}
+                </div>
+              </div>
+
+              <div className="p-4 rounded-2xl bg-base-200/35 border border-base-300 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-extrabold text-base-content">
+                      Direct Local Print Service Defaults
+                    </h4>
+                    <p className="text-[11px] text-base-content/55">
+                      Configure silent Windows background printing for thermal (TSPL/ZPL) and A4 sheets.
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 cursor-pointer font-bold">
+                    <input
+                      type="checkbox"
+                      className="toggle toggle-primary toggle-xs"
+                      checked={form.prefer_direct_print !== false}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, prefer_direct_print: e.target.checked }))
+                      }
+                    />
+                    <span>Prefer Direct Print</span>
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+                  <FormSelect
+                    size="sm"
+                    label="Default Direct Printer"
+                    value={form.default_printer_id ? String(form.default_printer_id) : ""}
+                    placeholder="Discover in Print Barcodes..."
+                    options={savedPrinters.map((p) => ({
+                      value: String(p.id),
+                      label: p.printer_name,
+                      sub: `${p.connection_type} · ${p.command_language}`,
+                    }))}
+                    onChange={(val) =>
+                      setForm((f) => ({ ...f, default_printer_id: val ? Number(val) : null }))
+                    }
+                  />
+
+                  <FormSelect
+                    size="sm"
+                    label="Default Command Language"
+                    value={form.default_command_language || "AUTO"}
+                    options={[
+                      { value: "AUTO", label: "AUTO (Verify by OS Driver)" },
+                      { value: "TSPL", label: "TSPL (TSC / TVS / Xprinter)" },
+                      { value: "ZPL", label: "ZPL II (Zebra)" },
+                      { value: "GDI_A4", label: "Windows Spooler (A4 Sheet)" },
+                      { value: "ESCPOS", label: "ESC/POS (Continuous)" },
+                    ]}
+                    onChange={(val) =>
+                      setForm((f) => ({ ...f, default_command_language: val }))
+                    }
+                  />
+
+                  <div>
+                    <label className="font-bold block mb-1">Print Density / Darkness (1–15)</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={15}
+                      value={form.print_density ?? 8}
+                      onChange={(e) => setForm((f) => ({ ...f, print_density: e.target.value }))}
+                      className="input input-sm input-bordered w-full rounded-xl font-mono font-bold"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="font-bold block mb-1">Local Service URL</label>
+                    <input
+                      type="url"
+                      value={form.local_print_service_url || DEFAULT_LOCAL_PRINT_SERVICE_URL}
+                      onChange={(e) =>
+                        setForm((f) => ({ ...f, local_print_service_url: e.target.value }))
+                      }
+                      className="input input-sm input-bordered w-full rounded-xl font-mono font-semibold"
+                    />
+                  </div>
                 </div>
               </div>
 

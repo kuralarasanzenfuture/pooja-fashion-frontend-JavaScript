@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setTheme } from "../../redux/ui/uiSlice.js";
+import { DAISYUI_THEMES } from "../../constants/themes.js";
 import {
   Palette,
   ChevronDown,
@@ -12,42 +13,8 @@ import {
   X,
 } from "lucide-react";
 
-export const DAISYUI_THEMES = [
-  // --- Core Defaults ---
-  { id: "light", name: "Light", type: "light", desc: "Clean & crisp #2A0081 royal indigo", colors: ["#2a0081", "#06b6d4", "#f59e0b", "#1f2937"] },
-  { id: "dark", name: "Dark", type: "dark", desc: "Modern deep charcoal & violet", colors: ["#8553f8", "#22d3ee", "#fbbf24", "#111827"] },
-
-  // --- Chic Boutique & Pastels ---
-  { id: "cupcake", name: "Cupcake", type: "light", desc: "Sweet pastel boutique", colors: ["#65c3c8", "#ef9fbc", "#eeaf3a", "#291334"] },
-  { id: "bumblebee", name: "Bumblebee", type: "light", desc: "Sunny gold & amber", colors: ["#e0a82e", "#f9d72f", "#181830", "#e0a82e"] },
-  { id: "emerald", name: "Emerald", type: "light", desc: "Lush botanical greens", colors: ["#66cc8a", "#377cfb", "#ea5234", "#333c4d"] },
-  { id: "corporate", name: "Corporate", type: "light", desc: "Formal executive blue", colors: ["#4b6bfb", "#7b92b2", "#67cba0", "#181a2a"] },
-  { id: "synthwave", name: "Synthwave", type: "dark", desc: "80s neon purple & pink", colors: ["#e779c1", "#58c7f3", "#f3cc30", "#20134e"] },
-  { id: "retro", name: "Retro", type: "light", desc: "Vintage sepia aesthetic", colors: ["#ef9995", "#a4cbb4", "#ebdc99", "#2e282a"] },
-  { id: "cyberpunk", name: "Cyberpunk", type: "light", desc: "High-voltage sci-fi yellow", colors: ["#ff7598", "#75d1f0", "#c07eec", "#ffee00"] },
-  { id: "valentine", name: "Valentine", type: "light", desc: "Romantic rose petals", colors: ["#e96d7b", "#a991f7", "#88dbdd", "#af4670"] },
-  { id: "aqua", name: "Aqua", type: "light", desc: "Oceanic tropical cyan", colors: ["#09ecf3", "#966fb3", "#ffe999", "#3b8ac4"] },
-  { id: "lofi", name: "Lofi", type: "light", desc: "Chic grayscale monochrome", colors: ["#0d0d0d", "#1a1919", "#262626", "#000000"] },
-  { id: "pastel", name: "Pastel", type: "light", desc: "Soft soothing candy hues", colors: ["#d1c1d7", "#f6cbd1", "#b4e9d6", "#706f6f"] },
-  { id: "fantasy", name: "Fantasy", type: "light", desc: "Whimsical violet dream", colors: ["#6e0b75", "#007ebd", "#f8860d", "#1f2937"] },
-  { id: "wireframe", name: "Wireframe", type: "light", desc: "Technical blueprint look", colors: ["#b8b8b8", "#b8b8b8", "#b8b8b8", "#000000"] },
-
-  // --- Dark & Luxury ---
-  { id: "black", name: "Black", type: "dark", desc: "Deep OLED midnight pitch", colors: ["#343232", "#343232", "#343232", "#000000"] },
-  { id: "luxury", name: "Luxury", type: "dark", desc: "Imperial gold & velvet", colors: ["#ffffff", "#152747", "#513448", "#331800"] },
-  { id: "dracula", name: "Dracula", type: "dark", desc: "Gothic vampire purple", colors: ["#ff79c6", "#bd93f9", "#ffb86c", "#414558"] },
-  { id: "cmyk", name: "CMYK", type: "light", desc: "Vibrant print industry", colors: ["#45aeee", "#e8488a", "#fff232", "#1a1a1a"] },
-  { id: "autumn", name: "Autumn", type: "light", desc: "Warm foliage terracotta", colors: ["#8c0327", "#d85251", "#d59b6a", "#826a5c"] },
-  { id: "business", name: "Business", type: "dark", desc: "Sleek slate executive", colors: ["#1c4e80", "#7d94b5", "#6f3662", "#2b3440"] },
-  { id: "acid", name: "Acid", type: "light", desc: "Neon electric lime", colors: ["#ff00f4", "#ff7b00", "#a8ff00", "#1e1e1e"] },
-  { id: "lemonade", name: "Lemonade", type: "light", desc: "Zesty citrus freshness", colors: ["#519903", "#e9e92f", "#ebad00", "#191a3f"] },
-  { id: "night", name: "Night", type: "dark", desc: "Starry sapphire night", colors: ["#38bdf8", "#818cf8", "#f472b6", "#1e293b"] },
-  { id: "coffee", name: "Coffee", type: "dark", desc: "Warm roasted mocha", colors: ["#db924b", "#263e3f", "#10576d", "#120912"] },
-  { id: "winter", name: "Winter", type: "light", desc: "Glacier cool frost", colors: ["#047aff", "#463aa2", "#c148ac", "#021431"] },
-  { id: "dim", name: "Dim", type: "dark", desc: "Comfortable night reading", colors: ["#9fe88d", "#ff7d5c", "#c792ea", "#1c2127"] },
-  { id: "nord", name: "Nord", type: "light", desc: "Arctic Scandinavian mist", colors: ["#5e81ac", "#81a1c1", "#88c0d0", "#2e3440"] },
-  { id: "sunset", name: "Sunset", type: "dark", desc: "Twilight dusk & coral", colors: ["#ff865b", "#fd6f96", "#ff6b6b", "#1a1a24"] },
-];
+const LIGHT_THEME_COUNT = DAISYUI_THEMES.filter((t) => t.type === "light").length;
+const DARK_THEME_COUNT = DAISYUI_THEMES.filter((t) => t.type === "dark").length;
 
 export default function ThemeSwitcher({ className = "" }) {
   const dispatch = useDispatch();
@@ -116,35 +83,32 @@ export default function ThemeSwitcher({ className = "" }) {
           e.stopPropagation();
           setIsOpen((prev) => !prev);
         }}
-        className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition-all cursor-pointer select-none focus:outline-none focus:ring-2 focus:ring-primary/20 group ${
+        className={`h-9 sm:h-10 px-2.5 sm:px-3 rounded-xl border flex items-center gap-2 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer select-none active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 group ${
           isOpen
-            ? "bg-base-200 border-primary shadow-xs ring-1 ring-primary/40 text-base-content"
-            : "bg-base-200 hover:bg-base-300 border-base-300 text-base-content"
+            ? "bg-base-200/80 border-primary/45 ring-2 ring-primary/15 text-base-content shadow-xs"
+            : "bg-base-100/90 hover:bg-base-200/75 border-base-300/80 hover:border-base-content/15 text-base-content shadow-[0_1px_2px_color-mix(in_oklab,var(--color-base-content)_5%,transparent)]"
         }`}
-        title={`Current DaisyUI theme: ${activeTheme.name}`}
+        title={`Theme: ${activeTheme.name}`}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
       >
-        <Palette className="w-3.5 h-3.5 text-primary shrink-0 group-hover:rotate-12 transition-transform" />
-
-        {/* Mini Palette Swatch */}
-        <div className="flex items-center -space-x-1 shrink-0">
-          {activeTheme.colors.slice(0, 3).map((col, idx) => (
-            <span
-              key={idx}
-              className="w-2 h-2 rounded-full border border-white shadow-2xs"
-              style={{ backgroundColor: col }}
-            />
+        {/* 2x2 Precision Theme Swatch Mosaic */}
+        <span
+          className="w-4 h-4 rounded-[5px] grid grid-cols-2 grid-rows-2 overflow-hidden ring-1 ring-base-content/15 shrink-0 transition-transform duration-200 group-hover:scale-105"
+          aria-hidden="true"
+        >
+          {activeTheme.colors.slice(0, 4).map((col, idx) => (
+            <span key={idx} style={{ backgroundColor: col }} />
           ))}
-        </div>
+        </span>
 
-        <span className="text-xs font-bold capitalize tracking-tight">
+        <span className="hidden sm:inline text-xs font-semibold capitalize tracking-[-0.01em] text-base-content/90">
           {activeTheme.name}
         </span>
 
         <ChevronDown
-          className={`w-3.5 h-3.5 opacity-70 group-hover:opacity-100 transition-transform duration-250 ${
-            isOpen ? "rotate-180" : ""
+          className={`w-3.5 h-3.5 text-base-content/45 group-hover:text-base-content/80 transition-transform duration-200 ${
+            isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
       </button>
@@ -152,35 +116,35 @@ export default function ThemeSwitcher({ className = "" }) {
       {/* Dropdown Content */}
       {isOpen && (
         <div
-          className="dropdown-content z-50 mt-2 w-80 sm:w-96 rounded-2xl bg-base-100 text-base-content border border-base-300 shadow-2xl shadow-slate-900/15 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
+          className="dropdown-content z-50 mt-2.5 w-80 sm:w-96 rounded-2xl bg-base-100/95 backdrop-blur-xl text-base-content border border-base-300/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150"
           style={{ maxHeight: "calc(100vh - 100px)" }}
         >
           {/* Header */}
-          <div className="p-3.5 border-b border-base-200 bg-base-200/50">
+          <div className="p-3.5 border-b border-base-200/90 bg-base-200/45">
             <div className="flex items-center justify-between gap-2 mb-2.5">
               <div className="flex items-center gap-2">
-                <Palette className="w-4 h-4 text-primary" />
-                <span className="text-xs font-bold uppercase tracking-wider text-base-content/80">
-                  DaisyUI Themes
+                <Palette className="w-4 h-4 text-primary stroke-[1.9]" />
+                <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-base-content/75">
+                  Theme Studio
                 </span>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+                <span className="text-[10px] font-bold tabular-nums px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                   {DAISYUI_THEMES.length}
                 </span>
               </div>
-              <span className="text-[11px] font-medium text-base-content/60">
-                Active: <strong className="text-primary capitalize">{activeTheme.name}</strong>
+              <span className="text-[11px] font-medium text-base-content/55">
+                Active: <strong className="text-primary capitalize font-semibold">{activeTheme.name}</strong>
               </span>
             </div>
 
             {/* Live Search */}
-            <div className="relative mb-2">
+            <div className="relative mb-2.5">
               <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-base-content/40" />
               <input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search themes (e.g. dark, luxury, cupcake)..."
-                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl bg-base-100 border border-base-300 placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                className="w-full pl-8 pr-7 py-1.5 text-xs rounded-xl bg-base-100 border border-base-300/90 placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                 autoFocus
               />
               {search && (
@@ -198,8 +162,8 @@ export default function ThemeSwitcher({ className = "" }) {
             <div className="flex items-center gap-1.5">
               {[
                 { id: "all", label: "All", icon: Sparkles, count: DAISYUI_THEMES.length },
-                { id: "light", label: "Light", icon: Sun, count: 18 },
-                { id: "dark", label: "Dark", icon: Moon, count: 11 },
+                { id: "light", label: "Light", icon: Sun, count: LIGHT_THEME_COUNT },
+                { id: "dark", label: "Dark", icon: Moon, count: DARK_THEME_COUNT },
               ].map((pill) => {
                 const Icon = pill.icon;
                 const isSelected = filterType === pill.id;

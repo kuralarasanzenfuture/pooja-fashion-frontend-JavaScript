@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { useSelector } from "react-redux";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +20,11 @@ import {
   History,
   Save,
   Building,
+  FileDown,
+  Monitor,
+  AlertTriangle,
+  XCircle,
+  X,
 } from "lucide-react";
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
@@ -32,7 +37,7 @@ import { queryKeys } from "../../../../query/queryKeys.js";
 import { useCompany, useCompanies } from "../../../company/hooks/useCompanies.js";
 import { usePosPrimaryImages } from "../../../pos/hooks/usePosPrimaryImages.js";
 import imageService from "../../product-images/services/imageService.js";
-import { BarcodeItemThumb } from "../components/index.js";
+import { BarcodeItemThumb, PrinterConnectionCard } from "../components/index.js";
 import {
   useProductVariants,
   useFullProductVariant,
@@ -41,8 +46,19 @@ import {
   useLabelTemplatesList,
   useCreateLabelTemplateMutation,
   useCreatePrintJobMutation,
+  useUpdatePrintJobStatusMutation,
+  useSyncBarcodePrintersMutation,
+  useSetDefaultBarcodePrinterMutation,
   usePrintJobDetail,
 } from "../hooks/useProductBarcodes.js";
+import {
+  cancelLocalPrintJob,
+  checkPrintServiceHealth,
+  discoverLocalPrinters,
+  getStoredPrintServiceConfig,
+  submitDirectPrintJob,
+  subscribePrintJobEvents,
+} from "../services/localPrintService.js";
 import {
   buildBarcodeBitPattern,
   normalizeVariantImageUrl,
@@ -297,7 +313,142 @@ export default function PrintLabelsPage() {
   const reprintJobDoc = reprintJobResp?.data || reprintJobResp || null;
 
   const createPrintJobMut = useCreatePrintJobMutation();
+  const updatePrintJobStatusMut = useUpdatePrintJobStatusMutation();
+  const syncPrintersMut = useSyncBarcodePrintersMutation();
+  const setDefaultPrinterMut = useSetDefaultBarcodePrinterMutation();
   const createLabelTplMut = useCreateLabelTemplateMutation();
+
+  // Direct Local Print Service State
+  const [serviceCfg, setServiceCfg] = useState(() => getStoredPrintServiceConfig());
+  const [userSelectedPrinterId, setUserSelectedPrinterId] = useState("");
+  const [languageOverride, setLanguageOverride] = useState("AUTO");
+  const [activeDirectJob, setActiveDirectJob] = useState(null);
+  const [submittingDirect, setSubmittingDirect] = useState(false);
+
+  const jobUnsubRef = useRef(null);
+  const toastedTerminalJobsRef = useRef(new Set());
+
+  useEffect(() => {
+    return () => {
+      jobUnsubRef.current?.();
+    };
+  }, []);
+
+  const healthQuery = useQuery({
+    queryKey: ["localPrintService", "health", serviceCfg.url, serviceCfg.token],
+    queryFn: () => checkPrintServiceHealth(serviceCfg.url, serviceCfg.token),
+    retry: false,
+    staleTime: 10000,
+    refetchOnWindowFocus: false,
+  });
+
+  const serviceOnline = Boolean(healthQuery.data?.status === "online" && !healthQuery.isError);
+  const serviceAuthenticated = Boolean(serviceOnline && healthQuery.data?.authenticated);
+  const serviceErrorText = healthQuery.error?.message || "";
+
+  const printersQuery = useQuery({
+    queryKey: ["localPrintService", "printers", serviceCfg.url, serviceCfg.token],
+    queryFn: () => discoverLocalPrinters({ probe: true }),
+    enabled: serviceAuthenticated,
+    retry: false,
+    staleTime: 15000,
+    refetchOnWindowFocus: false,
+  });
+
+  const discoveredPrinters = useMemo(
+    () => (Array.isArray(printersQuery.data?.printers) ? printersQuery.data.printers : []),
+    [printersQuery.data]
+  );
+
+  const selectedPrinterId = useMemo(() => {
+    if (discoveredPrinters.length === 0) return "";
+    if (
+      userSelectedPrinterId &&
+      discoveredPrinters.some((p) => p.id === userSelectedPrinterId)
+    ) {
+      return userSelectedPrinterId;
+    }
+    if (
+      serviceCfg.defaultPrinterId &&
+      discoveredPrinters.some((p) => p.id === serviceCfg.defaultPrinterId)
+    ) {
+      return serviceCfg.defaultPrinterId;
+    }
+    const def = discoveredPrinters.find((p) => p.isDefault);
+    return def?.id || discoveredPrinters[0]?.id || "";
+  }, [discoveredPrinters, userSelectedPrinterId, serviceCfg.defaultPrinterId]);
+
+  const selectedPrinter = useMemo(
+    () => discoveredPrinters.find((p) => p.id === selectedPrinterId) || null,
+    [discoveredPrinters, selectedPrinterId]
+  );
+
+  const mapPrintersForSync = (list = []) =>
+    list.map((p) => ({
+      printer_name: p.printerName,
+      os_printer_name: p.osPrinterName || p.printerName,
+      manufacturer: p.manufacturer || null,
+      model_name: p.modelName || null,
+      driver_name: p.driverName || null,
+      port_name: p.portName || null,
+      connection_type: p.connectionType || "UNKNOWN",
+      ip_address: p.ipAddress || null,
+      port: p.port || null,
+      command_language: p.commandLanguage || "AUTO",
+      paper_mode: p.paperMode || "roll",
+      dpi: p.dpi || 203,
+      supports_paper_status: Boolean(p.supportsPaperStatus),
+      capabilities_json: {
+        supportedLanguages: p.supportedLanguages || [],
+        languageConfidence: p.languageConfidence || "unknown",
+        isVirtual: Boolean(p.isVirtual),
+      },
+      last_status: p.status || "Connected",
+      last_error_message: p.errorStatus && p.errorStatus !== "None" ? p.errorStatus : null,
+    }));
+
+  const handleRefreshPrinters = async (selectPrinterId = null) => {
+    const hRes = await healthQuery.refetch();
+    if (hRes.data?.status === "online" && hRes.data?.authenticated) {
+      const pRes = await printersQuery.refetch();
+      const list = pRes.data?.printers || [];
+      if (selectPrinterId) {
+        setUserSelectedPrinterId(selectPrinterId);
+      }
+      if (activeCompanyId && list.length > 0) {
+        syncPrintersMut
+          .mutateAsync({
+            company_id: Number(activeCompanyId),
+            printers: mapPrintersForSync(list),
+          })
+          .catch(() => {});
+      }
+    }
+  };
+
+  const handleBackendDefaultPrinterSync = async (printer) => {
+    if (!activeCompanyId || !printer) return;
+    try {
+      const list = discoveredPrinters.length > 0 ? discoveredPrinters : [printer];
+      const synced = await syncPrintersMut.mutateAsync({
+        company_id: Number(activeCompanyId),
+        printers: mapPrintersForSync(list),
+      });
+      const rows = synced?.data || synced || [];
+      const match = Array.isArray(rows)
+        ? rows.find(
+            (r) =>
+              (printer.osPrinterName && r.os_printer_name === printer.osPrinterName) ||
+              r.printer_name === printer.printerName
+          )
+        : null;
+      if (match?.id) {
+        await setDefaultPrinterMut.mutateAsync(match.id);
+      }
+    } catch {
+      // Non-fatal if ERP backend DB sync is offline
+    }
+  };
 
   const tplToConfigPatch = (tpl) => ({
     presetId: tpl.preset_id || "roll_50x25",
@@ -724,7 +875,26 @@ export default function PrintLabelsPage() {
   const totalSheets =
     totalLabels > 0 ? Math.ceil(totalLabels / Math.max(1, layout.perSheet)) : 0;
 
-  const handlePrintNow = () => {
+  const buildPrintableDbItems = (printableItems) =>
+    printableItems.map((it) => ({
+      product_id: it.productId || null,
+      variant_id: it.variantId || null,
+      product_name_snapshot: it.productName || "Item",
+      variant_name_snapshot: it.variantName || null,
+      sku_snapshot: it.sku || null,
+      barcode_snapshot: it.barcode || null,
+      barcode_type_snapshot: it.barcodeType || "INTERNAL",
+      quantity: Math.max(1, Math.floor(Number(it.qty) || 1)),
+      price_group: it.priceGroup || "RETAIL",
+      unit_price_snapshot: it.retailPrice ?? null,
+      mrp_snapshot: it.mrp ?? null,
+      wholesale_price_snapshot: it.wholesalePrice ?? null,
+      min_selling_price_snapshot: it.minSellingPrice ?? null,
+      packing_date: it.packingDate || null,
+      image_url_snapshot: it.imageUrl || null,
+    }));
+
+  const handleBrowserFallbackPrint = (channel = "browser") => {
     if (totalLabels <= 0) {
       toast.error("Add at least 1 product with a positive label count to print.");
       return;
@@ -748,31 +918,239 @@ export default function PrintLabelsPage() {
               ? `${effectiveWidthMm} × ${effectiveHeightMm} mm Custom`
               : preset.label,
           print_target: layout.isSheetMode ? "sheet" : "roll",
+          print_channel: channel,
           paper_size_label: `${effectiveWidthMm} × ${effectiveHeightMm} mm`,
+          label_width_mm: effectiveWidthMm,
+          label_height_mm: effectiveHeightMm,
           total_sheets: Math.max(1, totalSheets),
           price_group: printableItems[0]?.priceGroup || "RETAIL",
           business_name_snapshot: businessName,
           config_snapshot: effectiveConfig,
           status: "completed",
-          items: printableItems.map((it) => ({
-            product_id: it.productId || null,
-            variant_id: it.variantId || null,
-            product_name_snapshot: it.productName || "Item",
-            variant_name_snapshot: it.variantName || null,
-            sku_snapshot: it.sku || null,
-            barcode_snapshot: it.barcode || null,
-            barcode_type_snapshot: it.barcodeType || "INTERNAL",
-            quantity: Math.max(1, Math.floor(Number(it.qty) || 1)),
-            price_group: it.priceGroup || "RETAIL",
-            unit_price_snapshot: it.retailPrice ?? null,
-            mrp_snapshot: it.mrp ?? null,
-            wholesale_price_snapshot: it.wholesalePrice ?? null,
-            min_selling_price_snapshot: it.minSellingPrice ?? null,
-            packing_date: it.packingDate || null,
-            image_url_snapshot: it.imageUrl || null,
-          })),
+          submitted_labels: totalLabels,
+          completed_labels: null,
+          items: buildPrintableDbItems(printableItems),
         })
         .catch(() => {});
+    }
+  };
+
+  const handleDirectPrint = async () => {
+    if (totalLabels <= 0) {
+      toast.error("Add at least 1 product with a positive label count to print.");
+      return;
+    }
+    if (!serviceOnline) {
+      toast.error("Local Print Service is not running. Please start the service.");
+      return;
+    }
+    if (!serviceAuthenticated) {
+      toast.error("Local Print Service pairing token is missing or invalid. Click Printer Settings to pair.");
+      return;
+    }
+    if (!selectedPrinter) {
+      toast.error("Select a connected printer in the Printer Connection card.");
+      return;
+    }
+    if (["Disconnected", "Paper Out", "Printer Error"].includes(selectedPrinter.status)) {
+      toast.error(
+        `Barcode printer is ${selectedPrinter.status.toLowerCase()}. Check the USB or network connection.`
+      );
+      return;
+    }
+    if (selectedPrinter.status === "Busy") {
+      toast.error("Printer is busy. Please wait.");
+      return;
+    }
+
+    const effectiveLang =
+      languageOverride !== "AUTO"
+        ? languageOverride
+        : selectedPrinter.commandLanguage || selectedPrinter.detectedLanguage;
+
+    if (
+      !effectiveLang ||
+      effectiveLang === "UNSUPPORTED" ||
+      (Array.isArray(selectedPrinter.supportedLanguages) &&
+        selectedPrinter.supportedLanguages.length > 0 &&
+        !selectedPrinter.supportedLanguages.includes(effectiveLang))
+    ) {
+      toast.error("Selected printer does not support the configured print language.");
+      return;
+    }
+
+    const printableItems = queue.filter((it) => Number(it.qty) > 0);
+    setSubmittingDirect(true);
+
+    let dbJobId = null;
+    if (activeCompanyId && printableItems.length > 0) {
+      try {
+        const createdResp = await createPrintJobMut.mutateAsync({
+          company_id: Number(activeCompanyId),
+          label_template_id: selectedDbTemplateId ? Number(selectedDbTemplateId) : null,
+          preset_id: preset.id,
+          template_name:
+            effectiveWidthMm !== preset.labelWidthMm || effectiveHeightMm !== preset.labelHeightMm
+              ? `${effectiveWidthMm} × ${effectiveHeightMm} mm Custom`
+              : preset.label,
+          print_target: layout.isSheetMode ? "sheet" : "roll",
+          print_channel: "direct",
+          printer_name: selectedPrinter.printerName,
+          printer_connection_type: selectedPrinter.connectionType,
+          command_language: effectiveLang,
+          paper_size_label: `${effectiveWidthMm} × ${effectiveHeightMm} mm`,
+          label_width_mm: effectiveWidthMm,
+          label_height_mm: effectiveHeightMm,
+          total_sheets: Math.max(1, totalSheets),
+          price_group: printableItems[0]?.priceGroup || "RETAIL",
+          business_name_snapshot: businessName,
+          config_snapshot: effectiveConfig,
+          status: "queued",
+          submitted_labels: 0,
+          completed_labels: null,
+          failed_labels: 0,
+          started_at: new Date().toISOString(),
+          items: buildPrintableDbItems(printableItems),
+        });
+        dbJobId = createdResp?.data?.id || createdResp?.id || null;
+      } catch {
+        // Proceed with local print even if backend history log fails
+      }
+    }
+
+    const mappedItems = printableItems.map((it) => {
+      const { label: priceLabel, mrpLabel } = resolveLabelPriceDisplay(it, it.priceGroup);
+      return {
+        productName: it.productName,
+        variantName: it.variantName,
+        sku: it.sku,
+        barcode: it.barcode,
+        barcodeType: it.barcodeType || "INTERNAL",
+        qty: Math.max(1, Math.floor(Number(it.qty) || 1)),
+        priceLabel,
+        mrpLabel,
+        sellingPrice: it.retailPrice ?? null,
+        packingDate: it.packingDate ? formatPackingDate(it.packingDate) : "",
+      };
+    });
+
+    try {
+      const submitRes = await submitDirectPrintJob({
+        printerId: selectedPrinter.id,
+        items: mappedItems,
+        layoutCfg: {
+          widthMm: effectiveWidthMm,
+          heightMm: effectiveHeightMm,
+          gapMm: layout.gapMm ?? 2,
+          pageMarginMm: layout.pageMarginMm ?? 6,
+          cols: layout.cols || 1,
+          rows: layout.rows || 1,
+          paddingMm: effectiveConfig.labelPaddingMm,
+          elementGapPx: effectiveConfig.elementGapPx,
+          barcodeNumGapPx: effectiveConfig.barcodeNumGapPx,
+          contentAlign: effectiveConfig.contentAlign,
+          printTarget: layout.isSheetMode ? "sheet" : "roll",
+          showBusinessName: effectiveConfig.showBusinessName,
+          businessName,
+          businessNameSize: effectiveConfig.businessNameSize,
+          showProductName: effectiveConfig.showProductName,
+          productNameSize: effectiveConfig.productNameSize,
+          showVariation: effectiveConfig.showVariation,
+          variationSize: effectiveConfig.variationSize,
+          showPrice: effectiveConfig.showPrice,
+          priceSize: effectiveConfig.priceSize,
+          showBarcode: effectiveConfig.showBarcode,
+          barcodeHeightPx: effectiveConfig.barcodeHeight,
+          showText: true,
+          showQrCode: effectiveConfig.showQrCode,
+          showSku: effectiveConfig.showSku,
+          showPackingDate: effectiveConfig.showPackingDate,
+          showLabelBorder: effectiveConfig.showLabelBorder,
+          dpi: selectedPrinter.dpi || 203,
+          density: selectedPrinter.printDensity || 8,
+        },
+        commandLanguage: languageOverride,
+      });
+
+      const localJob = submitRes?.job;
+      if (localJob) {
+        setActiveDirectJob({ ...localJob, dbJobId });
+        jobUnsubRef.current?.();
+        jobUnsubRef.current = subscribePrintJobEvents(localJob.jobId, {
+          onUpdate: (liveJob) => {
+            setActiveDirectJob({ ...liveJob, dbJobId });
+            const isTerminal =
+              ["SUBMITTED", "COMPLETED", "PARTIALLY_COMPLETED", "FAILED", "CANCELLED"].includes(
+                liveJob.status
+              ) && Boolean(liveJob.endTime);
+
+            if (isTerminal && !toastedTerminalJobsRef.current.has(liveJob.jobId)) {
+              toastedTerminalJobsRef.current.add(liveJob.jobId);
+              if (liveJob.status === "SUBMITTED" || liveJob.status === "COMPLETED") {
+                toast.success("Print job submitted successfully.");
+              } else if (liveJob.status === "PARTIALLY_COMPLETED") {
+                toast.error(
+                  `Partial submission: ${liveJob.submittedLabels}/${liveJob.totalLabels} sent. ${
+                    liveJob.errorMessage || ""
+                  }`
+                );
+              } else if (liveJob.status === "CANCELLED") {
+                toast.info("Print job cancelled.");
+              } else {
+                toast.error(liveJob.errorMessage || "Print job failed at printer spooler.");
+              }
+
+              if (dbJobId) {
+                updatePrintJobStatusMut
+                  .mutateAsync({
+                    id: dbJobId,
+                    status: liveJob.status.toLowerCase(),
+                    submitted_labels: liveJob.submittedLabels ?? 0,
+                    completed_labels: liveJob.completedLabels ?? null,
+                    failed_labels: liveJob.failedLabels ?? 0,
+                    completed_at: liveJob.endTime || new Date().toISOString(),
+                    error_message: liveJob.errorMessage || null,
+                    spooler_meta: {
+                      externalJobId: liveJob.jobId,
+                      transports: liveJob.transports,
+                      confirmedBySpooler: liveJob.confirmedBySpooler,
+                    },
+                  })
+                  .catch(() => {});
+              }
+            }
+          },
+        });
+      }
+    } catch (err) {
+      const msg = err?.message || "Direct print job failed.";
+      toast.error(msg);
+      if (dbJobId) {
+        updatePrintJobStatusMut
+          .mutateAsync({
+            id: dbJobId,
+            status: "failed",
+            failed_labels: totalLabels,
+            completed_at: new Date().toISOString(),
+            error_message: msg,
+          })
+          .catch(() => {});
+      }
+    } finally {
+      setSubmittingDirect(false);
+    }
+  };
+
+  const handleCancelDirectJob = async () => {
+    if (!activeDirectJob?.jobId) return;
+    try {
+      const res = await cancelLocalPrintJob(activeDirectJob.jobId);
+      if (res?.job) {
+        setActiveDirectJob((prev) => ({ ...res.job, dbJobId: prev?.dbJobId }));
+      }
+      toast.info("Cancellation requested for active print job.");
+    } catch (err) {
+      toast.error(err?.message || "Could not cancel print job.");
     }
   };
 
@@ -894,21 +1272,204 @@ export default function PrintLabelsPage() {
                 Barcode Generator
               </Button>
             </div>
-            <div className="tooltip tooltip-bottom tooltip-primary" data-tip={`Print ${totalLabels || 0} queued sticker labels`}>
+            <div
+              className="tooltip tooltip-bottom"
+              data-tip="Fallback: Print using Chrome browser dialog"
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                icon={Monitor}
+                disabled={totalLabels <= 0}
+                onClick={() => handleBrowserFallbackPrint("browser")}
+              >
+                Browser Print
+              </Button>
+            </div>
+            <div
+              className="tooltip tooltip-bottom tooltip-primary"
+              data-tip={`Send ${totalLabels || 0} labels directly to connected printer without Chrome dialog`}
+            >
               <Button
                 type="button"
                 variant="clip-six"
                 size="sm"
                 icon={Printer}
+                loading={submittingDirect}
                 disabled={totalLabels <= 0}
-                onClick={handlePrintNow}
+                onClick={handleDirectPrint}
               >
-                Print {totalLabels > 0 ? `${totalLabels} Labels` : "Labels"}
+                PRINT LABELS DIRECTLY
               </Button>
             </div>
           </div>
         }
       />
+
+      {/* PRINTER CONNECTION & DISCOVERY PANEL */}
+      <PrinterConnectionCard
+        serviceOnline={serviceOnline}
+        serviceAuthenticated={serviceAuthenticated}
+        serviceError={serviceErrorText}
+        printers={discoveredPrinters}
+        selectedPrinterId={selectedPrinterId}
+        selectedPrinter={selectedPrinter}
+        isDiscovering={healthQuery.isFetching || printersQuery.isFetching}
+        selectedLanguageOverride={languageOverride}
+        onSelectPrinter={(id) => {
+          setUserSelectedPrinterId(id);
+          setLanguageOverride("AUTO");
+        }}
+        onLanguageOverrideChange={setLanguageOverride}
+        onRefreshPrinters={() => handleRefreshPrinters()}
+        onServiceConfigChanged={(cfg) => setServiceCfg(cfg)}
+        onPrinterUpdated={(newId) => handleRefreshPrinters(newId)}
+        onSetDefaultPrinterBackend={handleBackendDefaultPrinterSync}
+        selectedLabelText={`${effectiveWidthMm} × ${effectiveHeightMm} mm (${
+          layout.isSheetMode ? "A4 Sheet" : "Thermal Roll"
+        })`}
+        labelLayoutConfig={{
+          widthMm: effectiveWidthMm,
+          heightMm: effectiveHeightMm,
+          gapMm: layout.gapMm ?? 2,
+          dpi: selectedPrinter?.dpi || 203,
+          density: selectedPrinter?.printDensity || 8,
+          businessName,
+          printTarget: layout.isSheetMode ? "sheet" : "roll",
+        }}
+      />
+
+      {/* LIVE DIRECT PRINT JOB PROGRESS & SPOOLER TELEMETRY */}
+      {activeDirectJob && (
+        <div className="rounded-3xl bg-base-100 border border-base-300 shadow-xs p-5 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span className="font-mono font-black text-primary text-sm">
+                {activeDirectJob.jobId}
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold uppercase border ${
+                  activeDirectJob.status === "FAILED"
+                    ? "bg-rose-500/15 text-rose-700 border-rose-500/30"
+                    : activeDirectJob.status === "PARTIALLY_COMPLETED"
+                    ? "bg-amber-500/15 text-amber-700 border-amber-500/30"
+                    : activeDirectJob.status === "CANCELLED"
+                    ? "bg-slate-500/15 text-slate-600 border-slate-500/30"
+                    : activeDirectJob.status === "COMPLETED" ||
+                      (activeDirectJob.status === "SUBMITTED" && activeDirectJob.endTime)
+                    ? "bg-emerald-500/15 text-emerald-700 border-emerald-500/30"
+                    : "bg-indigo-500/15 text-indigo-700 border-indigo-500/30"
+                }`}
+              >
+                {activeDirectJob.status}
+              </span>
+              <span className="text-base-content/70 font-semibold">
+                {activeDirectJob.printerName} ({activeDirectJob.commandLanguage}) ·{" "}
+                {activeDirectJob.labelDimensions}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {!activeDirectJob.endTime && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  icon={XCircle}
+                  onClick={handleCancelDirectJob}
+                >
+                  Cancel Print Job
+                </Button>
+              )}
+              {activeDirectJob.endTime && (
+                <button
+                  type="button"
+                  onClick={() => setActiveDirectJob(null)}
+                  className="btn btn-xs btn-ghost btn-circle"
+                  aria-label="Dismiss Job Status"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="w-full h-2.5 rounded-full bg-base-200 overflow-hidden">
+            <div
+              className={`h-full transition-all duration-300 ${
+                activeDirectJob.status === "FAILED"
+                  ? "bg-rose-500"
+                  : activeDirectJob.status === "PARTIALLY_COMPLETED"
+                  ? "bg-amber-500"
+                  : "bg-emerald-500"
+              }`}
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(
+                    ((activeDirectJob.submittedLabels || 0) /
+                      Math.max(1, activeDirectJob.totalLabels || 1)) *
+                      100
+                  )
+                )}%`,
+              }}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-1 text-[11px]">
+            <div className="p-2 rounded-xl bg-base-200/40">
+              <span className="text-base-content/50 block">Total Labels</span>
+              <span className="font-mono font-black text-base-content">
+                {activeDirectJob.totalLabels}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-base-200/40">
+              <span className="text-base-content/50 block">Submitted to Spooler</span>
+              <span className="font-mono font-black text-emerald-600">
+                {activeDirectJob.submittedLabels ?? 0}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-base-200/40">
+              <span className="text-base-content/50 block">Physical Confirm</span>
+              <span className="font-mono font-bold text-base-content/80">
+                {activeDirectJob.completedLabels != null
+                  ? activeDirectJob.completedLabels
+                  : "Spooler Accepted"}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-base-200/40">
+              <span className="text-base-content/50 block">Failed Labels</span>
+              <span className="font-mono font-black text-rose-600">
+                {activeDirectJob.failedLabels ?? 0}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-base-200/40">
+              <span className="text-base-content/50 block">Start Time</span>
+              <span className="font-mono font-semibold text-base-content">
+                {activeDirectJob.startTime
+                  ? new Date(activeDirectJob.startTime).toLocaleTimeString("en-IN")
+                  : "—"}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-base-200/40">
+              <span className="text-base-content/50 block">End Time</span>
+              <span className="font-mono font-semibold text-base-content">
+                {activeDirectJob.endTime
+                  ? new Date(activeDirectJob.endTime).toLocaleTimeString("en-IN")
+                  : "In Progress..."}
+              </span>
+            </div>
+          </div>
+
+          {activeDirectJob.errorMessage && (
+            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-700 dark:text-rose-300 flex items-center gap-2 font-semibold">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{activeDirectJob.errorMessage}</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* TOP SECTION: ADD PRODUCTS TO GENERATE LABELS */}
       <div className="rounded-3xl bg-base-100 border border-base-300 shadow-xs p-5 sm:p-6 space-y-5">
@@ -1671,11 +2232,42 @@ export default function PrintLabelsPage() {
                 variant="clip-six"
                 size="sm"
                 icon={Printer}
+                loading={submittingDirect}
                 disabled={totalLabels <= 0}
-                onClick={handlePrintNow}
+                onClick={handleDirectPrint}
               >
-                Print Label{totalLabels === 1 ? "" : "s"}
+                PRINT LABELS DIRECTLY
               </Button>
+              <div
+                className="tooltip tooltip-top"
+                data-tip="Fallback: Print using Chrome browser print dialog"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={Monitor}
+                  disabled={totalLabels <= 0}
+                  onClick={() => handleBrowserFallbackPrint("browser")}
+                >
+                  Browser Print
+                </Button>
+              </div>
+              <div
+                className="tooltip tooltip-top"
+                data-tip="Fallback: Save / export printable A4 or label sheet as PDF via print preview"
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  icon={FileDown}
+                  disabled={totalLabels <= 0}
+                  onClick={() => handleBrowserFallbackPrint("pdf")}
+                >
+                  PDF
+                </Button>
+              </div>
               <div
                 className="tooltip tooltip-top tooltip-primary"
                 data-tip="Switch between A4 Sheet Packing vs 1-Up Direct Thermal Roll"

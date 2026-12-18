@@ -1,22 +1,13 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import {
   X,
   Edit2,
   Trash2,
   ArrowRight,
-  Package,
   Layers,
-  Tag,
-  Building,
   Info,
   DollarSign,
   Receipt,
-  ScanBarcode,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  Clock,
-  Sparkles,
   Image as ImageIcon,
   Star,
 } from "lucide-react";
@@ -24,6 +15,7 @@ import { Button } from "../../../../common/components/ui/buttons/index.js";
 import { SlidingTabs, AnimatedTabContent } from "../../../../common/components/tabs/index.js";
 import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js";
 import ProductThumb from "./ProductThumb.jsx";
+import StockQtyBadge from "../../product-variants/components/StockQtyBadge.jsx";
 import { formatProductName, formatCurrency, normalizeProductImageUrl } from "../utils/productHelper.js";
 import { useFullProduct } from "../hooks/useProducts.js";
 
@@ -48,7 +40,7 @@ export default function ProductDetailsModal({
   const [activeTab, setActiveTab] = useState("overview");
 
   // Query full composite details if available
-  const { data: fullResponse, isLoading: isFullLoading } = useFullProduct(product?.id, {
+  const { data: fullResponse } = useFullProduct(product?.id, {
     enabled: Boolean(product?.id) && isRendered,
   });
 
@@ -70,7 +62,6 @@ export default function ProductDetailsModal({
   const variants = fullProduct.variants || [];
   const prices = fullProduct.prices || [];
   const taxes = fullProduct.taxes || [];
-  const barcodes = fullProduct.barcodes || [];
   const images = (Array.isArray(fullProduct.images) && fullProduct.images.length > 0)
     ? fullProduct.images
     : fullProduct.default_image
@@ -178,7 +169,10 @@ export default function ProductDetailsModal({
 
               {/* Specs & Inventory Policy */}
               <div className="p-4 rounded-2xl bg-base-200/30 border border-base-300 space-y-2.5">
-                <h4 className="text-xs font-bold text-base-content uppercase tracking-wider">Inventory & Measurement</h4>
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <h4 className="text-xs font-bold text-base-content uppercase tracking-wider">Inventory & Measurement</h4>
+                  <StockQtyBadge item={fullProduct} unitSymbol={unitSymbol} align="right" />
+                </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                   <div>
                     <span className="text-base-content/50 block">Default Unit</span>
@@ -297,6 +291,7 @@ export default function ProductDetailsModal({
                         <th className="py-2.5 px-3">SKU / Variant</th>
                         <th className="py-2.5 px-3">Size</th>
                         <th className="py-2.5 px-3">Color</th>
+                        <th className="py-2.5 px-3">Stock Qty</th>
                         <th className="py-2.5 px-3">Unit</th>
                         <th className="py-2.5 px-3 text-right">Status</th>
                       </tr>
@@ -319,6 +314,9 @@ export default function ProductDetailsModal({
                               )}
                               <span>{v.color_name || "—"}</span>
                             </div>
+                          </td>
+                          <td className="py-2.5 px-3">
+                            <StockQtyBadge item={v} unitSymbol={v.unit_code || unitSymbol} />
                           </td>
                           <td className="py-2.5 px-3 text-base-content/60">{v.unit_name || unitSymbol}</td>
                           <td className="py-2.5 px-3 text-right">

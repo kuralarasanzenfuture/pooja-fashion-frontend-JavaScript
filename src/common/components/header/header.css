@@ -1,0 +1,93 @@
+/* =========================================================
+   Header Primary POS CTA — Theme-Adaptive Metallic Sheen Pill
+   Automatically adapts surface, rim, shadow, and light sweep
+   across all 29 DaisyUI v5 themes.
+   ========================================================= */
+
+@layer components {
+  .pf-pos-cta-btn {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 9999px;
+    color: var(--color-primary-content, #ffffff);
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklab, var(--color-primary, #2a0081) 88%, #ffffff 12%) 0%,
+      var(--color-primary, #2a0081) 55%,
+      color-mix(in oklab, var(--color-primary, #2a0081) 86%, #000000 14%) 100%
+    );
+    border: 1px solid color-mix(in oklab, var(--color-primary-content, #ffffff) 20%, var(--color-primary, #2a0081) 80%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, #ffffff 22%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, #000000 18%, transparent),
+      0 2px 10px -2px color-mix(in oklab, var(--color-primary, #2a0081) 40%, transparent);
+    transition:
+      transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
+      filter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .pf-pos-cta-btn::before {
+    content: "";
+    position: absolute;
+    inset: -40% auto -40% -70%;
+    width: 58%;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--color-primary-content, #ffffff) 10%, transparent) 28%,
+      color-mix(in oklab, var(--color-primary-content, #ffffff) 34%, transparent) 50%,
+      color-mix(in oklab, var(--color-primary-content, #ffffff) 10%, transparent) 72%,
+      transparent 100%
+    );
+    transform: translateX(-10%) skewX(-22deg);
+    animation: pfPosSheenSweep 5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    will-change: transform, opacity;
+  }
+
+  .pf-pos-cta-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklab, #ffffff 28%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, #000000 20%, transparent),
+      0 8px 20px -4px color-mix(in oklab, var(--color-primary, #2a0081) 52%, transparent);
+  }
+
+  .pf-pos-cta-btn:active {
+    transform: translateY(0) scale(0.97);
+    filter: brightness(0.98);
+    box-shadow:
+      inset 0 1px 2px color-mix(in oklab, #000000 22%, transparent),
+      0 2px 6px -1px color-mix(in oklab, var(--color-primary, #2a0081) 35%, transparent);
+  }
+}
+
+@keyframes pfPosSheenSweep {
+  0% {
+    transform: translateX(-10%) skewX(-22deg);
+    opacity: 0;
+  }
+  4% {
+    opacity: 1;
+  }
+  22% {
+    transform: translateX(340%) skewX(-22deg);
+    opacity: 1;
+  }
+  26%,
+  100% {
+    transform: translateX(340%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-pos-cta-btn::before {
+    animation: none;
+    opacity: 0;
+  }
+}

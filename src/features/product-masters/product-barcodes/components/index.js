@@ -8,6 +8,7 @@ export { default as ProductBarcodeCardsView } from "./ProductBarcodeCardsView.js
 export { default as BarcodeItemThumb } from "./BarcodeItemThumb.jsx";
 export { default as BarcodeTemplateSeedModal } from "./BarcodeTemplateSeedModal.jsx";
 export { default as LabelTemplateSeedModal } from "./LabelTemplateSeedModal.jsx";
+export { default as PrinterConnectionCard } from "./PrinterConnectionCard.jsx";
 export {
   BarcodeSvgPreview,
   QrSvgPreview,

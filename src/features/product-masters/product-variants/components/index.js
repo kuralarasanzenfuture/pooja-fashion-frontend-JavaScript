@@ -10,3 +10,4 @@ export { default as VariantDetailsModal } from "./VariantDetailsModal.jsx";
 export { default as VariantDeleteModal } from "./VariantDeleteModal.jsx";
 export { default as VariantPricingPanel } from "./VariantPricingPanel.jsx";
 export { default as VariantBarcodesPanel } from "./VariantBarcodesPanel.jsx";
+export { default as StockQtyBadge } from "./StockQtyBadge.jsx";

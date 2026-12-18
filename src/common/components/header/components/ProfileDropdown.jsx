@@ -68,14 +68,14 @@ export default function ProfileDropdown() {
         }}
         aria-expanded={isOpen}
         aria-haspopup="true"
-        className={`flex items-center gap-2.5 p-1 sm:px-2.5 sm:py-1.5 rounded-2xl border transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary/20 group ${
+        className={`h-9 sm:h-10 pl-1 sm:pl-1.5 pr-1.5 sm:pr-2.5 rounded-xl border flex items-center gap-2 sm:gap-2.5 transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer select-none active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 group ${
           isOpen
-            ? "bg-primary/15 border-primary/30 shadow-sm"
-            : "bg-base-200 hover:bg-base-300 border-base-300 hover:shadow-2xs"
+            ? "bg-primary/10 border-primary/40 ring-2 ring-primary/15 shadow-xs"
+            : "bg-base-100/90 hover:bg-base-200/75 border-base-300/80 hover:border-base-content/15 shadow-[0_1px_2px_color-mix(in_oklab,var(--color-base-content)_5%,transparent)]"
         }`}
       >
-        <div className="relative">
-          <div className="w-8 h-8 rounded-xl bg-base-200 border border-base-300 overflow-hidden flex items-center justify-center text-xs font-bold uppercase shadow-sm group-hover:scale-105 transition-transform">
+        <div className="relative shrink-0">
+          <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-lg bg-base-200 ring-1 ring-base-content/10 overflow-hidden flex items-center justify-center text-[11px] font-bold uppercase shadow-2xs group-hover:scale-[1.03] transition-transform duration-200">
             <img
               src={currentUser?.avatarUrl || "/images/pooja-fashion-logo.jpg"}
               alt={displayName}
@@ -87,35 +87,35 @@ export default function ProfileDropdown() {
                 }
               }}
             />
-            <span className="hidden w-full h-full items-center justify-center bg-primary text-primary-content font-bold text-xs">
+            <span className="hidden w-full h-full items-center justify-center bg-primary text-primary-content font-bold text-[11px]">
               {displayName.slice(0, 2)}
             </span>
           </div>
           <span
-            className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-base-100 ring-1 ring-emerald-400/40"
+            className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-500 ring-2 ring-base-100 shadow-[0_0_6px_rgba(16,185,129,0.5)]"
             title="Online & Cookie Authenticated"
           />
         </div>
 
-        <div className="hidden md:flex flex-col text-left">
-          <span className="text-xs font-bold text-base-content leading-tight group-hover:text-primary transition-colors">
+        <div className="hidden md:flex flex-col text-left leading-none">
+          <span className="text-xs font-semibold tracking-[-0.01em] text-base-content group-hover:text-primary transition-colors truncate max-w-[120px]">
             {displayName}
           </span>
-          <span className="text-[10px] uppercase font-bold text-primary tracking-wider flex items-center gap-1 mt-0.5">
-            <ShieldCheck className="w-2.5 h-2.5" /> {userRole}
+          <span className="inline-flex items-center gap-1 mt-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-base-content/55">
+            <ShieldCheck className="w-2.5 h-2.5 text-primary/85 stroke-[2]" /> {userRole}
           </span>
         </div>
 
         <ChevronDown
-          className={`w-3.5 h-3.5 text-base-content/50 transition-transform duration-250 ${
-            isOpen ? "rotate-180 text-primary" : "group-hover:text-base-content"
+          className={`w-3.5 h-3.5 text-base-content/45 group-hover:text-base-content/80 transition-transform duration-200 ${
+            isOpen ? "rotate-180 text-primary" : ""
           }`}
         />
       </button>
 
       {/* DaisyUI Dropdown Content */}
       {isOpen && (
-        <div className="dropdown-content absolute right-0 top-full mt-2 z-50 origin-top-right">
+        <div className="dropdown-content absolute right-0 top-full mt-2.5 z-50 origin-top-right">
           <ProfileMenuContent
             user={currentUser}
             session={authState?.session}

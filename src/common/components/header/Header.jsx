@@ -1,8 +1,7 @@
 import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Plus, Search } from "lucide-react";
-import FontSwitcher from "../FontSwitcher.jsx";
 import ThemeSwitcher from "../ThemeSwitcher.jsx";
 import { selectCurrentUser } from "../../../redux/selectors/authSelectors.js";
 import { ROUTES } from "../../../constants/routes.js";
@@ -19,8 +18,12 @@ export default function Header({
   onToggleMobileMenu,
 }) {
   const currentUser = useSelector(selectCurrentUser);
+  const { pathname } = useLocation();
   const storeName = currentUser?.storeName || appConfig.name;
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  const isPosActive =
+    pathname === ROUTES.BILLING || pathname === ROUTES.POS;
 
   // Global keyboard shortcut: Cmd+K / Ctrl+K opens search palette
   useEffect(() => {
@@ -37,11 +40,8 @@ export default function Header({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-base-100/90 text-base-content backdrop-blur-xl border-b border-base-200/80 shadow-[0_4px_20px_-4px_rgba(15,28,63,0.06)] shrink-0 transition-colors duration-200">
-        {/* Luxury Golden & Sapphire Top Hairline Highlight */}
-        {/* <div className="absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r from-[#0a1128] via-[#1e3a8a] to-[#d4af37]" /> */}
-
-        <div className="px-3 sm:px-6 lg:px-8 h-16 sm:h-[72px] lg:h-[76px] flex items-center justify-between gap-2 sm:gap-4">
+      <header className="sticky top-0 z-40 bg-base-100/85 text-base-content backdrop-blur-xl border-b border-base-300/70 shadow-[0_1px_3px_color-mix(in_oklab,var(--color-base-content)_4%,transparent),0_8px_24px_-12px_color-mix(in_oklab,var(--color-base-content)_8%,transparent)] shrink-0 transition-colors duration-200">
+        <div className="px-3 sm:px-6 lg:px-8 h-16 sm:h-[70px] lg:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
           {/* Brand & Mobile Hamburger */}
           <HeaderBrand
             mobileMenuOpen={mobileMenuOpen}
@@ -49,71 +49,63 @@ export default function Header({
             storeName={storeName}
           />
 
-          {/* Center: Luxury Omni-Search Command Pill (Desktop & Tablet) */}
+          {/* Center: Luxury Omni-Search Command Bar (Desktop & Tablet) */}
           <div className="hidden md:flex items-center flex-1 max-w-xs lg:max-w-md mx-2 lg:mx-4">
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="w-full flex items-center justify-between px-3.5 py-1.5 rounded-full bg-base-200/70 hover:bg-base-200 border border-base-300 text-base-content/60 hover:text-base-content transition-all text-xs shadow-2xs group cursor-pointer"
+              className="w-full h-9 sm:h-10 flex items-center justify-between gap-2 px-3.5 rounded-xl bg-base-200/45 hover:bg-base-200/80 border border-base-300/80 hover:border-base-content/15 text-base-content/60 hover:text-base-content transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] text-xs shadow-[inset_0_1px_2px_color-mix(in_oklab,var(--color-base-content)_4%,transparent)] group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:ring-offset-1 focus-visible:ring-offset-base-100"
               aria-label="Open search dialog"
               title="Search (⌘K)"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <Search className="w-3.5 h-3.5 text-base-content/40 group-hover:text-primary transition-colors shrink-0" />
-                <span className="text-base-content/70 font-medium truncate hidden lg:inline">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Search className="w-3.5 h-3.5 text-base-content/45 group-hover:text-primary transition-colors duration-200 shrink-0 stroke-[1.9]" />
+                <span className="text-base-content/65 group-hover:text-base-content/90 font-medium truncate hidden lg:inline transition-colors">
                   Search lehengas, silk sarees, invoices...
                 </span>
-                <span className="text-base-content/70 font-medium truncate lg:hidden">
+                <span className="text-base-content/65 group-hover:text-base-content/90 font-medium truncate lg:hidden transition-colors">
                   Search catalog, bills...
                 </span>
               </div>
-              <kbd className="inline-flex items-center gap-0.5 px-2 py-0.5 text-[10px] font-mono font-bold bg-base-100 text-base-content/70 rounded-full border border-base-300 shadow-2xs shrink-0">
+              <kbd className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-mono font-semibold bg-base-100 text-base-content/60 rounded-md border border-base-300/90 shadow-[0_1px_0_var(--color-base-300)] shrink-0">
                 ⌘K
               </kbd>
             </button>
           </div>
 
           {/* Right Action Bar */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             {/* Mobile Search Trigger Icon */}
             <button
               type="button"
               onClick={() => setIsSearchOpen(true)}
-              className="md:hidden p-2 rounded-xl text-base-content/70 hover:text-base-content hover:bg-base-200 border border-transparent hover:border-base-300 transition-colors cursor-pointer"
+              className="md:hidden h-9 w-9 rounded-xl flex items-center justify-center bg-base-100/90 hover:bg-base-200/75 text-base-content/75 hover:text-base-content border border-base-300/80 hover:border-base-content/15 shadow-[0_1px_2px_color-mix(in_oklab,var(--color-base-content)_5%,transparent)] active:scale-[0.97] transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/35"
               aria-label="Open search"
               title="Search (⌘K)"
             >
-              <Search className="w-4 h-4" />
+              <Search className="w-4 h-4 stroke-[1.85]" />
             </button>
 
-            {/* Quick Sale / POS Trigger Button */}
+            {/* Primary POS Action CTA */}
             <Link
               to={ROUTES.BILLING}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary hover:bg-primary/90 text-primary-content text-xs font-bold tracking-tight shadow-sm shadow-primary/20 hover:shadow-md transition-all cursor-pointer group"
+              className={`pf-pos-cta-btn text-primary-content hidden sm:inline-flex items-center gap-2 h-9 sm:h-10 px-4 text-xs font-semibold tracking-[-0.01em] cursor-pointer group focus-visible:outline-2 focus-visible:outline-primary/55 focus-visible:outline-offset-2 ${
+                isPosActive ? "outline-2 outline-primary/35 outline-offset-2" : ""
+              }`}
             >
-              <Plus className="w-3.5 h-3.5 text-primary-content/80 group-hover:rotate-90 transition-transform" />
-              <span>New POS Bill</span>
+              <Plus className="w-4 h-4 stroke-[2.2] relative z-10 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:rotate-90" />
+              <span className="relative z-10 whitespace-nowrap">New POS Bill</span>
             </Link>
 
-            {/* Typography Switcher */}
-            {/* <FontSwitcher /> */}
+            <div className="hidden sm:block h-5 w-px bg-base-300/75 mx-0.5" aria-hidden="true" />
 
-            {/* DaisyUI Theme Switcher */}
-            <ThemeSwitcher />
-
-            {/* Boutique Live Status Badge */}
-            <div className="hidden lg:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-base-200 border border-base-300 text-base-content text-xs font-semibold shadow-2xs">
-              <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-              </span>
-              <span className="font-bold text-[11px] text-base-content">Live Counter #01</span>
+            {/* Workspace Utilities: Theme & Alerts */}
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <ThemeSwitcher />
+              <HeaderNotifications />
             </div>
 
-            {/* Notification Center */}
-            <HeaderNotifications />
-
-            <div className="h-6 w-px bg-base-300 hidden sm:block" />
+            <div className="hidden sm:block h-5 w-px bg-base-300/75 mx-0.5" aria-hidden="true" />
 
             {/* Profile Dropdown with User Details & Logout */}
             <ProfileDropdown />

@@ -54,12 +54,14 @@ import {
   BarcodePreviewBadge,
   VariantFormModal,
   VariantDeleteModal,
+  StockQtyBadge,
 } from "../components/index.js";
 import VariantPricingPanel from "../components/VariantPricingPanel.jsx";
 import VariantBarcodesPanel from "../components/VariantBarcodesPanel.jsx";
 import {
   formatVariantName,
   formatCurrency,
+  formatStockQty,
   normalizeVariantImageUrl,
   printBarcodeTag,
 } from "../utils/variantHelper.js";
@@ -653,6 +655,10 @@ export default function ProductVariantViewPage() {
                 <span className="text-base-content/55 mr-1">MRP:</span>
                 <span className="font-mono font-bold">{formatCurrency(variant.active_mrp)}</span>
               </div>
+              <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs flex items-center gap-1.5">
+                <span className="text-base-content/55">Stock:</span>
+                <StockQtyBadge item={variant} showSubline={false} />
+              </div>
               <div className="px-3 py-1.5 rounded-xl bg-base-200/70 border border-base-300 text-xs">
                 <span className="text-base-content/55 mr-1">SKUs:</span>
                 <span className="font-bold">{items.length}</span>
@@ -1158,6 +1164,106 @@ export default function ProductVariantViewPage() {
             )}
           </section>
         </div>
+
+        {/* SECTION: STORE & WAREHOUSE STOCK BALANCES */}
+        <section className="rounded-3xl border border-base-300 bg-base-100 p-5 sm:p-6 shadow-2xs space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-extrabold text-base-content flex items-center gap-2">
+                <Package className="w-4 h-4 text-primary" />
+                <span>
+                  Stock Balances by Location (
+                  {Array.isArray(variant.stock_balances) ? variant.stock_balances.length : 0})
+                </span>
+              </h3>
+              <p className="text-xs text-base-content/60">
+                Live showroom floor, warehouse, and quarantine inventory counts synced from Stock Management.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => navigate(`/stock?product_id=${variant.product_id}`)}
+              >
+                Open Stock Ledger
+              </Button>
+            </div>
+          </div>
+
+          {!Array.isArray(variant.stock_balances) || variant.stock_balances.length === 0 ? (
+            <div className="p-8 text-center rounded-2xl border border-base-300 bg-base-200/30">
+              <Package className="w-7 h-7 text-base-content/30 mx-auto mb-2" />
+              <p className="text-sm font-bold text-base-content">No Stock Recorded Yet (0 Available)</p>
+              <p className="text-xs text-base-content/60 mt-1">
+                Receive goods via Purchase GRN or Stock In to record showroom/godown quantities.
+              </p>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-base-300 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-base-200/60 border-b border-base-300 text-[11px] font-bold uppercase text-base-content/60">
+                  <tr>
+                    <th className="py-3 px-4">Location &amp; Branch</th>
+                    <th className="py-3 px-4">Store Type</th>
+                    <th className="py-3 px-4 text-right">On Hand</th>
+                    <th className="py-3 px-4 text-right">Reserved</th>
+                    <th className="py-3 px-4 text-right">Available</th>
+                    <th className="py-3 px-4 text-right">Avg Cost</th>
+                    <th className="py-3 px-4 text-right">Stock Value</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-base-200">
+                  {variant.stock_balances.map((sb) => (
+                    <tr key={sb.id} className="hover:bg-base-200/35">
+                      <td className="py-3 px-4">
+                        <div className="font-bold text-base-content flex items-center gap-1.5">
+                          <span>{sb.location_name || `Location #${sb.stock_location_id}`}</span>
+                          {sb.is_default_location && (
+                            <span className="px-1.5 py-0.2 rounded bg-primary/10 text-primary text-[9px] font-bold">
+                              Primary
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-base-content/55 font-mono">
+                          {sb.location_code}
+                          {sb.branch_name ? ` · ${sb.branch_name}` : ""}
+                        </div>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase border ${
+                            sb.location_type === "damaged" || sb.location_type === "quarantine"
+                              ? "bg-warning/15 text-warning border-warning/30"
+                              : "bg-primary/12 text-primary border-primary/25"
+                          }`}
+                        >
+                          {sb.location_type || "shop"}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-semibold tabular-nums">
+                        {formatStockQty(sb.quantity_on_hand)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono text-warning font-semibold tabular-nums">
+                        {formatStockQty(sb.quantity_reserved)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-black text-primary tabular-nums">
+                        {formatStockQty(sb.available_quantity)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono tabular-nums">
+                        {formatCurrency(sb.average_cost)}
+                      </td>
+                      <td className="py-3 px-4 text-right font-mono font-bold tabular-nums">
+                        {formatCurrency(Number(sb.quantity_on_hand || 0) * Number(sb.average_cost || 0))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
       </div>
 
       {/* Add / Edit Size SKU Modal */}

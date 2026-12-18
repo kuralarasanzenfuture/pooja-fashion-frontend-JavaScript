@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import { useMemo } from "react";
 import {
   X,
   ExternalLink,
@@ -14,6 +14,7 @@ import { useModalAnimation } from "../../../../common/hooks/useModalAnimation.js
 import { useVariantImages } from "../hooks/useProductVariants.js";
 import VariantThumb from "./VariantThumb.jsx";
 import BarcodePreviewBadge from "./BarcodePreviewBadge.jsx";
+import StockQtyBadge from "./StockQtyBadge.jsx";
 import {
   formatVariantName,
   formatCurrency,
@@ -110,8 +111,14 @@ export default function VariantDetailsModal({
 
         {/* Body */}
         <div className="p-6 space-y-5 max-h-[75vh] overflow-y-auto scrollbar-thin">
-          {/* Attributes */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+          {/* Attributes & Live Stock */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-xs">
+            <div className="p-3 rounded-2xl bg-base-200/50 border border-base-300">
+              <span className="text-[10px] font-bold uppercase text-base-content/50 block">Stock Qty</span>
+              <div className="mt-1">
+                <StockQtyBadge item={variant} />
+              </div>
+            </div>
             <div className="p-3 rounded-2xl bg-base-200/50 border border-base-300">
               <span className="text-[10px] font-bold uppercase text-base-content/50 block">Color</span>
               <div className="flex items-center gap-1.5 font-bold mt-1">

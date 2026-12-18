@@ -44,6 +44,8 @@ import {
 import ProductThumb from "../components/ProductThumb.jsx";
 import ProductDeleteModal from "../components/ProductDeleteModal.jsx";
 import ProductFormModal from "../components/ProductFormModal.jsx";
+import StockQtyBadge from "../../product-variants/components/StockQtyBadge.jsx";
+import { formatStockQty } from "../../product-variants/utils/variantHelper.js";
 import {
   useFullProduct,
   useUpdateProductStatus,
@@ -1204,6 +1206,12 @@ export default function ProductViewPage() {
                     </span>
                   )}
 
+                  <StockQtyBadge
+                    item={activeVariant}
+                    unitSymbol={activeVariant.unit_code || unitSymbol}
+                    showSubline={false}
+                  />
+
                   <span
                     className={`px-2.5 py-1 rounded-lg text-[11px] font-bold ${
                       activeVariant.track_stock
@@ -1608,12 +1616,41 @@ export default function ProductViewPage() {
               </div>
             </div>
 
-            {/* Inventory Policies */}
-            <div className="p-5 rounded-2xl bg-base-200/30 border border-base-300 space-y-3">
-              <h3 className="text-xs font-bold text-base-content uppercase tracking-wider">
-                Inventory & Stock Management Settings
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+            {/* Inventory Policies & Live Stock Overview */}
+            <div className="p-5 rounded-2xl bg-base-200/30 border border-base-300 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="text-xs font-bold text-base-content uppercase tracking-wider">
+                  Inventory &amp; Stock Summary ({variants.length} Variant{variants.length === 1 ? "" : "s"})
+                </h3>
+                <StockQtyBadge item={product} unitSymbol={unitSymbol} align="right" />
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                <div className="p-3 rounded-xl bg-base-100 border border-base-300">
+                  <span className="text-[10px] font-bold uppercase text-base-content/50 block">On Hand</span>
+                  <span className="font-mono font-black text-base text-base-content mt-0.5 block">
+                    {formatStockQty(product.stock_on_hand)} {unitSymbol}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-base-100 border border-base-300">
+                  <span className="text-[10px] font-bold uppercase text-base-content/50 block">Reserved</span>
+                  <span className="font-mono font-black text-base text-warning mt-0.5 block">
+                    {formatStockQty(product.stock_reserved)} {unitSymbol}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-base-100 border border-base-300">
+                  <span className="text-[10px] font-bold uppercase text-base-content/50 block">Sellable Floor</span>
+                  <span className="font-mono font-black text-base text-primary mt-0.5 block">
+                    {formatStockQty(product.sellable_stock)} {unitSymbol}
+                  </span>
+                </div>
+                <div className="p-3 rounded-xl bg-base-100 border border-base-300">
+                  <span className="text-[10px] font-bold uppercase text-base-content/50 block">Damaged / Hold</span>
+                  <span className="font-mono font-black text-base text-error mt-0.5 block">
+                    {formatStockQty(product.damaged_stock)} {unitSymbol}
+                  </span>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs pt-2 border-t border-base-200/80">
                 <div className="flex items-center gap-2">
                   {product.is_variant_product ? (
                     <CheckCircle2 className="w-4 h-4 text-emerald-600" />
@@ -1840,6 +1877,11 @@ export default function ProductViewPage() {
                               <span>
                                 Unit: <strong className="text-base-content">{v.unit_name || unitSymbol}</strong>
                               </span>
+                              <StockQtyBadge
+                                item={v}
+                                unitSymbol={v.unit_code || unitSymbol}
+                                showSubline={false}
+                              />
                               <span
                                 className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                                   v.track_stock

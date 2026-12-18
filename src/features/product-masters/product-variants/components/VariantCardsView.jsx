@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Copy,
   Check,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import VariantThumb from "./VariantThumb.jsx";
 import BarcodePreviewBadge from "./BarcodePreviewBadge.jsx";
+import StockQtyBadge from "./StockQtyBadge.jsx";
 import {
   formatVariantName,
   formatCurrency,
@@ -248,14 +248,14 @@ export default function VariantCardsView({
                 </div>
               </div>
 
-              {/* Pricing Grid + Footer Actions */}
+              {/* Pricing & Live Stock Grid + Footer Actions */}
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="p-2.5 rounded-2xl bg-base-200/50 border border-base-300/80">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-base-content/50 block">
-                      Retail Selling
+                      Retail / MRP
                     </span>
-                    <div className="flex items-center gap-1.5 mt-0.5">
+                    <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                       <span className="font-mono font-extrabold text-sm text-base-content">
                         {retailPrice != null ? formatCurrency(retailPrice) : "Not set"}
                       </span>
@@ -263,15 +263,16 @@ export default function VariantCardsView({
                         <span className="text-[10px] font-bold text-emerald-600">{discountPct}% off</span>
                       )}
                     </div>
+                    <span className="font-mono text-[10px] text-base-content/60 block mt-0.5 truncate">
+                      {mrp != null ? `MRP ${formatCurrency(mrp, "INR", false)}` : "—"}
+                      {wholesalePrice != null ? ` · B2B ${formatCurrency(wholesalePrice, "INR", false)}` : ""}
+                    </span>
                   </div>
-                  <div className="p-2.5 rounded-2xl bg-base-200/50 border border-base-300/80">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-base-content/50 block">
-                      MRP / B2B Rate
+                  <div className="p-2.5 rounded-2xl bg-base-200/50 border border-base-300/80 flex flex-col justify-between">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-base-content/50 block mb-1">
+                      Stock Available
                     </span>
-                    <span className="font-mono font-bold text-xs text-base-content/80 mt-0.5 block">
-                      {mrp != null ? formatCurrency(mrp, "INR", false) : "—"}
-                      {wholesalePrice != null ? ` / ${formatCurrency(wholesalePrice, "INR", false)}` : ""}
-                    </span>
+                    <StockQtyBadge item={v} />
                   </div>
                 </div>
 

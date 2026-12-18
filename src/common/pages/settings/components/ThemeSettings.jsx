@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { setTheme } from "../../../../redux/ui/uiSlice.js";
-import { DAISYUI_THEMES } from "../../../components/ThemeSwitcher.jsx";
+import { DAISYUI_THEMES } from "../../../../constants/themes.js";
 import {
   Palette,
   Check,
@@ -9,7 +9,6 @@ import {
   Sun,
   Moon,
   Sparkles,
-  Sliders,
   CheckCircle2,
 } from "lucide-react";
 

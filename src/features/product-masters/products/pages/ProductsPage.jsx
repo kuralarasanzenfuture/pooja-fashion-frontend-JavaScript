@@ -7,7 +7,6 @@ import {
   RefreshCw,
   Search,
   CheckCircle2,
-  AlertCircle,
   X,
   LayoutGrid,
   Table as TableIcon,
@@ -18,8 +17,6 @@ import {
   Clock,
   Calendar,
   Sparkles,
-  DollarSign,
-  Filter,
 } from "lucide-react";
 import PageHeader from "../../../../common/components/PageHeader.jsx";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
@@ -47,7 +44,6 @@ import {
   ProductFilterDropdown,
   ProductsSkeleton,
 } from "../components/index.js";
-import { formatProductName } from "../utils/productHelper.js";
 
 const RECENT_SEARCHES_STORAGE_KEY = "pooja_fashion_recent_product_searches_v1";
 
@@ -191,6 +187,9 @@ export default function ProductsPage({ initialOpenAdd = false }) {
 
     if (stockFilter === "tracked") params.track_stock = true;
     else if (stockFilter === "untracked") params.track_stock = false;
+    else if (["in_stock", "low_stock", "out_of_stock"].includes(stockFilter)) {
+      params.stock_status = stockFilter;
+    }
 
     return params;
   }, [
@@ -593,13 +592,16 @@ export default function ProductsPage({ initialOpenAdd = false }) {
 
             {/* Stock Filter */}
             <ProductFilterDropdown
-              label="All Stock Modes"
+              label="All Stock"
               value={stockFilter}
-              minWidth="min-w-[150px]"
+              minWidth="min-w-[155px]"
               options={[
-                { value: "", label: "All Stock Modes" },
-                { value: "tracked", label: "Tracked Only", dotColor: "bg-emerald-500" },
-                { value: "untracked", label: "Non-Tracked", dotColor: "bg-amber-500" },
+                { value: "", label: "All Stock" },
+                { value: "in_stock", label: "In Stock (> 0)", dotColor: "bg-emerald-500" },
+                { value: "low_stock", label: "Low Stock (1–10)", dotColor: "bg-amber-500" },
+                { value: "out_of_stock", label: "Out of Stock (0)", dotColor: "bg-rose-500" },
+                { value: "tracked", label: "Tracked Mode", dotColor: "bg-primary" },
+                { value: "untracked", label: "Non-Tracked Mode", dotColor: "bg-base-content/40" },
               ]}
               onChange={(val) => {
                 setStockFilter(val);
@@ -619,6 +621,7 @@ export default function ProductsPage({ initialOpenAdd = false }) {
               options={[
                 { value: "product_name", label: "Product Name", icon: Package },
                 { value: "product_code", label: "Product Code", icon: Tag },
+                { value: "stock_available", label: "Stock Quantity", icon: Layers },
                 { value: "created_at", label: "Recently Created", icon: Calendar },
                 { value: "is_active", label: "Status", icon: CheckCircle2 },
               ]}

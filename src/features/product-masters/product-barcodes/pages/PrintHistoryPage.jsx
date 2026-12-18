@@ -50,10 +50,16 @@ const extractList = (resp, keys = []) => {
 };
 
 const STATUS_BADGE = {
-  completed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
-  reprinted: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+  created: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/25",
+  validating: "bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/25",
   queued: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+  submitted: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/25",
+  printing: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
+  completed: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+  partially_completed: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+  failed: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25",
   cancelled: "bg-slate-500/15 text-slate-600 dark:text-slate-300 border-slate-500/25",
+  reprinted: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/25",
 };
 
 export default function PrintHistoryPage() {
@@ -294,9 +300,14 @@ export default function PrintHistoryPage() {
           minWidth="min-w-[150px]"
           options={[
             { value: "", label: "All Status" },
+            { value: "submitted", label: "Submitted (Spooler)", dotColor: "bg-teal-500" },
             { value: "completed", label: "Completed", dotColor: "bg-emerald-500" },
-            { value: "reprinted", label: "Reprinted", dotColor: "bg-indigo-500" },
-            { value: "queued", label: "Queued", dotColor: "bg-amber-500" },
+            { value: "printing", label: "Printing", dotColor: "bg-indigo-500" },
+            { value: "partially_completed", label: "Partially Completed", dotColor: "bg-amber-500" },
+            { value: "failed", label: "Failed", dotColor: "bg-rose-500" },
+            { value: "cancelled", label: "Cancelled", dotColor: "bg-slate-400" },
+            { value: "reprinted", label: "Reprinted", dotColor: "bg-indigo-400" },
+            { value: "queued", label: "Queued", dotColor: "bg-amber-400" },
           ]}
           onChange={(val) => {
             setStatusFilter(val);
@@ -364,6 +375,11 @@ export default function PrintHistoryPage() {
                       <div className="text-[11px] text-base-content/60">
                         {job.paper_size_label} · {job.print_target === "roll" ? "Thermal Roll" : "A4 Sheet"}
                       </div>
+                      {job.printer_name && (
+                        <div className="text-[10px] font-mono text-primary mt-0.5 truncate max-w-[230px]">
+                          {job.printer_name} ({job.command_language || job.print_channel || "direct"})
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-base-content">
@@ -379,7 +395,11 @@ export default function PrintHistoryPage() {
                     <td className="py-3.5 px-4 text-right tabular-nums">
                       <span className="font-black text-sm text-base-content">{job.total_labels}</span>
                       <span className="block text-[10px] text-base-content/55">
-                        {job.total_sheets} page{job.total_sheets === 1 ? "" : "s"}
+                        {job.print_channel === "direct" && job.submitted_labels != null
+                          ? `${job.submitted_labels} sent${
+                              job.failed_labels > 0 ? ` · ${job.failed_labels} err` : ""
+                            }`
+                          : `${job.total_sheets} page${job.total_sheets === 1 ? "" : "s"}`}
                       </span>
                     </td>
                     <td className="py-3.5 px-4">
@@ -388,8 +408,18 @@ export default function PrintHistoryPage() {
                           STATUS_BADGE[job.status] || STATUS_BADGE.completed
                         }`}
                       >
-                        {job.status}
+                        {String(job.status || "").replace("_", " ")}
                       </span>
+                      {job.error_message && (
+                        <div
+                          className="tooltip tooltip-top tooltip-error block text-left"
+                          data-tip={job.error_message}
+                        >
+                          <div className="text-[10px] text-rose-600 mt-1 max-w-[180px] truncate">
+                            {job.error_message}
+                          </div>
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="flex items-center justify-end gap-1">
@@ -490,6 +520,33 @@ export default function PrintHistoryPage() {
             </div>
 
             <div className="p-6 overflow-y-auto space-y-4">
+              {inspectJob.printer_name && (
+                <div className="p-3 rounded-xl bg-base-200/50 border border-base-300 text-xs flex flex-wrap gap-4">
+                  <span>
+                    <span className="text-base-content/55">Printer:</span>{" "}
+                    <strong>{inspectJob.printer_name}</strong> ({inspectJob.printer_connection_type || "OS"})
+                  </span>
+                  <span>
+                    <span className="text-base-content/55">Channel:</span>{" "}
+                    <strong className="font-mono uppercase">{inspectJob.print_channel || "browser"}</strong>
+                  </span>
+                  <span>
+                    <span className="text-base-content/55">Submitted:</span>{" "}
+                    <strong>{inspectJob.submitted_labels ?? 0}/{inspectJob.total_labels}</strong>
+                  </span>
+                  {inspectJob.external_job_id && (
+                    <span>
+                      <span className="text-base-content/55">Spool ID:</span>{" "}
+                      <strong className="font-mono">{inspectJob.external_job_id}</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+              {inspectJob.error_message && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-xs text-rose-700 dark:text-rose-300 font-semibold">
+                  <span className="font-bold">Error:</span> {inspectJob.error_message}
+                </div>
+              )}
               {inspectJob.notes && (
                 <div className="p-3 rounded-xl bg-base-200/60 text-xs text-base-content/75">
                   <span className="font-bold">Notes:</span> {inspectJob.notes}

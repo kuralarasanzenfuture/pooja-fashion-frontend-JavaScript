@@ -5,6 +5,7 @@ const TPL_URL = "/barcode-templates";
 const LBL_URL = "/label-templates";
 const JOBS_URL = "/barcode-print-jobs";
 const SETTINGS_URL = "/barcode-settings";
+const PRINTERS_URL = "/barcode-printers";
 
 // =========================================================================
 // Product Barcodes & Generator Endpoints
@@ -175,8 +176,12 @@ export const reprintPrintJob = async (id) => {
   return response.data;
 };
 
-export const updatePrintJobStatus = async (id, status) => {
-  const response = await api.patch(`${JOBS_URL}/${id}/status`, { status });
+export const updatePrintJobStatus = async (id, statusOrPayload) => {
+  const payload =
+    typeof statusOrPayload === "string"
+      ? { status: statusOrPayload }
+      : statusOrPayload || {};
+  const response = await api.patch(`${JOBS_URL}/${id}/status`, payload);
   return response.data;
 };
 
@@ -200,6 +205,44 @@ export const saveBarcodeSettings = async (data) => {
 
 export const resetBarcodeSettings = async (data = {}) => {
   const response = await api.post(`${SETTINGS_URL}/reset`, data);
+  return response.data;
+};
+
+// =========================================================================
+// Barcode Printers (/barcode-printers)
+// =========================================================================
+export const getBarcodePrinters = async (params = {}) => {
+  const response = await api.get(PRINTERS_URL, { params });
+  return response.data;
+};
+
+export const syncDiscoveredPrinters = async (data) => {
+  const response = await api.post(`${PRINTERS_URL}/sync-discovered`, data);
+  return response.data;
+};
+
+export const createBarcodePrinter = async (data) => {
+  const response = await api.post(PRINTERS_URL, data);
+  return response.data;
+};
+
+export const updateBarcodePrinter = async (id, data) => {
+  const response = await api.put(`${PRINTERS_URL}/${id}`, data);
+  return response.data;
+};
+
+export const setDefaultBarcodePrinter = async (id) => {
+  const response = await api.post(`${PRINTERS_URL}/${id}/set-default`);
+  return response.data;
+};
+
+export const updateBarcodePrinterStatus = async (id, data) => {
+  const response = await api.patch(`${PRINTERS_URL}/${id}/status`, data);
+  return response.data;
+};
+
+export const deleteBarcodePrinter = async (id) => {
+  const response = await api.delete(`${PRINTERS_URL}/${id}`);
   return response.data;
 };
 
@@ -240,4 +283,11 @@ export default {
   getBarcodeSettings,
   saveBarcodeSettings,
   resetBarcodeSettings,
+  getBarcodePrinters,
+  syncDiscoveredPrinters,
+  createBarcodePrinter,
+  updateBarcodePrinter,
+  setDefaultBarcodePrinter,
+  updateBarcodePrinterStatus,
+  deleteBarcodePrinter,
 };

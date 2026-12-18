@@ -32,6 +32,83 @@ export const formatVariantName = (name) => {
   return String(name).trim();
 };
 
+export const formatStockQty = (qty) => {
+  const num = Number(qty ?? 0);
+  if (!Number.isFinite(num)) return "0";
+  return Number.isInteger(num)
+    ? num.toLocaleString("en-IN")
+    : num.toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 3 });
+};
+
+export const getStockStatusMeta = (entity = {}) => {
+  const trackStock = entity.track_stock !== false;
+  const available = Number(entity.stock_available ?? 0);
+  const onHand = Number(entity.stock_on_hand ?? 0);
+  const reserved = Number(entity.stock_reserved ?? 0);
+  const sellable = Number(entity.sellable_stock ?? available);
+  const damaged = Number(entity.damaged_stock ?? 0);
+  const locationsCount = Number(entity.stock_locations_count ?? 0);
+
+  if (!trackStock) {
+    return {
+      trackStock: false,
+      available,
+      onHand,
+      reserved,
+      sellable,
+      damaged,
+      locationsCount,
+      tone: "neutral",
+      label: "Untracked",
+      badgeClass: "pf-stock-pill pf-stock-pill--neutral",
+      dotClass: "bg-current opacity-65",
+    };
+  }
+  if (available <= 0) {
+    return {
+      trackStock: true,
+      available,
+      onHand,
+      reserved,
+      sellable,
+      damaged,
+      locationsCount,
+      tone: "out",
+      label: "Out of Stock",
+      badgeClass: "pf-stock-pill pf-stock-pill--out",
+      dotClass: "bg-current opacity-90",
+    };
+  }
+  if (available <= 10) {
+    return {
+      trackStock: true,
+      available,
+      onHand,
+      reserved,
+      sellable,
+      damaged,
+      locationsCount,
+      tone: "low",
+      label: "Low Stock",
+      badgeClass: "pf-stock-pill pf-stock-pill--low",
+      dotClass: "bg-current opacity-90",
+    };
+  }
+  return {
+    trackStock: true,
+    available,
+    onHand,
+    reserved,
+    sellable,
+    damaged,
+    locationsCount,
+    tone: "ok",
+    label: "In Stock",
+    badgeClass: "pf-stock-pill pf-stock-pill--ok",
+    dotClass: "bg-current opacity-95",
+  };
+};
+
 export const formatCurrency = (amount, currency = "INR", showFraction = true) => {
   if (amount === null || amount === undefined || amount === "" || isNaN(Number(amount))) {
     return "—";

@@ -1,21 +1,17 @@
-import React from "react";
 import {
-  ExternalLink,
   Copy,
   Check,
   Eye,
   Edit2,
   Trash2,
-  Building,
   Package,
   Plus,
   Layers,
-  Sparkles,
   ArrowRight,
-  TrendingUp,
   Tag,
 } from "lucide-react";
 import ProductThumb from "./ProductThumb.jsx";
+import StockQtyBadge from "../../product-variants/components/StockQtyBadge.jsx";
 import { formatProductName, formatCurrency } from "../utils/productHelper.js";
 import { Button } from "../../../../common/components/ui/buttons/index.js";
 
@@ -70,7 +66,7 @@ export default function ProductTableView({
               <th className="py-3.5 px-4 hidden lg:table-cell">Brand & Type</th>
               <th className="py-3.5 px-4 whitespace-nowrap">Price (MRP / Rep)</th>
               <th className="py-3.5 px-4 text-center whitespace-nowrap hidden sm:table-cell">Variants / Unit</th>
-              <th className="py-3.5 px-4 whitespace-nowrap hidden xl:table-cell">Stock Tracking</th>
+              <th className="py-3.5 px-4 whitespace-nowrap hidden xl:table-cell">Stock Qty</th>
               <th className="py-3.5 px-4 whitespace-nowrap">Status</th>
               <th className="py-3.5 px-5 text-right whitespace-nowrap last:rounded-tr-3xl">Actions</th>
             </tr>
@@ -88,8 +84,6 @@ export default function ProductTableView({
               const unitSymbol = product.default_unit?.symbol || product.default_unit?.name || product.unit_name || "Pcs";
               const price = product.representative_price !== undefined ? product.representative_price : null;
               const variantCount = Number(product.variant_count || 0);
-              const isVariantProduct = Boolean(product.is_variant_product);
-              const trackStock = Boolean(product.track_stock);
               const isActive = product.is_active !== undefined ? Boolean(product.is_active) : true;
               const companyName = product.company?.name || product.company_name;
 
@@ -207,18 +201,9 @@ export default function ProductTableView({
                     </div>
                   </td>
 
-                  {/* Stock Tracking */}
+                  {/* Live Stock Quantity */}
                   <td className="py-4 px-4 whitespace-nowrap hidden xl:table-cell">
-                    {trackStock ? (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/30 dark:text-emerald-300 dark:border-emerald-800/30">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                        Tracked
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-base-200 text-base-content/60 border border-base-300">
-                        Non-Tracked
-                      </span>
-                    )}
+                    <StockQtyBadge item={product} unitSymbol={unitSymbol} />
                   </td>
 
                   {/* Status Toggle (Matching Brand / Unit module) */}

@@ -56,7 +56,7 @@ import {
   VariantsSkeleton,
   BarcodePreviewBadge,
 } from "../components/index.js";
-import { formatCurrency } from "../utils/variantHelper.js";
+import { formatCurrency, formatStockQty } from "../utils/variantHelper.js";
 
 const RECENT_SEARCH_KEY = "pooja_fashion_variant_recent_searches_v1";
 
@@ -94,6 +94,7 @@ export default function ProductVariantsPage() {
   const [sizeGroupFilter, setSizeGroupFilter] = useState("");
   const [barcodeFilter, setBarcodeFilter] = useState("");
   const [priceFilter, setPriceFilter] = useState("");
+  const [stockFilter, setStockFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [sortBy, setSortBy] = useState("created_at");
   const [sortOrder, setSortOrder] = useState("desc");
@@ -170,6 +171,7 @@ export default function ProductVariantsPage() {
       size_group_id: sizeGroupFilter ? Number(sizeGroupFilter) : undefined,
       has_barcode: barcodeFilter === "yes" ? "true" : barcodeFilter === "no" ? "false" : undefined,
       has_price: priceFilter === "yes" ? "true" : priceFilter === "no" ? "false" : undefined,
+      stock_status: stockFilter || undefined,
       is_active: statusFilter === "active" ? "true" : statusFilter === "inactive" ? "false" : undefined,
       sortBy,
       sortOrder,
@@ -185,6 +187,7 @@ export default function ProductVariantsPage() {
       sizeGroupFilter,
       barcodeFilter,
       priceFilter,
+      stockFilter,
       statusFilter,
       sortBy,
       sortOrder,
@@ -222,6 +225,16 @@ export default function ProductVariantsPage() {
       (sum, v) => sum + Number(v.items_count ?? (Array.isArray(v.items) ? v.items.length : 0)),
       0
     );
+    const totalAvailableStock = variants.reduce(
+      (sum, v) => sum + Number(v.stock_available ?? 0),
+      0
+    );
+    const lowStockCount = variants.filter(
+      (v) => v.track_stock !== false && Number(v.stock_available ?? 0) > 0 && Number(v.stock_available ?? 0) <= 10
+    ).length;
+    const outOfStockCount = variants.filter(
+      (v) => v.track_stock !== false && Number(v.stock_available ?? 0) <= 0
+    ).length;
     return {
       total: pagination.total ?? variants.length,
       barcoded,
@@ -229,6 +242,9 @@ export default function ProductVariantsPage() {
       pricedCount: pricedList.length,
       avgPrice,
       totalSkus,
+      totalAvailableStock,
+      lowStockCount,
+      outOfStockCount,
     };
   }, [variants, pagination.total]);
 
@@ -385,6 +401,7 @@ export default function ProductVariantsPage() {
       sizeGroupFilter ||
       barcodeFilter ||
       priceFilter ||
+      stockFilter ||
       statusFilter
   );
 
@@ -531,8 +548,8 @@ export default function ProductVariantsPage() {
         </div>
       )}
 
-      {/* 4 KPI Summary Bento Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* 5 KPI Summary Bento Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <div className="rounded-3xl border border-base-300 bg-base-100 p-4 sm:p-5 shadow-2xs">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-bold uppercase tracking-wider text-base-content/55">
@@ -577,6 +594,23 @@ export default function ProductVariantsPage() {
           </p>
           <p className="text-[11px] text-base-content/55 mt-0.5">
             {stats.missingBarcodes === 0 ? "100% POS scan-ready" : `${stats.missingBarcodes} need auto-gen`}
+          </p>
+        </div>
+
+        <div className="rounded-3xl border border-base-300 bg-base-100 p-4 sm:p-5 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-base-content/55">
+              Stock Available
+            </span>
+            <span className="w-8 h-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
+              <Package className="w-4 h-4" />
+            </span>
+          </div>
+          <p className="text-2xl font-black font-mono text-primary mt-2">
+            {formatStockQty(stats.totalAvailableStock)}
+          </p>
+          <p className="text-[11px] text-base-content/55 mt-0.5">
+            {stats.lowStockCount} low · {stats.outOfStockCount} out in view
           </p>
         </div>
 
@@ -810,6 +844,23 @@ export default function ProductVariantsPage() {
           />
 
           <VariantFilterDropdown
+            label="All Stock"
+            value={stockFilter}
+            icon={Package}
+            minWidth="min-w-[140px]"
+            options={[
+              { value: "", label: "All Stock", icon: Package },
+              { value: "in_stock", label: "In Stock (> 0)", dotColor: "bg-emerald-500" },
+              { value: "low_stock", label: "Low Stock (1–10)", dotColor: "bg-amber-500" },
+              { value: "out_of_stock", label: "Out of Stock (0)", dotColor: "bg-rose-500" },
+            ]}
+            onChange={(val) => {
+              setStockFilter(val);
+              setPage(1);
+            }}
+          />
+
+          <VariantFilterDropdown
             label="All Statuses"
             value={statusFilter}
             minWidth="min-w-[135px]"
@@ -833,6 +884,8 @@ export default function ProductVariantsPage() {
             options={[
               { value: "created_at:desc", label: "Newest First", icon: Calendar },
               { value: "variant_name:asc", label: "Name (A → Z)", icon: Layers },
+              { value: "stock_available:desc", label: "Stock Qty (High → Low)", icon: Package },
+              { value: "stock_available:asc", label: "Stock Qty (Low → High)", icon: Package },
               { value: "selling_price:desc", label: "Retail Price (High → Low)", icon: DollarSign },
               { value: "selling_price:asc", label: "Retail Price (Low → High)", icon: DollarSign },
               { value: "mrp:desc", label: "MRP (High → Low)", icon: Tag },
@@ -862,6 +915,7 @@ export default function ProductVariantsPage() {
                 setSizeGroupFilter("");
                 setBarcodeFilter("");
                 setPriceFilter("");
+                setStockFilter("");
                 setStatusFilter("");
                 setPage(1);
               }}

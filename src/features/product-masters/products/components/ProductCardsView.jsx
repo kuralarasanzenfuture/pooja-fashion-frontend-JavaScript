@@ -1,19 +1,14 @@
-import React from "react";
 import {
-  ExternalLink,
   Copy,
   Check,
   Eye,
   Edit2,
   Trash2,
   Tag,
-  Building,
-  Package,
-  Layers,
   ArrowRight,
-  TrendingUp,
 } from "lucide-react";
 import ProductThumb from "./ProductThumb.jsx";
+import StockQtyBadge from "../../product-variants/components/StockQtyBadge.jsx";
 import { formatProductName, formatCurrency } from "../utils/productHelper.js";
 
 /**
@@ -42,14 +37,12 @@ export default function ProductCardsView({
         const id = product.id;
         const imageUrl = product.default_image || product.defaultImage;
         const categoryName = product.category?.name || product.category?.categoryName || product.category_name || product.categoryName;
-        const subcategoryName = product.subcategory?.name || product.subcategory?.subcategoryName || product.subcategory_name || product.subcategoryName;
         const brandName = product.brand?.name || product.brand?.brandName || product.brand_name || product.brandName;
         const typeName = product.product_type?.name || product.product_type?.typeName || product.type_name || product.typeName;
         const unitSymbol = product.default_unit?.symbol || product.default_unit?.name || product.unit_name || "Pcs";
         const price = product.representative_price !== undefined ? product.representative_price : null;
         const variantCount = Number(product.variant_count || 0);
         const isActive = product.is_active !== undefined ? Boolean(product.is_active) : true;
-        const companyName = product.company?.name || product.company_name;
 
         return (
           <div
@@ -143,13 +136,10 @@ export default function ProductCardsView({
                   </div>
 
                   <div className="text-right">
-                    <span className="text-[10px] text-base-content/50 font-semibold uppercase block">
-                      Inventory
+                    <span className="text-[10px] text-base-content/50 font-semibold uppercase block mb-1">
+                      Stock ({variantCount} {variantCount === 1 ? "SKU" : "SKUs"})
                     </span>
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-purple-700 dark:text-purple-300">
-                      <Layers className="w-3 h-3" />
-                      <span>{variantCount} {variantCount === 1 ? "SKU" : "SKUs"}</span>
-                    </span>
+                    <StockQtyBadge item={product} unitSymbol={unitSymbol} align="right" />
                   </div>
                 </div>
 

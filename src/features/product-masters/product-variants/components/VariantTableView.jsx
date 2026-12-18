@@ -1,4 +1,3 @@
-import React from "react";
 import {
   Copy,
   Check,
@@ -14,6 +13,7 @@ import {
 } from "lucide-react";
 import VariantThumb from "./VariantThumb.jsx";
 import BarcodePreviewBadge from "./BarcodePreviewBadge.jsx";
+import StockQtyBadge from "./StockQtyBadge.jsx";
 import {
   formatVariantName,
   formatCurrency,
@@ -71,13 +71,14 @@ export default function VariantTableView({
         <table className="w-full text-left border-collapse table-auto">
           <thead>
             <tr className="border-b border-base-300 bg-base-200/50 text-[11px] font-bold uppercase tracking-wider text-base-content/60 select-none">
-              <th className="py-3.5 px-5 first:rounded-tl-3xl">Variant & Product</th>
-              <th className="py-3.5 px-4 hidden md:table-cell">SKU & Size Matrix</th>
-              <th className="py-3.5 px-4 hidden lg:table-cell">Color / Material</th>
-              <th className="py-3.5 px-4">POS Barcode (Auto)</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Retail / MRP / Margin</th>
-              <th className="py-3.5 px-4 whitespace-nowrap">Catalog Status</th>
-              <th className="py-3.5 px-5 text-right whitespace-nowrap last:rounded-tr-3xl">Actions</th>
+              <th className="py-3.5 px-4 first:rounded-tl-3xl">Variant & Product</th>
+              <th className="py-3.5 px-3 hidden md:table-cell">SKU & Size Matrix</th>
+              <th className="py-3.5 px-3 hidden xl:table-cell">Color / Material</th>
+              <th className="py-3.5 px-3">POS Barcode (Auto)</th>
+              <th className="py-3.5 px-3 whitespace-nowrap">Retail / MRP / Margin</th>
+              <th className="py-3.5 px-3 whitespace-nowrap">Stock Qty</th>
+              <th className="py-3.5 px-3 whitespace-nowrap">Catalog Status</th>
+              <th className="py-3.5 px-4 text-right whitespace-nowrap last:rounded-tr-3xl">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-base-200 text-sm">
@@ -110,8 +111,8 @@ export default function VariantTableView({
                   style={{ animationDelay: `${Math.min(index * 20, 200)}ms` }}
                 >
                   {/* Variant & Parent Product */}
-                  <td className="py-3.5 px-5">
-                    <div className="flex items-center gap-3 min-w-[200px]">
+                  <td className="py-3.5 px-4">
+                    <div className="flex items-center gap-2.5 min-w-[175px]">
                       <VariantThumb
                         url={v.default_image}
                         name={name}
@@ -122,7 +123,7 @@ export default function VariantTableView({
                       />
                       <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold text-sm text-base-content group-hover:text-primary transition-colors truncate max-w-[200px]">
+                          <span className="font-bold text-sm text-base-content group-hover:text-primary transition-colors truncate max-w-[165px]">
                             {name}
                           </span>
                           {v.is_default && (
@@ -134,10 +135,10 @@ export default function VariantTableView({
                             </div>
                           )}
                         </div>
-                        <span className="text-xs text-base-content/65 truncate max-w-[220px]">
+                        <span className="text-xs text-base-content/65 truncate max-w-[185px]">
                           {productName}
                           {productCode && (
-                            <span className="font-mono text-[10px] text-base-content/45 ml-1.5">
+                            <span className="font-mono text-[10px] text-base-content/45 ml-1">
                               ({productCode})
                             </span>
                           )}
@@ -147,7 +148,7 @@ export default function VariantTableView({
                   </td>
 
                   {/* SKU & Sizes */}
-                  <td className="py-3.5 px-4 hidden md:table-cell">
+                  <td className="py-3.5 px-3 hidden md:table-cell">
                     <div className="flex flex-col gap-1">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono text-xs font-bold text-primary bg-primary/8 px-2 py-0.5 rounded-lg border border-primary/15">
@@ -199,7 +200,7 @@ export default function VariantTableView({
                   </td>
 
                   {/* Color & Material */}
-                  <td className="py-3.5 px-4 hidden lg:table-cell">
+                  <td className="py-3.5 px-3 hidden xl:table-cell">
                     <div className="flex flex-col gap-1">
                       {colorName ? (
                         <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-base-content">
@@ -223,7 +224,7 @@ export default function VariantTableView({
                   </td>
 
                   {/* Automatic POS Barcode */}
-                  <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+                  <td className="py-3.5 px-3" onClick={(e) => e.stopPropagation()}>
                     {v.primary_barcode ? (
                       <BarcodePreviewBadge
                         barcode={v.primary_barcode}
@@ -264,7 +265,7 @@ export default function VariantTableView({
                   </td>
 
                   {/* Pricing */}
-                  <td className="py-3.5 px-4 whitespace-nowrap">
+                  <td className="py-3.5 px-3 whitespace-nowrap">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-1.5">
                         <span className="font-mono font-extrabold text-sm text-base-content">
@@ -298,8 +299,13 @@ export default function VariantTableView({
                     </div>
                   </td>
 
+                  {/* Live Stock Quantity */}
+                  <td className="py-3.5 px-3 whitespace-nowrap">
+                    <StockQtyBadge item={v} />
+                  </td>
+
                   {/* Status Toggle (Matching ProductTableView & Brand modules) */}
-                  <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                  <td className="py-3.5 px-3 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                     <div
                       className="tooltip tooltip-top"
                       data-tip={isActive ? "Active in POS (click to deactivate)" : "Inactive (click to activate)"}
@@ -328,7 +334,7 @@ export default function VariantTableView({
 
                   {/* Actions (Application Tooltips matching ProductTableView & CategoryTableView) */}
                   <td
-                    className="py-3.5 px-5 text-right whitespace-nowrap"
+                    className="py-3.5 px-4 text-right whitespace-nowrap"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="inline-flex items-center justify-end gap-1">

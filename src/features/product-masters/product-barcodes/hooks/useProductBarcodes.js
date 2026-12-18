@@ -246,6 +246,52 @@ export const useDeletePrintJobMutation = () => {
   });
 };
 
+export const useUpdatePrintJobStatusMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...payload }) => barcodeService.updatePrintJobStatus(id, payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.barcodePrintJobs.all }),
+  });
+};
+
+// =========================================================================
+// Barcode Printers Hooks
+// =========================================================================
+export const useBarcodePrintersList = (params = {}, options = {}) => {
+  return useQuery({
+    queryKey: queryKeys.barcodePrinters.list(params),
+    queryFn: () => barcodeService.getBarcodePrinters(params),
+    ...options,
+  });
+};
+
+export const useSyncBarcodePrintersMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: barcodeService.syncDiscoveredPrinters,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.barcodePrinters.all }),
+  });
+};
+
+export const useSetDefaultBarcodePrinterMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: barcodeService.setDefaultBarcodePrinter,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: queryKeys.barcodePrinters.all });
+      queryClient.invalidateQueries({ queryKey: queryKeys.barcodeSettings.all });
+    },
+  });
+};
+
+export const useDeleteBarcodePrinterMutation = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: barcodeService.deleteBarcodePrinter,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.barcodePrinters.all }),
+  });
+};
+
 // =========================================================================
 // Barcode Settings Hooks
 // =========================================================================
