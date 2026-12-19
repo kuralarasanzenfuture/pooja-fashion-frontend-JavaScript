@@ -194,6 +194,8 @@ export const SIDEBAR_MENU_DATA = [
       { id: "emp-designations", title: "Designations", to: "/employees/designations" },
       { id: "emp-documents", title: "Employee Documents", to: "/employees/documents" },
       { id: "emp-shifts", title: "Employee Shifts", to: "/employees/shifts" },
+      { id: "emp-shift-assignments", title: "Shift Assignments", to: "/employees/shift-assignments" },
+      { id: "emp-salary-history", title: "Salary History", to: "/employees/salary-history" },
       { id: "emp-attendance", title: "Attendance", to: "/attendance" },
       { id: "emp-leave", title: "Leave Management", to: "/employees/leaves" },
       { id: "emp-reports", title: "Employee Reports", to: "/employees/reports" },

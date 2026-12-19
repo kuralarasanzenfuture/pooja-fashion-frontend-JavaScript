@@ -268,6 +268,50 @@ export const queryKeys = {
   employees: {
     all: ["employees"],
     list: (params) => ["employees", "list", params],
+    allList: (params) => ["employees", "allList", params],
+    stats: (params) => ["employees", "stats", params],
+    byCode: (companyId, code) => ["employees", "byCode", companyId, code],
+    detail: (id) => ["employees", "detail", id],
+    summary: (id, reveal = false) => ["employees", "summary", id, Boolean(reveal)],
+  },
+
+  employeeBranchAssignments: {
+    all: ["employeeBranchAssignments"],
+    list: (params) => ["employeeBranchAssignments", "list", params],
+    byEmployee: (employeeId) => ["employeeBranchAssignments", "byEmployee", employeeId],
+    detail: (id) => ["employeeBranchAssignments", "detail", id],
+  },
+
+  employeeEmergencyContacts: {
+    all: ["employeeEmergencyContacts"],
+    list: (params) => ["employeeEmergencyContacts", "list", params],
+    byEmployee: (employeeId) => ["employeeEmergencyContacts", "byEmployee", employeeId],
+    detail: (id) => ["employeeEmergencyContacts", "detail", id],
+  },
+
+  employeeBankAccounts: {
+    all: ["employeeBankAccounts"],
+    list: (params) => ["employeeBankAccounts", "list", params],
+    byEmployee: (employeeId, reveal = false) => [
+      "employeeBankAccounts",
+      "byEmployee",
+      employeeId,
+      Boolean(reveal),
+    ],
+    detail: (id) => ["employeeBankAccounts", "detail", id],
+  },
+
+  employeeDocuments: {
+    all: ["employeeDocuments"],
+    types: ["employeeDocuments", "types"],
+    list: (params) => ["employeeDocuments", "list", params],
+    byEmployee: (employeeId, reveal = false) => [
+      "employeeDocuments",
+      "byEmployee",
+      employeeId,
+      Boolean(reveal),
+    ],
+    detail: (id) => ["employeeDocuments", "detail", id],
   },
 
   companies: {
@@ -593,6 +637,51 @@ export const queryKeys = {
     monthlyComparison: (params) => ["dashboard", "monthlyComparison", params],
     paymentMethods: (params) => ["dashboard", "paymentMethods", params],
     categories: (params) => ["dashboard", "categories", params],
+  },
+
+  departments: {
+    all: ["departments"],
+    list: (params) => ["departments", "list", params],
+    allList: (params) => ["departments", "allList", params],
+    stats: (params) => ["departments", "stats", params],
+    detail: (id) => ["departments", "detail", id],
+  },
+
+  employeeDesignations: {
+    all: ["employeeDesignations"],
+    list: (params) => ["employeeDesignations", "list", params],
+    allList: (params) => ["employeeDesignations", "allList", params],
+    stats: (params) => ["employeeDesignations", "stats", params],
+    byDepartment: (departmentId) => ["employeeDesignations", "byDepartment", departmentId],
+    detail: (id) => ["employeeDesignations", "detail", id],
+  },
+
+  employeeShifts: {
+    all: ["employeeShifts"],
+    list: (params) => ["employeeShifts", "list", params],
+    allList: (params) => ["employeeShifts", "allList", params],
+    stats: (params) => ["employeeShifts", "stats", params],
+    detail: (id) => ["employeeShifts", "detail", id],
+  },
+
+  employeeShiftAssignments: {
+    all: ["employeeShiftAssignments"],
+    list: (params) => ["employeeShiftAssignments", "list", params],
+    allList: (params) => ["employeeShiftAssignments", "allList", params],
+    stats: (params) => ["employeeShiftAssignments", "stats", params],
+    byEmployee: (employeeId) => ["employeeShiftAssignments", "byEmployee", employeeId],
+    byShift: (shiftId) => ["employeeShiftAssignments", "byShift", shiftId],
+    detail: (id) => ["employeeShiftAssignments", "detail", id],
+  },
+
+  employeeSalaryHistory: {
+    all: ["employeeSalaryHistory"],
+    list: (params) => ["employeeSalaryHistory", "list", params],
+    allList: (params) => ["employeeSalaryHistory", "allList", params],
+    stats: (params) => ["employeeSalaryHistory", "stats", params],
+    byEmployee: (employeeId) => ["employeeSalaryHistory", "byEmployee", employeeId],
+    currentByEmployee: (employeeId) => ["employeeSalaryHistory", "currentByEmployee", employeeId],
+    detail: (id) => ["employeeSalaryHistory", "detail", id],
   },
 };
 

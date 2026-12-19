@@ -80,6 +80,16 @@ export const ROUTES = {
   STOCK_RESERVATIONS: "/stock/reservations",
 
   EMPLOYEES: "/employees",
+  EMPLOYEE_NEW: "/employees/new",
+  EMPLOYEE_EDIT: "/employees/edit/:id",
+  EMPLOYEE_VIEW: "/employees/:id",
+  EMPLOYEE_VIEW_ALT: "/employees/view/:id",
+  EMPLOYEE_DEPARTMENTS: "/employees/departments",
+  EMPLOYEE_DESIGNATIONS: "/employees/designations",
+  EMPLOYEE_DOCUMENTS: "/employees/documents",
+  EMPLOYEE_SHIFTS: "/employees/shifts",
+  EMPLOYEE_SHIFT_ASSIGNMENTS: "/employees/shift-assignments",
+  EMPLOYEE_SALARY_HISTORY: "/employees/salary-history",
 
   ATTENDANCE: "/attendance",
 

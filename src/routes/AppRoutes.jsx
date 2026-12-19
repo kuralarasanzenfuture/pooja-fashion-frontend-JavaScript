@@ -124,6 +124,17 @@ import {
   SalesReturnsPage,
   SalesExchangesPage,
 } from "../features/pos/index.js";
+import {
+  DepartmentsPage,
+  DesignationsPage,
+  EmployeesPage,
+  EmployeeFormPage,
+  EmployeeViewPage,
+  EmployeeDocumentsPage,
+  EmployeeShiftsPage,
+  ShiftAssignmentsPage,
+  SalaryHistoryPage,
+} from "../features/employees/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
@@ -250,16 +261,22 @@ export default function AppRoutes() {
           <Route path={ROUTES.SUPPLIER_VIEW} element={<SupplierViewPage />} />
           <Route path={ROUTES.SUPPLIER_VIEW_ALT} element={<SupplierViewPage />} />
           <Route path="/suppliers/view/:id" element={<SupplierViewPage />} />
-          <Route
-            path={ROUTES.EMPLOYEES}
-            element={
-              <ModulePlaceholder
-                title="Shop Staff & Sales Associates"
-                description="Manage store employees, sales commission rates, and shifts."
-                moduleName="Employee"
-              />
-            }
-          />
+          <Route path={ROUTES.EMPLOYEES} element={<EmployeesPage />} />
+          <Route path={ROUTES.EMPLOYEE_NEW} element={<EmployeeFormPage mode="create" />} />
+          <Route path={ROUTES.EMPLOYEE_EDIT} element={<EmployeeFormPage mode="edit" />} />
+          <Route path={ROUTES.EMPLOYEE_DEPARTMENTS} element={<DepartmentsPage />} />
+          <Route path="/departments" element={<DepartmentsPage />} />
+          <Route path={ROUTES.EMPLOYEE_DESIGNATIONS} element={<DesignationsPage />} />
+          <Route path="/designations" element={<DesignationsPage />} />
+          <Route path={ROUTES.EMPLOYEE_DOCUMENTS} element={<EmployeeDocumentsPage />} />
+          <Route path={ROUTES.EMPLOYEE_SHIFTS} element={<EmployeeShiftsPage />} />
+          <Route path="/shifts" element={<EmployeeShiftsPage />} />
+          <Route path={ROUTES.EMPLOYEE_SHIFT_ASSIGNMENTS} element={<ShiftAssignmentsPage />} />
+          <Route path="/shift-assignments" element={<ShiftAssignmentsPage />} />
+          <Route path={ROUTES.EMPLOYEE_SALARY_HISTORY} element={<SalaryHistoryPage />} />
+          <Route path="/salary-history" element={<SalaryHistoryPage />} />
+          <Route path={ROUTES.EMPLOYEE_VIEW} element={<EmployeeViewPage />} />
+          <Route path={ROUTES.EMPLOYEE_VIEW_ALT} element={<EmployeeViewPage />} />
           <Route
             path={ROUTES.ATTENDANCE}
             element={
