@@ -17,6 +17,7 @@ import {
   Calendar,
   CalendarClock,
   IndianRupee,
+  Clock,
   AlertCircle,
   Camera,
   Trash2,
@@ -37,6 +38,7 @@ import EmployeeStatusModal from "../components/EmployeeStatusModal.jsx";
 import EmployeeWizardModal from "../components/wizard/EmployeeWizardModal.jsx";
 import EmployeeBranchesTab from "../components/profile/EmployeeBranchesTab.jsx";
 import EmployeeShiftsTab from "../components/profile/EmployeeShiftsTab.jsx";
+import EmployeeAttendanceTab from "../components/profile/EmployeeAttendanceTab.jsx";
 import EmployeeSalaryTab from "../components/profile/EmployeeSalaryTab.jsx";
 import EmployeeContactsTab from "../components/profile/EmployeeContactsTab.jsx";
 import EmployeeBanksTab from "../components/profile/EmployeeBanksTab.jsx";
@@ -306,6 +308,7 @@ export default function EmployeeViewPage() {
           { id: "overview", icon: User, label: "Overview" },
           { id: "branches", icon: MapPin, label: `Branches (${branches.length})` },
           { id: "shifts", icon: CalendarClock, label: `Shifts (${shiftAssignments.length})` },
+          { id: "attendance", icon: Clock, label: "Attendance & Logs" },
           { id: "salary", icon: IndianRupee, label: `Salary (${salaryHistory.length})` },
           { id: "contacts", icon: PhoneCall, label: `Emergency Contacts (${contacts.length})` },
           { id: "banks", icon: Landmark, label: `Bank Accounts (${banks.length})` },
@@ -461,6 +464,10 @@ export default function EmployeeViewPage() {
             shiftAssignments={shiftAssignments}
             onChanged={refetch}
           />
+        )}
+
+        {activeTab === "attendance" && (
+          <EmployeeAttendanceTab employee={employee} onChanged={refetch} />
         )}
 
         {activeTab === "salary" && (

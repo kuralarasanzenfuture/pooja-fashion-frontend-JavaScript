@@ -39,7 +39,7 @@ import {
   extractList,
   extractEmployeeError,
   getShiftTheme,
-  formatTime12h,
+  formatTimeRangeBoth,
 } from "../../shared/utils/employeeHelper.js";
 import {
   EmployeeSearchBar,
@@ -516,7 +516,7 @@ export default function EmployeeShiftsPage() {
               <div>
                 <div className="font-bold text-base-content">{item.name}</div>
                 <div className="text-[11px] text-base-content/60 font-mono mt-0.5">
-                  {formatTime12h(item.startTime)} – {formatTime12h(item.endTime)} &bull;{" "}
+                  {formatTimeRangeBoth(item.startTime, item.endTime)} &bull;{" "}
                   {item.breakMinutes}m break &bull; {item.graceMinutes}m grace
                 </div>
               </div>

@@ -2,6 +2,7 @@ import { Clock, Building, Users, Eye, Edit2, Trash2, Coffee, Timer } from "lucid
 import {
   getShiftTheme,
   formatTime12h,
+  formatTime24h,
   calculateShiftNetMinutes,
   formatDurationMinutes,
 } from "../../shared/utils/employeeHelper.js";
@@ -112,6 +113,9 @@ export default function ShiftCardsView({
                   </span>
                   <span className="font-mono font-bold text-base-content mt-0.5 block">
                     {formatTime12h(shift.start_time)} – {formatTime12h(shift.end_time)}
+                  </span>
+                  <span className="font-mono text-[10.5px] font-medium text-base-content/55 block">
+                    24h: {formatTime24h(shift.start_time)} – {formatTime24h(shift.end_time)}
                   </span>
                 </div>
                 <button

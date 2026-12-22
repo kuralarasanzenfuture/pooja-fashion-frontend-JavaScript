@@ -134,6 +134,9 @@ import {
   EmployeeShiftsPage,
   ShiftAssignmentsPage,
   SalaryHistoryPage,
+  EmployeeAttendancePage,
+  EmployeeDashboardPage,
+  AttendanceReportsPage,
 } from "../features/employees/index.js";
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
@@ -279,13 +282,35 @@ export default function AppRoutes() {
           <Route path={ROUTES.EMPLOYEE_VIEW_ALT} element={<EmployeeViewPage />} />
           <Route
             path={ROUTES.ATTENDANCE}
-            element={
-              <ModulePlaceholder
-                title="Staff Daily Attendance"
-                description="Track store staff attendance, clock-in, leaves, and payroll."
-                moduleName="Attendance Record"
-              />
-            }
+            element={<EmployeeAttendancePage key="att-daily" defaultTab="attendance" />}
+          />
+          <Route
+            path={ROUTES.EMPLOYEE_ATTENDANCE}
+            element={<EmployeeAttendancePage key="emp-att-daily" defaultTab="attendance" />}
+          />
+          <Route
+            path={ROUTES.EMPLOYEE_ATTENDANCE_LOGS}
+            element={<EmployeeAttendancePage key="emp-att-logs" defaultTab="logs" />}
+          />
+          <Route
+            path="/attendance-logs"
+            element={<EmployeeAttendancePage key="att-logs-alias" defaultTab="logs" />}
+          />
+          <Route
+            path={ROUTES.EMPLOYEE_DASHBOARD}
+            element={<EmployeeDashboardPage />}
+          />
+          <Route
+            path={ROUTES.EMPLOYEE_ATTENDANCE_REPORTS}
+            element={<AttendanceReportsPage />}
+          />
+          <Route
+            path={ROUTES.EMPLOYEE_REPORTS}
+            element={<AttendanceReportsPage />}
+          />
+          <Route
+            path="/attendance-reports"
+            element={<AttendanceReportsPage />}
           />
           <Route
             path={ROUTES.REPORTS}

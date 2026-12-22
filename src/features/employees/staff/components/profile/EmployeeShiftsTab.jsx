@@ -16,7 +16,7 @@ import {
 import {
   extractEmployeeError,
   formatDate,
-  formatTime12h,
+  formatTimeRangeBoth,
   getShiftTheme,
 } from "../../../shared/utils/employeeHelper.js";
 
@@ -136,7 +136,7 @@ export default function EmployeeShiftsTab({
                       </div>
                       {(sa.start_time || sa.end_time) && (
                         <p className="font-mono text-xs font-bold text-primary mt-1">
-                          {formatTime12h(sa.start_time)} – {formatTime12h(sa.end_time)}
+                          {formatTimeRangeBoth(sa.start_time, sa.end_time)}
                         </p>
                       )}
                     </div>

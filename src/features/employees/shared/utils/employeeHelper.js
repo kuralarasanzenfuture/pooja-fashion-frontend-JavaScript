@@ -4,7 +4,7 @@ import environment from "../../../../config/environment.js";
  * Employee Management Constants, Helpers, Presets & Theme Palettes
  * Mirrors backend modules/employeeManagement/* (departments, designations, employees,
  * branchAssignments, emergencyContacts, bankAccounts, documents, shifts, shiftAssignments,
- * salaryHistory).
+ * salaryHistory, employeeAttendance, employeeAttendanceLogs).
  */
 
 export const DEFAULT_DEPARTMENT_PRESETS = Object.freeze([
@@ -329,6 +329,117 @@ export const SALARY_TYPE_META = {
   },
 };
 
+export const ATTENDANCE_STATUSES = [
+  "present",
+  "late",
+  "half_day",
+  "absent",
+  "leave",
+  "holiday",
+  "week_off",
+];
+
+export const ATTENDANCE_MANUAL_ENTRY_STATUSES = ["leave", "holiday", "week_off", "absent"];
+
+export const ATTENDANCE_STATUS_META = {
+  present: {
+    label: "Present",
+    dot: "bg-emerald-500",
+    badge:
+      "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40",
+  },
+  late: {
+    label: "Late",
+    dot: "bg-amber-500",
+    badge:
+      "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40",
+  },
+  half_day: {
+    label: "Half Day",
+    dot: "bg-orange-500",
+    badge:
+      "bg-orange-50 text-orange-700 border-orange-200/80 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/40",
+  },
+  absent: {
+    label: "Absent",
+    dot: "bg-rose-500",
+    badge:
+      "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40",
+  },
+  leave: {
+    label: "On Leave",
+    dot: "bg-sky-500",
+    badge:
+      "bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/40",
+  },
+  holiday: {
+    label: "Holiday",
+    dot: "bg-indigo-500",
+    badge:
+      "bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/40",
+  },
+  week_off: {
+    label: "Week Off",
+    dot: "bg-slate-400",
+    badge:
+      "bg-slate-100 text-slate-700 border-slate-300/80 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700",
+  },
+};
+
+export const ATTENDANCE_EVENTS = ["check_in", "check_out", "break_start", "break_end"];
+
+export const ATTENDANCE_EVENT_META = {
+  check_in: {
+    label: "Check In",
+    dot: "bg-emerald-500",
+    badge:
+      "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40",
+  },
+  check_out: {
+    label: "Check Out",
+    dot: "bg-rose-500",
+    badge:
+      "bg-rose-50 text-rose-700 border-rose-200/80 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800/40",
+  },
+  break_start: {
+    label: "Break Start",
+    dot: "bg-amber-500",
+    badge:
+      "bg-amber-50 text-amber-700 border-amber-200/80 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/40",
+  },
+  break_end: {
+    label: "Break End",
+    dot: "bg-sky-500",
+    badge:
+      "bg-sky-50 text-sky-700 border-sky-200/80 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800/40",
+  },
+};
+
+export const ATTENDANCE_SOURCES = ["manual", "biometric", "rfid", "mobile", "web"];
+
+export const ATTENDANCE_SOURCE_META = {
+  manual: {
+    label: "Manual",
+    badge: "bg-slate-100 text-slate-700 border-slate-300/80 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700",
+  },
+  biometric: {
+    label: "Biometric",
+    badge: "bg-violet-50 text-violet-700 border-violet-200/80 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/40",
+  },
+  rfid: {
+    label: "RFID",
+    badge: "bg-cyan-50 text-cyan-700 border-cyan-200/80 dark:bg-cyan-950/40 dark:text-cyan-300 dark:border-cyan-800/40",
+  },
+  mobile: {
+    label: "Mobile",
+    badge: "bg-indigo-50 text-indigo-700 border-indigo-200/80 dark:bg-indigo-950/40 dark:text-indigo-300 dark:border-indigo-800/40",
+  },
+  web: {
+    label: "Web",
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200/80 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/40",
+  },
+};
+
 export const EMPLOYEE_CODE_BADGE_CLASS =
   "bg-gradient-to-r from-primary/12 via-violet-500/12 to-indigo-500/12 text-primary border border-primary/25 shadow-2xs dark:from-primary/20 dark:via-violet-950/50 dark:to-indigo-950/50 dark:text-violet-200 dark:border-violet-700/50";
 
@@ -648,16 +759,86 @@ export const formatCurrencyINR = (value, fallback = "—") => {
   }).format(num);
 };
 
+const parseTimeParts = (timeStr) => {
+  if (timeStr === null || timeStr === undefined || timeStr === "") return null;
+  const raw = String(timeStr).trim();
+  if (!raw) return null;
+
+  const amPmMatch = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)$/i);
+  if (amPmMatch) {
+    let h24 = Number(amPmMatch[1]);
+    const minsNum = Number(amPmMatch[2]);
+    const period = amPmMatch[3].toUpperCase();
+    if (
+      !Number.isFinite(h24) ||
+      h24 < 1 ||
+      h24 > 12 ||
+      !Number.isFinite(minsNum) ||
+      minsNum < 0 ||
+      minsNum > 59
+    ) {
+      return null;
+    }
+    if (period === "AM" && h24 === 12) h24 = 0;
+    if (period === "PM" && h24 !== 12) h24 += 12;
+    return {
+      h24,
+      mins: String(minsNum).padStart(2, "0"),
+    };
+  }
+
+  const match24 = raw.match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+  if (!match24) return null;
+  const h24 = Number(match24[1]);
+  const minsNum = Number(match24[2]);
+  if (
+    !Number.isFinite(h24) ||
+    h24 < 0 ||
+    h24 > 23 ||
+    !Number.isFinite(minsNum) ||
+    minsNum < 0 ||
+    minsNum > 59
+  ) {
+    return null;
+  }
+  return {
+    h24,
+    mins: String(minsNum).padStart(2, "0"),
+  };
+};
+
+export const formatTime24h = (timeStr, fallback = "—") => {
+  if (!timeStr) return fallback;
+  const parsed = parseTimeParts(timeStr);
+  if (!parsed) return String(timeStr);
+  return `${String(parsed.h24).padStart(2, "0")}:${parsed.mins}`;
+};
+
 export const formatTime12h = (timeStr, fallback = "—") => {
   if (!timeStr) return fallback;
-  const match = String(timeStr).trim().match(/^(\d{1,2}):(\d{2})/);
-  if (!match) return String(timeStr);
-  const h24 = Number(match[1]);
-  const mins = match[2];
-  if (!Number.isFinite(h24) || h24 < 0 || h24 > 23) return String(timeStr);
-  const period = h24 >= 12 ? "PM" : "AM";
-  const h12 = h24 % 12 || 12;
-  return `${String(h12).padStart(2, "0")}:${mins} ${period}`;
+  const parsed = parseTimeParts(timeStr);
+  if (!parsed) return String(timeStr);
+  const period = parsed.h24 >= 12 ? "PM" : "AM";
+  const h12 = parsed.h24 % 12 || 12;
+  return `${String(h12).padStart(2, "0")}:${parsed.mins} ${period}`;
+};
+
+export const formatTimeBoth = (timeStr, fallback = "—") => {
+  if (!timeStr) return fallback;
+  const parsed = parseTimeParts(timeStr);
+  if (!parsed) return String(timeStr);
+  const t12 = formatTime12h(timeStr, fallback);
+  const t24 = formatTime24h(timeStr, fallback);
+  return `${t12} (${t24})`;
+};
+
+export const formatTimeRangeBoth = (startTime, endTime, fallback = "—") => {
+  if (!startTime && !endTime) return fallback;
+  const s12 = startTime ? formatTime12h(startTime, "—") : "—";
+  const e12 = endTime ? formatTime12h(endTime, "—") : "—";
+  const s24 = startTime ? formatTime24h(startTime, "—") : "—";
+  const e24 = endTime ? formatTime24h(endTime, "—") : "—";
+  return `${s12} – ${e12} (${s24} – ${e24})`;
 };
 
 export const calculateShiftNetMinutes = (startTime, endTime, breakMinutes = 0) => {
@@ -687,4 +868,280 @@ export const formatDurationMinutes = (totalMinutes, fallback = "—") => {
   if (h === 0) return `${m}m`;
   if (m === 0) return `${h}h`;
   return `${h}h ${m}m`;
+};
+
+export const ATTENDANCE_MATRIX_STATUS_CONFIG = {
+  P: {
+    code: "P",
+    status: "present",
+    label: "Present",
+    legendBg: "bg-emerald-500 text-white",
+    legendPill:
+      "border-emerald-200/80 bg-emerald-50/70 text-emerald-800 dark:border-emerald-800/50 dark:bg-emerald-950/35 dark:text-emerald-200",
+    cellBg:
+      "bg-emerald-50 text-emerald-700 border-emerald-200/80 hover:border-emerald-400 dark:bg-emerald-950/45 dark:text-emerald-300 dark:border-emerald-800/50",
+    badgeBg: "bg-emerald-500 text-white",
+    textCol: "text-emerald-600 dark:text-emerald-400",
+  },
+  A: {
+    code: "A",
+    status: "absent",
+    label: "Absent",
+    legendBg: "bg-rose-500 text-white",
+    legendPill:
+      "border-rose-200/80 bg-rose-50/70 text-rose-800 dark:border-rose-800/50 dark:bg-rose-950/35 dark:text-rose-200",
+    cellBg:
+      "bg-rose-50 text-rose-700 border-rose-200/80 hover:border-rose-400 dark:bg-rose-950/45 dark:text-rose-300 dark:border-rose-800/50",
+    badgeBg: "bg-rose-500 text-white",
+    textCol: "text-rose-600 dark:text-rose-400",
+  },
+  L: {
+    code: "L",
+    status: "late",
+    label: "Late",
+    legendBg: "bg-amber-500 text-white",
+    legendPill:
+      "border-amber-200/80 bg-amber-50/70 text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/35 dark:text-amber-200",
+    cellBg:
+      "bg-amber-50 text-amber-700 border-amber-200/80 hover:border-amber-400 dark:bg-amber-950/45 dark:text-amber-300 dark:border-amber-800/50",
+    badgeBg: "bg-amber-500 text-white",
+    textCol: "text-amber-600 dark:text-amber-400",
+  },
+  HD: {
+    code: "HD",
+    status: "half_day",
+    label: "Half Day",
+    legendBg: "bg-violet-500 text-white",
+    legendPill:
+      "border-violet-200/80 bg-violet-50/70 text-violet-800 dark:border-violet-800/50 dark:bg-violet-950/35 dark:text-violet-200",
+    cellBg:
+      "bg-violet-50 text-violet-700 border-violet-200/80 hover:border-violet-400 dark:bg-violet-950/45 dark:text-violet-300 dark:border-violet-800/50",
+    badgeBg: "bg-violet-500 text-white",
+    textCol: "text-violet-600 dark:text-violet-400",
+  },
+  LV: {
+    code: "LV",
+    status: "leave",
+    label: "Leave",
+    legendBg: "bg-indigo-600 text-white",
+    legendPill:
+      "border-indigo-200/80 bg-indigo-50/70 text-indigo-800 dark:border-indigo-800/50 dark:bg-indigo-950/35 dark:text-indigo-200",
+    cellBg:
+      "bg-indigo-50 text-indigo-700 border-indigo-200/80 hover:border-indigo-400 dark:bg-indigo-950/45 dark:text-indigo-300 dark:border-indigo-800/50",
+    badgeBg: "bg-indigo-600 text-white",
+    textCol: "text-indigo-600 dark:text-indigo-400",
+  },
+  H: {
+    code: "H",
+    status: "holiday",
+    label: "Holiday",
+    legendBg: "bg-cyan-500 text-white",
+    legendPill:
+      "border-cyan-200/80 bg-cyan-50/70 text-cyan-800 dark:border-cyan-800/50 dark:bg-cyan-950/35 dark:text-cyan-200",
+    cellBg:
+      "bg-cyan-50 text-cyan-700 border-cyan-200/80 hover:border-cyan-400 dark:bg-cyan-950/45 dark:text-cyan-300 dark:border-cyan-800/50",
+    badgeBg: "bg-cyan-500 text-white",
+    textCol: "text-cyan-600 dark:text-cyan-400",
+  },
+  WO: {
+    code: "WO",
+    status: "week_off",
+    label: "Week Off",
+    legendBg: "bg-slate-500 text-white",
+    legendPill:
+      "border-slate-300/80 bg-slate-100/70 text-slate-700 dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-200",
+    cellBg:
+      "bg-slate-100 text-slate-700 border-slate-300/80 hover:border-slate-400 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700",
+    badgeBg: "bg-slate-500 text-white",
+    textCol: "text-slate-600 dark:text-slate-400",
+  },
+  "-": {
+    code: "-",
+    status: "unrecorded",
+    label: "Unrecorded",
+    legendBg: "bg-base-200 text-base-content/60",
+    legendPill: "border-base-300 bg-base-100 text-base-content/60",
+    cellBg:
+      "bg-base-200/75 text-base-content/40 border-transparent hover:border-primary/40 hover:text-primary",
+    badgeBg: "bg-base-200 text-base-content/60",
+    textCol: "text-base-content/50",
+  },
+};
+
+export const ATTENDANCE_MATRIX_LEGEND = ["P", "A", "L", "HD", "LV", "H", "WO", "-"];
+
+export const mapAttendanceStatusToCode = (status) => {
+  switch (String(status || "").toLowerCase()) {
+    case "present":
+      return "P";
+    case "absent":
+      return "A";
+    case "late":
+      return "L";
+    case "half_day":
+    case "half-day":
+      return "HD";
+    case "leave":
+      return "LV";
+    case "holiday":
+      return "H";
+    case "week_off":
+    case "week-off":
+    case "weekoff":
+      return "WO";
+    default:
+      return "-";
+  }
+};
+
+export const resolveEmployeeAutoBranch = ({
+  employee = null,
+  summaryEmployee = null,
+  shiftAssignments = [],
+  branches = [],
+} = {}) => {
+  const branchAssignments = Array.isArray(summaryEmployee?.branch_assignments)
+    ? summaryEmployee.branch_assignments
+    : [];
+  const activeBranches = branchAssignments
+    .filter((b) => b && (b.assignment_status === "active" || !b.assignment_status))
+    .sort((a, b) => {
+      const pDiff = (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0);
+      if (pDiff !== 0) return pDiff;
+      const dDiff = String(b.effective_from || "").localeCompare(String(a.effective_from || ""));
+      if (dDiff !== 0) return dDiff;
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+
+  if (activeBranches.length > 0 && activeBranches[0].branch_id) {
+    const top = activeBranches[0];
+    return {
+      branchId: String(top.branch_id),
+      branchName: top.branch_name || "",
+      branchCode: top.branch_code || "",
+      source: top.is_primary ? "primary" : "assignment",
+    };
+  }
+
+  const emp = summaryEmployee || employee;
+  if (emp?.primary_branch_id || employee?.primary_branch_id) {
+    return {
+      branchId: String(emp?.primary_branch_id || employee?.primary_branch_id),
+      branchName: emp?.primary_branch_name || employee?.primary_branch_name || "",
+      branchCode: emp?.primary_branch_code || employee?.primary_branch_code || "",
+      source: "primary",
+    };
+  }
+
+  const mergedShifts =
+    Array.isArray(shiftAssignments) && shiftAssignments.length > 0
+      ? shiftAssignments
+      : Array.isArray(summaryEmployee?.shift_assignments)
+      ? summaryEmployee.shift_assignments
+      : [];
+  const activeShiftWithBranch = mergedShifts
+    .filter((sa) => sa && sa.assignment_status === "active" && sa.branch_id)
+    .sort((a, b) => {
+      const dDiff = String(b.effective_from || "").localeCompare(String(a.effective_from || ""));
+      if (dDiff !== 0) return dDiff;
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+
+  if (activeShiftWithBranch.length > 0) {
+    const sa = activeShiftWithBranch[0];
+    return {
+      branchId: String(sa.branch_id),
+      branchName: sa.branch_name || "",
+      branchCode: sa.branch_code || "",
+      source: "shift",
+    };
+  }
+
+  if (Array.isArray(branches) && branches.length === 1 && branches[0]?.id) {
+    return {
+      branchId: String(branches[0].id),
+      branchName: branches[0].branch_name || branches[0].branchName || "",
+      branchCode: branches[0].branch_code || branches[0].branchCode || "",
+      source: "single",
+    };
+  }
+
+  return { branchId: "", branchName: "", branchCode: "", source: null };
+};
+
+export const resolveEmployeeAutoShift = ({
+  summaryEmployee = null,
+  shiftAssignments = [],
+  shifts = [],
+  attendanceDate = "",
+  branchId = "",
+} = {}) => {
+  const byId = new Map();
+  [
+    ...(Array.isArray(summaryEmployee?.shift_assignments) ? summaryEmployee.shift_assignments : []),
+    ...(Array.isArray(shiftAssignments) ? shiftAssignments : []),
+  ].forEach((sa) => {
+    if (sa && sa.assignment_status === "active" && sa.shift_id) {
+      byId.set(String(sa.id || `${sa.shift_id}-${sa.effective_from}`), sa);
+    }
+  });
+
+  const activeAssignments = Array.from(byId.values());
+  const targetDate = String(attendanceDate || "").slice(0, 10);
+
+  const sortAssignments = (arr) =>
+    [...arr].sort((a, b) => {
+      const aBranchMatch = branchId && String(a.branch_id) === String(branchId) ? 1 : 0;
+      const bBranchMatch = branchId && String(b.branch_id) === String(branchId) ? 1 : 0;
+      if (bBranchMatch !== aBranchMatch) return bBranchMatch - aBranchMatch;
+      const dDiff = String(b.effective_from || "").localeCompare(String(a.effective_from || ""));
+      if (dDiff !== 0) return dDiff;
+      return Number(b.id || 0) - Number(a.id || 0);
+    });
+
+  const dateMatched = targetDate
+    ? activeAssignments.filter(
+        (sa) =>
+          (!sa.effective_from || sa.effective_from <= targetDate) &&
+          (!sa.effective_to || sa.effective_to >= targetDate)
+      )
+    : activeAssignments;
+
+  const pickedAssignment =
+    dateMatched.length > 0
+      ? sortAssignments(dateMatched)[0]
+      : activeAssignments.length > 0
+      ? sortAssignments(activeAssignments)[0]
+      : null;
+
+  if (pickedAssignment) {
+    const shiftFromList = shifts.find((s) => String(s.id) === String(pickedAssignment.shift_id));
+    const mergedShift = shiftFromList || {
+      id: pickedAssignment.shift_id,
+      shift_name: pickedAssignment.shift_name,
+      shift_code: pickedAssignment.shift_code,
+      start_time: pickedAssignment.start_time,
+      end_time: pickedAssignment.end_time,
+    };
+    return {
+      shiftId: String(pickedAssignment.shift_id),
+      shift: mergedShift,
+      assignment: pickedAssignment,
+      exactDate: dateMatched.length > 0,
+      source: dateMatched.length > 0 ? "assigned" : "active_assignment",
+    };
+  }
+
+  const activeShifts = Array.isArray(shifts) ? shifts.filter((s) => s && s.is_active !== false) : [];
+  if (activeShifts.length === 1 && activeShifts[0]?.id) {
+    return {
+      shiftId: String(activeShifts[0].id),
+      shift: activeShifts[0],
+      assignment: null,
+      exactDate: false,
+      source: "single",
+    };
+  }
+
+  return { shiftId: "", shift: null, assignment: null, exactDate: false, source: null };
 };

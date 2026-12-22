@@ -5,4 +5,7 @@ export * from "./documents/index.js";
 export * from "./shifts/index.js";
 export * from "./shift-assignments/index.js";
 export * from "./salary-history/index.js";
+export * from "./attendance/index.js";
+export * from "./dashboard/index.js";
+export * from "./attendance-reports/index.js";
 export * from "./shared/index.js";

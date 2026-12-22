@@ -11,6 +11,7 @@ import {
   EMPLOYEE_CODE_BADGE_CLASS,
   formatDate,
   formatTime12h,
+  formatTime24h,
   getShiftTheme,
 } from "../../shared/utils/employeeHelper.js";
 import {
@@ -111,9 +112,14 @@ export default function ShiftAssignmentsTable({
                         </span>
                       </div>
                       {(row.start_time || row.end_time) && (
-                        <span className="block font-mono text-[11px] text-base-content/65 mt-1">
-                          {formatTime12h(row.start_time)} – {formatTime12h(row.end_time)}
-                        </span>
+                        <div className="font-mono text-[11px] text-base-content/70 mt-1 leading-tight">
+                          <span>
+                            {formatTime12h(row.start_time)} – {formatTime12h(row.end_time)}
+                          </span>
+                          <span className="block text-[10px] text-base-content/50 mt-0.5">
+                            24h: {formatTime24h(row.start_time)} – {formatTime24h(row.end_time)}
+                          </span>
+                        </div>
                       )}
                     </td>
 

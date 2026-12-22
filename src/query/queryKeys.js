@@ -5,7 +5,12 @@ export const queryKeys = {
     allList: (params) => ["customers", "allList", params],
     stats: (params) => ["customers", "stats", params],
     outstanding: (params) => ["customers", "outstanding", params],
-    byCompany: (companyId, params) => ["customers", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "customers",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["customers", "byCode", companyId, code],
     detail: (id) => ["customers", "detail", id],
     summary: (id) => ["customers", "summary", id],
@@ -16,7 +21,12 @@ export const queryKeys = {
     list: (params) => ["customerGroups", "list", params],
     allList: (params) => ["customerGroups", "allList", params],
     stats: (params) => ["customerGroups", "stats", params],
-    byCompany: (companyId, params) => ["customerGroups", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "customerGroups",
+      "byCompany",
+      companyId,
+      params,
+    ],
     detail: (id) => ["customerGroups", "detail", id],
   },
 
@@ -45,8 +55,18 @@ export const queryKeys = {
     all: ["customerTransactions"],
     list: (params) => ["customerTransactions", "list", params],
     outstanding: (params) => ["customerTransactions", "outstanding", params],
-    balance: (customerId, params) => ["customerTransactions", "balance", customerId, params],
-    statement: (customerId, params) => ["customerTransactions", "statement", customerId, params],
+    balance: (customerId, params) => [
+      "customerTransactions",
+      "balance",
+      customerId,
+      params,
+    ],
+    statement: (customerId, params) => [
+      "customerTransactions",
+      "statement",
+      customerId,
+      params,
+    ],
     detail: (id) => ["customerTransactions", "detail", id],
   },
 
@@ -54,7 +74,12 @@ export const queryKeys = {
     all: ["customerReceipts"],
     list: (params) => ["customerReceipts", "list", params],
     stats: (params) => ["customerReceipts", "stats", params],
-    byCustomer: (customerId, params) => ["customerReceipts", "byCustomer", customerId, params],
+    byCustomer: (customerId, params) => [
+      "customerReceipts",
+      "byCustomer",
+      customerId,
+      params,
+    ],
     allocations: (receiptId) => ["customerReceipts", "allocations", receiptId],
     detail: (id) => ["customerReceipts", "detail", id],
   },
@@ -62,8 +87,17 @@ export const queryKeys = {
   customerReceiptAllocations: {
     all: ["customerReceiptAllocations"],
     list: (params) => ["customerReceiptAllocations", "list", params],
-    byReceipt: (receiptId) => ["customerReceiptAllocations", "byReceipt", receiptId],
-    bySales: (salesId, params) => ["customerReceiptAllocations", "bySales", salesId, params],
+    byReceipt: (receiptId) => [
+      "customerReceiptAllocations",
+      "byReceipt",
+      receiptId,
+    ],
+    bySales: (salesId, params) => [
+      "customerReceiptAllocations",
+      "bySales",
+      salesId,
+      params,
+    ],
     detail: (id) => ["customerReceiptAllocations", "detail", id],
   },
 
@@ -92,7 +126,12 @@ export const queryKeys = {
     allList: (params) => ["suppliers", "allList", params],
     stats: (params) => ["suppliers", "stats", params],
     outstanding: (params) => ["suppliers", "outstanding", params],
-    byCompany: (companyId, params) => ["suppliers", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "suppliers",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["suppliers", "byCode", companyId, code],
     detail: (id) => ["suppliers", "detail", id],
     summary: (id) => ["suppliers", "summary", id],
@@ -103,7 +142,12 @@ export const queryKeys = {
     list: (params) => ["supplierGroups", "list", params],
     allList: (params) => ["supplierGroups", "allList", params],
     stats: (params) => ["supplierGroups", "stats", params],
-    byCompany: (companyId, params) => ["supplierGroups", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "supplierGroups",
+      "byCompany",
+      companyId,
+      params,
+    ],
     detail: (id) => ["supplierGroups", "detail", id],
   },
 
@@ -124,7 +168,11 @@ export const queryKeys = {
   supplierBankAccounts: {
     all: ["supplierBankAccounts"],
     list: (params) => ["supplierBankAccounts", "list", params],
-    bySupplier: (supplierId) => ["supplierBankAccounts", "bySupplier", supplierId],
+    bySupplier: (supplierId) => [
+      "supplierBankAccounts",
+      "bySupplier",
+      supplierId,
+    ],
     detail: (id) => ["supplierBankAccounts", "detail", id],
   },
 
@@ -139,8 +187,18 @@ export const queryKeys = {
     all: ["supplierTransactions"],
     list: (params) => ["supplierTransactions", "list", params],
     outstanding: (params) => ["supplierTransactions", "outstanding", params],
-    balance: (supplierId, params) => ["supplierTransactions", "balance", supplierId, params],
-    statement: (supplierId, params) => ["supplierTransactions", "statement", supplierId, params],
+    balance: (supplierId, params) => [
+      "supplierTransactions",
+      "balance",
+      supplierId,
+      params,
+    ],
+    statement: (supplierId, params) => [
+      "supplierTransactions",
+      "statement",
+      supplierId,
+      params,
+    ],
     detail: (id) => ["supplierTransactions", "detail", id],
   },
 
@@ -154,13 +212,33 @@ export const queryKeys = {
     all: ["purchaseDashboard"],
     overview: (params) => ["purchaseDashboard", "overview", params],
     summary: (params) => ["purchaseDashboard", "summary", params],
-    overdueInvoices: (params) => ["purchaseDashboard", "overdueInvoices", params],
+    overdueInvoices: (params) => [
+      "purchaseDashboard",
+      "overdueInvoices",
+      params,
+    ],
     topProducts: (params) => ["purchaseDashboard", "topProducts", params],
     topSuppliers: (params) => ["purchaseDashboard", "topSuppliers", params],
-    supplierOutstanding: (params) => ["purchaseDashboard", "supplierOutstanding", params],
-    supplierAdvances: (params) => ["purchaseDashboard", "supplierAdvances", params],
-    supplierPayments: (params) => ["purchaseDashboard", "supplierPayments", params],
-    supplierReturns: (params) => ["purchaseDashboard", "supplierReturns", params],
+    supplierOutstanding: (params) => [
+      "purchaseDashboard",
+      "supplierOutstanding",
+      params,
+    ],
+    supplierAdvances: (params) => [
+      "purchaseDashboard",
+      "supplierAdvances",
+      params,
+    ],
+    supplierPayments: (params) => [
+      "purchaseDashboard",
+      "supplierPayments",
+      params,
+    ],
+    supplierReturns: (params) => [
+      "purchaseDashboard",
+      "supplierReturns",
+      params,
+    ],
   },
 
   purchaseOrders: {
@@ -182,7 +260,12 @@ export const queryKeys = {
     all: ["purchaseInvoices"],
     list: (params) => ["purchaseInvoices", "list", params],
     unpaid: (params) => ["purchaseInvoices", "unpaid", params],
-    bySupplier: (supplierId, params) => ["purchaseInvoices", "bySupplier", supplierId, params],
+    bySupplier: (supplierId, params) => [
+      "purchaseInvoices",
+      "bySupplier",
+      supplierId,
+      params,
+    ],
     detail: (id) => ["purchaseInvoices", "detail", id],
   },
 
@@ -198,8 +281,16 @@ export const queryKeys = {
   purchasePaymentAllocations: {
     all: ["purchasePaymentAllocations"],
     list: (params) => ["purchasePaymentAllocations", "list", params],
-    byPayment: (paymentId) => ["purchasePaymentAllocations", "byPayment", paymentId],
-    byInvoice: (invoiceId) => ["purchasePaymentAllocations", "byInvoice", invoiceId],
+    byPayment: (paymentId) => [
+      "purchasePaymentAllocations",
+      "byPayment",
+      paymentId,
+    ],
+    byInvoice: (invoiceId) => [
+      "purchasePaymentAllocations",
+      "byInvoice",
+      invoiceId,
+    ],
     detail: (id) => ["purchasePaymentAllocations", "detail", id],
   },
 
@@ -232,7 +323,12 @@ export const queryKeys = {
   stockMovements: {
     all: ["stockMovements"],
     list: (params) => ["stockMovements", "list", params],
-    variantCard: (variantId, params) => ["stockMovements", "variantCard", variantId, params],
+    variantCard: (variantId, params) => [
+      "stockMovements",
+      "variantCard",
+      variantId,
+      params,
+    ],
     detail: (id) => ["stockMovements", "detail", id],
   },
 
@@ -272,20 +368,33 @@ export const queryKeys = {
     stats: (params) => ["employees", "stats", params],
     byCode: (companyId, code) => ["employees", "byCode", companyId, code],
     detail: (id) => ["employees", "detail", id],
-    summary: (id, reveal = false) => ["employees", "summary", id, Boolean(reveal)],
+    summary: (id, reveal = false) => [
+      "employees",
+      "summary",
+      id,
+      Boolean(reveal),
+    ],
   },
 
   employeeBranchAssignments: {
     all: ["employeeBranchAssignments"],
     list: (params) => ["employeeBranchAssignments", "list", params],
-    byEmployee: (employeeId) => ["employeeBranchAssignments", "byEmployee", employeeId],
+    byEmployee: (employeeId) => [
+      "employeeBranchAssignments",
+      "byEmployee",
+      employeeId,
+    ],
     detail: (id) => ["employeeBranchAssignments", "detail", id],
   },
 
   employeeEmergencyContacts: {
     all: ["employeeEmergencyContacts"],
     list: (params) => ["employeeEmergencyContacts", "list", params],
-    byEmployee: (employeeId) => ["employeeEmergencyContacts", "byEmployee", employeeId],
+    byEmployee: (employeeId) => [
+      "employeeEmergencyContacts",
+      "byEmployee",
+      employeeId,
+    ],
     detail: (id) => ["employeeEmergencyContacts", "detail", id],
   },
 
@@ -381,7 +490,12 @@ export const queryKeys = {
     list: (params) => ["brands", "list", params],
     allList: (params) => ["brands", "allList", params],
     stats: (params) => ["brands", "stats", params],
-    byCompany: (companyId, params) => ["brands", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "brands",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["brands", "byCode", companyId, code],
     detail: (id) => ["brands", "detail", id],
   },
@@ -392,7 +506,12 @@ export const queryKeys = {
     allList: (params) => ["sizeGroups", "allList", params],
     tree: (params) => ["sizeGroups", "tree", params],
     stats: (params) => ["sizeGroups", "stats", params],
-    byCompany: (companyId, params) => ["sizeGroups", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "sizeGroups",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["sizeGroups", "byCode", companyId, code],
     detail: (id) => ["sizeGroups", "detail", id],
   },
@@ -402,7 +521,12 @@ export const queryKeys = {
     list: (params) => ["sizes", "list", params],
     allList: (params) => ["sizes", "allList", params],
     stats: (params) => ["sizes", "stats", params],
-    bySizeGroup: (sizeGroupId, params) => ["sizes", "bySizeGroup", sizeGroupId, params],
+    bySizeGroup: (sizeGroupId, params) => [
+      "sizes",
+      "bySizeGroup",
+      sizeGroupId,
+      params,
+    ],
     byCompany: (companyId, params) => ["sizes", "byCompany", companyId, params],
     byCode: (sizeGroupId, code) => ["sizes", "byCode", sizeGroupId, code],
     detail: (id) => ["sizes", "detail", id],
@@ -413,7 +537,12 @@ export const queryKeys = {
     list: (params) => ["colors", "list", params],
     allList: (params) => ["colors", "allList", params],
     stats: (params) => ["colors", "stats", params],
-    byCompany: (companyId, params) => ["colors", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "colors",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["colors", "byCode", companyId, code],
     detail: (id) => ["colors", "detail", id],
   },
@@ -423,7 +552,12 @@ export const queryKeys = {
     list: (params) => ["materials", "list", params],
     allList: (params) => ["materials", "allList", params],
     stats: (params) => ["materials", "stats", params],
-    byCompany: (companyId, params) => ["materials", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "materials",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["materials", "byCode", companyId, code],
     detail: (id) => ["materials", "detail", id],
   },
@@ -443,7 +577,12 @@ export const queryKeys = {
     list: (params) => ["productTypes", "list", params],
     allList: (params) => ["productTypes", "allList", params],
     stats: (params) => ["productTypes", "stats", params],
-    byCompany: (companyId, params) => ["productTypes", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "productTypes",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["productTypes", "byCode", companyId, code],
     detail: (id) => ["productTypes", "detail", id],
   },
@@ -451,8 +590,18 @@ export const queryKeys = {
   subcategories: {
     all: ["subcategories"],
     list: (params) => ["subcategories", "list", params],
-    byCategory: (categoryId, params) => ["subcategories", "byCategory", categoryId, params],
-    byCompany: (companyId, params) => ["subcategories", "byCompany", companyId, params],
+    byCategory: (categoryId, params) => [
+      "subcategories",
+      "byCategory",
+      categoryId,
+      params,
+    ],
+    byCompany: (companyId, params) => [
+      "subcategories",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["subcategories", "byCode", companyId, code],
     detail: (id) => ["subcategories", "detail", id],
   },
@@ -486,14 +635,24 @@ export const queryKeys = {
     allList: (params) => ["discounts", "allList", params],
     stats: (params) => ["discounts", "stats", params],
     detail: (id) => ["discounts", "detail", id],
-    byCompany: (companyId, params) => ["discounts", "byCompany", companyId, params],
+    byCompany: (companyId, params) => [
+      "discounts",
+      "byCompany",
+      companyId,
+      params,
+    ],
     byCode: (companyId, code) => ["discounts", "byCode", companyId, code],
   },
 
   productVariants: {
     all: ["productVariants"],
     list: (params) => ["productVariants", "list", params],
-    byProduct: (productId, params) => ["productVariants", "byProduct", productId, params],
+    byProduct: (productId, params) => [
+      "productVariants",
+      "byProduct",
+      productId,
+      params,
+    ],
     detail: (id) => ["productVariants", "detail", id],
     full: (id) => ["productVariants", "full", id],
   },
@@ -511,7 +670,12 @@ export const queryKeys = {
     list: (params) => ["productBarcodes", "list", params],
     missingVariants: (params) => ["productBarcodes", "missingVariants", params],
     byVariant: (variantId) => ["productBarcodes", "byVariant", variantId],
-    scan: (companyId, barcode) => ["productBarcodes", "scan", companyId, barcode],
+    scan: (companyId, barcode) => [
+      "productBarcodes",
+      "scan",
+      companyId,
+      barcode,
+    ],
   },
 
   barcodeTemplates: {
@@ -549,14 +713,24 @@ export const queryKeys = {
     list: (params) => ["productPrices", "list", params],
     current: (params) => ["productPrices", "current", params],
     history: (params) => ["productPrices", "history", params],
-    historyByPrice: (id, params) => ["productPrices", "historyByPrice", id, params],
+    historyByPrice: (id, params) => [
+      "productPrices",
+      "historyByPrice",
+      id,
+      params,
+    ],
     detail: (id) => ["productPrices", "detail", id],
   },
 
   productImages: {
     all: ["productImages"],
     list: (params) => ["productImages", "list", params],
-    byProduct: (productId, params) => ["productImages", "byProduct", productId, params],
+    byProduct: (productId, params) => [
+      "productImages",
+      "byProduct",
+      productId,
+      params,
+    ],
   },
 
   productTaxes: {
@@ -573,10 +747,30 @@ export const queryKeys = {
     stats: (params) => ["productDiscounts", "stats", params],
     detail: (id) => ["productDiscounts", "detail", id],
     resolve: (params) => ["productDiscounts", "resolve", params],
-    byCompany: (companyId, params) => ["productDiscounts", "byCompany", companyId, params],
-    byProduct: (productId, params) => ["productDiscounts", "byProduct", productId, params],
-    byVariant: (variantId, params) => ["productDiscounts", "byVariant", variantId, params],
-    byDiscount: (discountId, params) => ["productDiscounts", "byDiscount", discountId, params],
+    byCompany: (companyId, params) => [
+      "productDiscounts",
+      "byCompany",
+      companyId,
+      params,
+    ],
+    byProduct: (productId, params) => [
+      "productDiscounts",
+      "byProduct",
+      productId,
+      params,
+    ],
+    byVariant: (variantId, params) => [
+      "productDiscounts",
+      "byVariant",
+      variantId,
+      params,
+    ],
+    byDiscount: (discountId, params) => [
+      "productDiscounts",
+      "byDiscount",
+      discountId,
+      params,
+    ],
   },
 
   posRegisters: {
@@ -592,7 +786,11 @@ export const queryKeys = {
     list: (params) => ["posSessions", "list", params],
     open: (params) => ["posSessions", "open", params],
     stats: (params) => ["posSessions", "stats", params],
-    activeByRegister: (registerId) => ["posSessions", "activeByRegister", registerId],
+    activeByRegister: (registerId) => [
+      "posSessions",
+      "activeByRegister",
+      registerId,
+    ],
     summary: (id) => ["posSessions", "summary", id],
     detail: (id) => ["posSessions", "detail", id],
   },
@@ -652,7 +850,11 @@ export const queryKeys = {
     list: (params) => ["employeeDesignations", "list", params],
     allList: (params) => ["employeeDesignations", "allList", params],
     stats: (params) => ["employeeDesignations", "stats", params],
-    byDepartment: (departmentId) => ["employeeDesignations", "byDepartment", departmentId],
+    byDepartment: (departmentId) => [
+      "employeeDesignations",
+      "byDepartment",
+      departmentId,
+    ],
     detail: (id) => ["employeeDesignations", "detail", id],
   },
 
@@ -669,7 +871,11 @@ export const queryKeys = {
     list: (params) => ["employeeShiftAssignments", "list", params],
     allList: (params) => ["employeeShiftAssignments", "allList", params],
     stats: (params) => ["employeeShiftAssignments", "stats", params],
-    byEmployee: (employeeId) => ["employeeShiftAssignments", "byEmployee", employeeId],
+    byEmployee: (employeeId) => [
+      "employeeShiftAssignments",
+      "byEmployee",
+      employeeId,
+    ],
     byShift: (shiftId) => ["employeeShiftAssignments", "byShift", shiftId],
     detail: (id) => ["employeeShiftAssignments", "detail", id],
   },
@@ -679,10 +885,104 @@ export const queryKeys = {
     list: (params) => ["employeeSalaryHistory", "list", params],
     allList: (params) => ["employeeSalaryHistory", "allList", params],
     stats: (params) => ["employeeSalaryHistory", "stats", params],
-    byEmployee: (employeeId) => ["employeeSalaryHistory", "byEmployee", employeeId],
-    currentByEmployee: (employeeId) => ["employeeSalaryHistory", "currentByEmployee", employeeId],
+    byEmployee: (employeeId) => [
+      "employeeSalaryHistory",
+      "byEmployee",
+      employeeId,
+    ],
+    currentByEmployee: (employeeId) => [
+      "employeeSalaryHistory",
+      "currentByEmployee",
+      employeeId,
+    ],
     detail: (id) => ["employeeSalaryHistory", "detail", id],
   },
+
+  employeeAttendance: {
+    all: ["employeeAttendance"],
+    list: (params) => ["employeeAttendance", "list", params],
+    allList: (params) => ["employeeAttendance", "allList", params],
+    stats: (params) => ["employeeAttendance", "stats", params],
+    daily: (params) => ["employeeAttendance", "daily", params],
+    dailyQueues: (params) => ["employeeAttendance", "dailyQueues", params],
+    byEmployee: (employeeId, params = {}) => [
+      "employeeAttendance",
+      "byEmployee",
+      employeeId,
+      params,
+    ],
+    detail: (id) => ["employeeAttendance", "detail", id],
+  },
+
+  employeeAttendanceLogs: {
+    all: ["employeeAttendanceLogs"],
+    list: (params) => ["employeeAttendanceLogs", "list", params],
+    allList: (params) => ["employeeAttendanceLogs", "allList", params],
+    stats: (params) => ["employeeAttendanceLogs", "stats", params],
+    byEmployee: (employeeId, params = {}) => [
+      "employeeAttendanceLogs",
+      "byEmployee",
+      employeeId,
+      params,
+    ],
+    detail: (id) => ["employeeAttendanceLogs", "detail", id],
+  },
+
+  employeeDashboard: {
+    all: ["employeeDashboard"],
+    overview: (params = {}) => ["employeeDashboard", "overview", params],
+    summary: (params = {}) => ["employeeDashboard", "summary", params],
+    attendanceTrend: (params = {}) => [
+      "employeeDashboard",
+      "attendanceTrend",
+      params,
+    ],
+    departmentsBreakdown: (params = {}) => [
+      "employeeDashboard",
+      "departmentsBreakdown",
+      params,
+    ],
+    branchesBreakdown: (params = {}) => [
+      "employeeDashboard",
+      "branchesBreakdown",
+      params,
+    ],
+    shiftsBreakdown: (params = {}) => [
+      "employeeDashboard",
+      "shiftsBreakdown",
+      params,
+    ],
+    alerts: (params = {}) => ["employeeDashboard", "alerts", params],
+  },
+
+  attendanceReports: {
+    all: ["attendanceReports"],
+    summary: (params = {}) => ["attendanceReports", "summary", params],
+    employeeSummary: (params = {}) => [
+      "attendanceReports",
+      "employeeSummary",
+      params,
+    ],
+    dailyRegister: (params = {}) => [
+      "attendanceReports",
+      "dailyRegister",
+      params,
+    ],
+    lateOvertime: (params = {}) => [
+      "attendanceReports",
+      "lateOvertime",
+      params,
+    ],
+    departmentSummary: (params = {}) => [
+      "attendanceReports",
+      "departmentSummary",
+      params,
+    ],
+    monthlySheet: (params = {}) => ["attendanceReports", "monthlySheet", params],
+    punchExceptions: (params = {}) => [
+      "attendanceReports",
+      "punchExceptions",
+      params,
+    ],
+  },
 };
-
-

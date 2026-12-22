@@ -188,6 +188,7 @@ export const SIDEBAR_MENU_DATA = [
     icon: UserCheck,
     to: ROUTES.EMPLOYEES,
     children: [
+      { id: "emp-dashboard", title: "Employee Dashboard", to: "/employees/dashboard" },
       { id: "emp-all", title: "All Employees", to: "/employees" },
       { id: "emp-add", title: "Add Employee", to: "/employees/new" },
       { id: "emp-departments", title: "Departments", to: "/employees/departments" },
@@ -197,6 +198,8 @@ export const SIDEBAR_MENU_DATA = [
       { id: "emp-shift-assignments", title: "Shift Assignments", to: "/employees/shift-assignments" },
       { id: "emp-salary-history", title: "Salary History", to: "/employees/salary-history" },
       { id: "emp-attendance", title: "Attendance", to: "/attendance" },
+      { id: "emp-attendance-logs", title: "Attendance Logs", to: "/employees/attendance-logs" },
+      { id: "emp-attendance-reports", title: "Attendance Reports", to: "/employees/attendance-reports" },
       { id: "emp-leave", title: "Leave Management", to: "/employees/leaves" },
       { id: "emp-reports", title: "Employee Reports", to: "/employees/reports" },
     ],

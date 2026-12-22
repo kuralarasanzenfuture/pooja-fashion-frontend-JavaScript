@@ -22,7 +22,7 @@ import {
   ASSIGNMENT_STATUSES,
   canUserSelectCompany,
   extractList,
-  formatTime12h,
+  formatTimeRangeBoth,
 } from "../../shared/utils/employeeHelper.js";
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
@@ -167,7 +167,7 @@ function ShiftAssignmentFormBody({
     return visible.map((s) => ({
       value: String(s.id),
       label: `${s.shift_name} (${s.shift_code})`,
-      sub: `${formatTime12h(s.start_time)} – ${formatTime12h(s.end_time)}${
+      sub: `${formatTimeRangeBoth(s.start_time, s.end_time)}${
         s.is_active ? "" : " • Inactive"
       }`,
     }));

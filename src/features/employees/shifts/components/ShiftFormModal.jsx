@@ -8,7 +8,8 @@ import { selectCurrentUser } from "../../../../redux/selectors/authSelectors.js"
 import {
   canUserSelectCompany,
   sanitizeDigits,
-  formatTime12h,
+  formatTimeBoth,
+  formatTimeRangeBoth,
   calculateShiftNetMinutes,
   formatDurationMinutes,
 } from "../../shared/utils/employeeHelper.js";
@@ -263,9 +264,16 @@ function ShiftFormBody({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-base-content/75 mb-1.5">
-              Start Time <span className="text-rose-500">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-xs font-bold text-base-content/75">
+                Start Time <span className="text-rose-500">*</span>
+              </label>
+              {form.start_time && (
+                <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-mono text-[10px] font-bold">
+                  {formatTimeBoth(form.start_time)}
+                </span>
+              )}
+            </div>
             <input
               type="time"
               value={form.start_time}
@@ -284,9 +292,16 @@ function ShiftFormBody({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-base-content/75 mb-1.5">
-              End Time <span className="text-rose-500">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-xs font-bold text-base-content/75">
+                End Time <span className="text-rose-500">*</span>
+              </label>
+              {form.end_time && (
+                <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary font-mono text-[10px] font-bold">
+                  {formatTimeBoth(form.end_time)}
+                </span>
+              )}
+            </div>
             <input
               type="time"
               value={form.end_time}
@@ -370,7 +385,7 @@ function ShiftFormBody({
           <div className="flex items-center gap-2 font-bold text-base-content">
             <Clock className="w-4 h-4 text-primary" />
             <span>
-              {formatTime12h(form.start_time)} – {formatTime12h(form.end_time)}
+              {formatTimeRangeBoth(form.start_time, form.end_time)}
             </span>
             {isOvernight && (
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">

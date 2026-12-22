@@ -18,6 +18,7 @@ import {
   formatDate,
   formatDateTime,
   formatTime12h,
+  formatTime24h,
   calculateShiftNetMinutes,
   formatDurationMinutes,
   getShiftTheme,
@@ -124,6 +125,9 @@ export default function ShiftDetailsModal({
               <p className="mt-2 text-sm font-black text-base-content font-mono">
                 {formatTime12h(shift.start_time)} – {formatTime12h(shift.end_time)}
               </p>
+              <span className="font-mono text-[11px] font-semibold text-base-content/55 block mt-0.5">
+                24h: {formatTime24h(shift.start_time)} – {formatTime24h(shift.end_time)}
+              </span>
               <span className="text-[11px] text-primary font-semibold mt-0.5 block">
                 {formatDurationMinutes(netMinutes)} net work
               </span>

@@ -3,7 +3,7 @@ import { CalendarClock, MapPin, Clock, Calendar, Edit2, Trash2 } from "lucide-re
 import {
   EMPLOYEE_CODE_BADGE_CLASS,
   formatDate,
-  formatTime12h,
+  formatTimeRangeBoth,
   getShiftTheme,
 } from "../../shared/utils/employeeHelper.js";
 import {
@@ -97,7 +97,7 @@ export default function ShiftAssignmentCardsView({
                 </div>
                 {(row.start_time || row.end_time) && (
                   <p className="font-mono text-xs font-bold text-base-content">
-                    {formatTime12h(row.start_time)} – {formatTime12h(row.end_time)}
+                    {formatTimeRangeBoth(row.start_time, row.end_time)}
                   </p>
                 )}
               </div>

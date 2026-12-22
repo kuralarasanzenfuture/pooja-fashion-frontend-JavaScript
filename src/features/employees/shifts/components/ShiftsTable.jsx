@@ -2,6 +2,7 @@ import { Clock, Building, Users, Eye, Edit2, Trash2, Coffee, Timer } from "lucid
 import {
   getShiftTheme,
   formatTime12h,
+  formatTime24h,
   calculateShiftNetMinutes,
   formatDurationMinutes,
 } from "../../shared/utils/employeeHelper.js";
@@ -113,6 +114,9 @@ export default function ShiftsTable({
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="font-mono text-xs font-bold text-base-content">
                         {formatTime12h(shift.start_time)} – {formatTime12h(shift.end_time)}
+                      </div>
+                      <div className="font-mono text-[10.5px] font-medium text-base-content/55 mt-0.5">
+                        24h: {formatTime24h(shift.start_time)} – {formatTime24h(shift.end_time)}
                       </div>
                       <span className="inline-flex items-center gap-1 mt-0.5 text-[11px] font-semibold text-primary">
                         Net {formatDurationMinutes(netMinutes)}
