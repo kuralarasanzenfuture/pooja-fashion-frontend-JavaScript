@@ -1,10 +1,11 @@
-import React from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Eye,
   KeyRound,
   Edit2,
   Trash2,
   Shield,
+  ShieldCheck,
   Building,
   Mail,
   Phone,
@@ -23,8 +24,8 @@ export default function UserCardsView({
   onOpenResetPassword,
   onOpenDelete,
   onToggleStatus,
-  getStatusBadge,
 }) {
+  const navigate = useNavigate();
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {users.map((u) => {
@@ -53,16 +54,28 @@ export default function UserCardsView({
         return (
           <div
             key={u.id}
-            onClick={() => onOpenDetails(u)}
+            onClick={() => navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`)}
+            title={`Click to manage permission overrides for @${u.username}`}
             className="group relative bg-base-100 rounded-3xl border border-base-300 p-5 space-y-4 hover:border-primary/40 hover:shadow-lg transition-all cursor-pointer shadow-xs flex flex-col justify-between"
           >
             {/* Top Row: Role, Company & Status Toggle */}
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const roleId = u.roleId || u.role_id || u.role?.id;
+                    navigate(
+                      `/users/permissions?tab=role-matrix${roleId ? `&roleId=${roleId}` : ""}`
+                    );
+                  }}
+                  title="Open permissions for this role"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-content transition-colors shrink-0 cursor-pointer"
+                >
                   <Shield className="w-3 h-3" />
                   {u.roleName || u.role?.role_name || u.roleCode || "User"}
-                </span>
+                </button>
 
                 <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                   {isSystemRoleAccount || isSelf ? (
@@ -146,6 +159,19 @@ export default function UserCardsView({
               </span>
 
               <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                {/* User Permission Overrides */}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`);
+                  }}
+                  className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors"
+                  title="Manage user permission overrides"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                </button>
+
                 {/* View Details */}
                 <button
                   type="button"

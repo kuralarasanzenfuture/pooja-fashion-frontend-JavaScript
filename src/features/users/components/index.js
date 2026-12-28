@@ -6,5 +6,8 @@ export { default as UserFilterDropdown } from "./UserFilterDropdown.jsx";
 export { default as UsersTable } from "./UsersTable.jsx";
 export { default as UserCardsView } from "./UserCardsView.jsx";
 export { default as StatusSelect } from "./StatusSelect.jsx";
+export { default as UserSessionsTab } from "./UserSessionsTab.jsx";
+export { default as LoginHistoryTab } from "./LoginHistoryTab.jsx";
+export { default as PasswordHistoryTab } from "./PasswordHistoryTab.jsx";
 
 

@@ -615,6 +615,7 @@ export const queryKeys = {
 
   users: {
     all: ["users"],
+    me: ["users", "me"],
     list: (params) => ["users", "list", params],
     detail: (id) => ["users", "detail", id],
   },
@@ -982,6 +983,65 @@ export const queryKeys = {
     punchExceptions: (params = {}) => [
       "attendanceReports",
       "punchExceptions",
+      params,
+    ],
+  },
+
+  permissions: {
+    me: (params = {}) => ["permissions", "me", params],
+    myTree: (params = {}) => ["permissions", "myTree", params],
+  },
+
+  modules: {
+    all: ["modules"],
+    list: (params) => ["modules", "list", params],
+    allList: (params) => ["modules", "allList", params],
+    tree: (params = {}) => ["modules", "tree", params],
+    stats: ["modules", "stats"],
+    detail: (id) => ["modules", "detail", id],
+  },
+
+  moduleActions: {
+    all: ["moduleActions"],
+    list: (params) => ["moduleActions", "list", params],
+    allList: (params) => ["moduleActions", "allList", params],
+    tree: (params = {}) => ["moduleActions", "tree", params],
+    flat: (params = {}) => ["moduleActions", "flat", params],
+    stats: ["moduleActions", "stats"],
+    byModule: (moduleId) => ["moduleActions", "byModule", moduleId],
+    detail: (id) => ["moduleActions", "detail", id],
+  },
+
+  rolePermissions: {
+    all: ["rolePermissions"],
+    stats: (params = {}) => ["rolePermissions", "stats", params],
+    flat: (roleId, params = {}) => ["rolePermissions", "flat", roleId, params],
+    tree: (roleId, params = {}) => ["rolePermissions", "tree", roleId, params],
+  },
+
+  userPermissions: {
+    all: ["userPermissions"],
+    stats: (params = {}) => ["userPermissions", "stats", params],
+    flat: (userId, params = {}) => ["userPermissions", "flat", userId, params],
+    tree: (userId, params = {}) => ["userPermissions", "tree", userId, params],
+  },
+
+  userSecurity: {
+    all: ["userSecurity"],
+    sessions: (params = {}) => ["userSecurity", "sessions", params],
+    loginHistory: (params = {}) => ["userSecurity", "loginHistory", params],
+    passwordHistory: (params = {}) => ["userSecurity", "passwordHistory", params],
+  },
+
+  auditLogs: {
+    all: ["auditLogs"],
+    list: (params = {}) => ["auditLogs", "list", params],
+    detail: (id) => ["auditLogs", "detail", id],
+    entity: (entityType, entityId, params = {}) => [
+      "auditLogs",
+      "entity",
+      entityType,
+      entityId,
       params,
     ],
   },

@@ -330,7 +330,7 @@ export default function POSSalesPage({ presetMode = "dashboard" }) {
         icon={headerCfg.icon}
         accent={headerCfg.accent}
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -411,7 +411,7 @@ export default function POSSalesPage({ presetMode = "dashboard" }) {
       </div>
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-base-content/55">
             Total Billed Volume

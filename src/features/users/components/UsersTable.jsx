@@ -1,10 +1,11 @@
-import React from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Eye,
   KeyRound,
   Edit2,
   Trash2,
   Shield,
+  ShieldCheck,
   Building,
   Lock,
 } from "lucide-react";
@@ -21,8 +22,8 @@ export default function UsersTable({
   onOpenResetPassword,
   onOpenDelete,
   onToggleStatus,
-  getStatusBadge,
 }) {
+  const navigate = useNavigate();
   return (
     <div className="bg-base-100 rounded-2xl border border-base-300 overflow-hidden shadow-2xs">
       <div className="overflow-x-auto">
@@ -65,7 +66,8 @@ export default function UsersTable({
               return (
                 <tr
                   key={u.id}
-                  onClick={() => onOpenDetails(u)}
+                  onClick={() => navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`)}
+                  title={`Click to manage permission overrides for @${u.username}`}
                   className="hover:bg-base-200/50 transition-colors cursor-pointer group"
                 >
                   {/* User Profile */}
@@ -106,13 +108,23 @@ export default function UsersTable({
                     </div>
                   </td>
 
-                  {/* Role Badge */}
-                  <td className="py-3.5 px-4">
+                  {/* Role Badge (Click to open Role Permissions) */}
+                  <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-1 flex-wrap">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const roleId = u.roleId || u.role_id || u.role?.id;
+                          navigate(
+                            `/users/permissions?tab=role-matrix${roleId ? `&roleId=${roleId}` : ""}`
+                          );
+                        }}
+                        title="Open permissions for this role"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-content transition-colors cursor-pointer"
+                      >
                         <Shield className="w-3 h-3" />
                         {u.roleName || u.role?.role_name || u.roleCode || "User"}
-                      </span>
+                      </button>
                     </div>
                   </td>
 
@@ -180,6 +192,19 @@ export default function UsersTable({
                       className="flex items-center justify-end gap-1.5"
                       onClick={(e) => e.stopPropagation()}
                     >
+                      {/* User Permission Overrides */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`);
+                        }}
+                        className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors"
+                        title="Manage user permission overrides"
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                      </button>
+
                       {/* View Details */}
                       <button
                         type="button"

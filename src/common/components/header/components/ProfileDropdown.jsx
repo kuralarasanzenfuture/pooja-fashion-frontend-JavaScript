@@ -6,6 +6,7 @@ import { selectCurrentUser, selectAuth } from "../../../../redux/selectors/authS
 import { logoutUser } from "../../../../redux/auth/authSlice.js";
 import { ROUTES } from "../../../../constants/routes.js";
 import appConfig from "../../../../config/appConfig.js";
+import { resolveMediaAssetUrl } from "../../../utils/assetUrl.js";
 import ProfileMenuContent from "./ProfileMenuContent.jsx";
 
 export default function ProfileDropdown() {
@@ -17,9 +18,27 @@ export default function ProfileDropdown() {
   const currentUser = useSelector(selectCurrentUser);
   const authState = useSelector(selectAuth);
 
-  const displayName = currentUser?.name || currentUser?.username || "Pooja Sharma";
-  const userRole = currentUser?.role || "ADMIN";
-  const storeName = currentUser?.storeName || appConfig.name;
+  const displayName =
+    currentUser?.displayName ||
+    currentUser?.name ||
+    currentUser?.fullName ||
+    currentUser?.username ||
+    "Staff User";
+  const userRole =
+    currentUser?.roleName ||
+    currentUser?.roleCode ||
+    currentUser?.role ||
+    "USER";
+  const storeName =
+    currentUser?.companyName ||
+    currentUser?.storeName ||
+    appConfig.name;
+  const avatarSrc =
+    resolveMediaAssetUrl(
+      currentUser?.profileImageUrl ||
+        currentUser?.profile_image_url ||
+        currentUser?.avatarUrl
+    ) || "/images/pooja-fashion-logo.jpg";
 
   // Close dropdown on click outside
   useEffect(() => {
@@ -77,7 +96,8 @@ export default function ProfileDropdown() {
         <div className="relative shrink-0">
           <div className="w-7 h-7 sm:w-7.5 sm:h-7.5 rounded-lg bg-base-200 ring-1 ring-base-content/10 overflow-hidden flex items-center justify-center text-[11px] font-bold uppercase shadow-2xs group-hover:scale-[1.03] transition-transform duration-200">
             <img
-              src={currentUser?.avatarUrl || "/images/pooja-fashion-logo.jpg"}
+              key={avatarSrc}
+              src={avatarSrc}
               alt={displayName}
               className="w-full h-full object-cover"
               onError={(e) => {

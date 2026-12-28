@@ -93,8 +93,8 @@ function ExchangeDetailModal({ exchangeDoc, onClose }) {
           </button>
         </div>
 
-        <div className="overflow-y-auto flex-1 p-6 space-y-4">
-          <div className="grid grid-cols-3 gap-3">
+        <div className="overflow-y-auto flex-1 p-4 sm:p-6 space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="p-3.5 rounded-2xl bg-rose-500/5 border border-rose-500/20">
               <span className="text-[10px] font-bold uppercase text-rose-700/80 block">Returned</span>
               <span className="text-base font-black text-rose-700 tabular-nums">
@@ -297,7 +297,7 @@ export default function SalesExchangesPage() {
         icon={Repeat}
         accent="indigo"
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2">
             <Button
               variant="ghost"
               size="sm"
@@ -329,7 +329,7 @@ export default function SalesExchangesPage() {
       />
 
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm">
           <span className="text-[11px] font-bold uppercase tracking-wider text-base-content/55">
             Total Exchanges

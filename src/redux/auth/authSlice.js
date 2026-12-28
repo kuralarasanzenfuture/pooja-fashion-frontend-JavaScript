@@ -161,6 +161,12 @@ const authSlice = createSlice({
 			state.isInitialized = true;
 			persistAuth(authData);
 		},
+		updateAuthUser(state, action) {
+			const patch = action.payload?.user ?? action.payload;
+			if (!patch || typeof patch !== "object") return;
+			state.user = { ...(state.user || {}), ...patch };
+			localStorage.setItem("user", JSON.stringify(state.user));
+		},
 		clearAuth(state) {
 			state.user = null;
 			state.session = null;
@@ -239,5 +245,5 @@ const authSlice = createSlice({
 	},
 });
 
-export const { clearAuth, clearAuthError, setCredentials } = authSlice.actions;
+export const { clearAuth, clearAuthError, setCredentials, updateAuthUser } = authSlice.actions;
 export default authSlice.reducer;

@@ -1,18 +1,20 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Shield,
   ShieldCheck,
   Building,
   Calendar,
   Clock,
-  User,
   Copy,
   Check,
   X,
   Edit2,
   Lock,
+  KeyRound,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
+import { toast } from "../../../common/components/toast/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { useCompanies } from "../../company/hooks/useCompanies.js";
 
@@ -26,6 +28,7 @@ export default function RoleDetailsModal({
   onEdit,
   canEdit = true,
 }) {
+  const navigate = useNavigate();
   const { isRendered, handleClose, backdropClasses, cardClasses } = useModalAnimation(
     isOpen && Boolean(role),
     onClose
@@ -66,6 +69,7 @@ export default function RoleDetailsModal({
   const handleCopyCode = () => {
     navigator.clipboard.writeText(roleCode);
     setCopied(true);
+    toast.success(`Copied ${roleCode}`);
     setTimeout(() => setCopied(false), 1500);
   };
 
@@ -132,7 +136,11 @@ export default function RoleDetailsModal({
             <button
               onClick={handleCopyCode}
               type="button"
-              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-mono font-medium bg-base-200/80 hover:bg-base-200 border border-base-300 text-base-content transition-colors"
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-mono font-semibold border transition-all cursor-pointer active:scale-[0.97] ${
+                copied
+                  ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/35"
+                  : "bg-base-200/80 hover:bg-base-200 border-base-300 hover:border-primary/40 text-base-content"
+              }`}
               title="Click to copy role code"
             >
               <code>{roleCode}</code>
@@ -216,29 +224,37 @@ export default function RoleDetailsModal({
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-base-200 flex items-center justify-between bg-base-100">
+        <div className="px-6 py-4 border-t border-base-200 flex flex-wrap items-center justify-between gap-2 bg-base-100">
           <Button variant="outline" size="md" onClick={handleClose}>
             Close
           </Button>
-          {canEdit && !isSystem && (
+          <div className="flex items-center gap-2">
             <Button
-              variant="primary"
+              variant="outline"
               size="md"
               onClick={() => {
                 handleClose();
-                setTimeout(() => onEdit(role), 200);
+                navigate(`/users/permissions?tab=role-matrix&roleId=${role.id}`);
               }}
             >
-              <Edit2 className="w-4 h-4 mr-1.5" />
-              Edit Role
+              <KeyRound className="w-4 h-4 mr-1.5 text-primary" />
+              {isSystem ? "View Permissions" : "Configure Permissions"}
             </Button>
-          )}
-          {isSystem && (
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20">
-              <Lock className="w-3.5 h-3.5" />
-              Protected System Role
-            </div>
-          )}
+
+            {canEdit && !isSystem && (
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  handleClose();
+                  setTimeout(() => onEdit(role), 200);
+                }}
+              >
+                <Edit2 className="w-4 h-4 mr-1.5" />
+                Edit Role
+              </Button>
+            )}
+          </div>
         </div>
       </div>
     </div>

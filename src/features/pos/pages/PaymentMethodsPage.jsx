@@ -199,7 +199,7 @@ export default function PaymentMethodsPage() {
         icon={CreditCard}
         accent="violet"
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2">
             <Button
               variant="ghost"
               size="sm"

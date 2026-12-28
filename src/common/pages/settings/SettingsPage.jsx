@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Type,
@@ -58,16 +58,18 @@ export default function SettingsPage() {
   };
 
   const [activeTab, setActiveTab] = useState(() => resolveTab(urlTab));
+  const [prevUrlTab, setPrevUrlTab] = useState(urlTab);
   const navRef = useRef(null);
 
-  useEffect(() => {
+  if (urlTab !== prevUrlTab) {
+    setPrevUrlTab(urlTab);
     if (urlTab) {
       const resolved = resolveTab(urlTab);
       if (resolved !== activeTab) {
         setActiveTab(resolved);
       }
     }
-  }, [urlTab]);
+  }
 
   const handleTabChange = (newTabId) => {
     setActiveTab(newTabId);

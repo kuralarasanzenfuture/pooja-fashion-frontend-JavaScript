@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
 import {
   Shield,
@@ -9,18 +9,12 @@ import {
   Filter,
   CheckCircle2,
   AlertCircle,
-  Edit2,
-  Trash2,
-  Copy,
-  Check,
   X,
   RotateCcw,
   LayoutGrid,
   Table as TableIcon,
   Sparkles,
-  Eye,
   Building,
-  Lock,
 } from "lucide-react";
 import PageHeader from "../../../common/components/PageHeader.jsx";
 import { Button } from "../../../common/components/ui/buttons/index.js";
@@ -95,43 +89,44 @@ function RolesSkeleton({ viewMode = "table" }) {
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>
-            <tr className="border-b border-base-300 bg-base-200/50 text-[11px] font-semibold uppercase tracking-wider text-base-content/60">
-              <th className="py-3 px-5">Role Information</th>
-              <th className="py-3 px-4">Scope</th>
-              <th className="py-3 px-4 hidden md:table-cell">Description</th>
-              <th className="py-3 px-4">Status</th>
-              <th className="py-3 px-4 hidden lg:table-cell">Created</th>
-              <th className="py-3 px-5 text-right">Actions</th>
+            <tr className="border-b border-base-200 bg-base-200/50 text-[11px] font-bold uppercase tracking-wider text-base-content/60">
+              <th className="py-3.5 px-4 text-center w-16">ID</th>
+              <th className="py-3.5 px-4">Code</th>
+              <th className="py-3.5 px-4 min-w-[260px]">Role Name & Description</th>
+              <th className="py-3.5 px-4">Scope / Company</th>
+              <th className="py-3.5 px-4 w-36">Status</th>
+              <th className="py-3.5 px-4 text-right w-40">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-base-200">
             {[...Array(6)].map((_, idx) => (
               <tr key={idx} className="hover:bg-base-200/30 transition-colors">
-                <td className="py-4 px-5">
+                <td className="py-4 px-4 text-center">
+                  <div className="h-5 w-8 mx-auto bg-base-300/70 animate-pulse rounded-md" />
+                </td>
+                <td className="py-4 px-4">
+                  <div className="h-6 w-28 bg-base-300/70 animate-pulse rounded-lg" />
+                </td>
+                <td className="py-4 px-4">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-base-300/70 animate-pulse shrink-0" />
+                    <div className="w-9 h-9 rounded-xl bg-base-300/70 animate-pulse shrink-0" />
                     <div className="space-y-1.5 flex-1">
-                      <div className="h-4 w-32 bg-base-300/80 animate-pulse rounded" />
-                      <div className="h-3 w-20 bg-base-300/50 animate-pulse rounded" />
+                      <div className="h-4 w-36 bg-base-300/80 animate-pulse rounded" />
+                      <div className="h-3 w-56 bg-base-300/50 animate-pulse rounded" />
                     </div>
                   </div>
                 </td>
                 <td className="py-4 px-4">
-                  <div className="h-6 w-24 bg-base-300/70 animate-pulse rounded-lg" />
-                </td>
-                <td className="py-4 px-4 hidden md:table-cell">
-                  <div className="h-4 w-48 bg-base-300/50 animate-pulse rounded" />
+                  <div className="h-6 w-28 bg-base-300/70 animate-pulse rounded-lg" />
                 </td>
                 <td className="py-4 px-4">
-                  <div className="h-6 w-14 bg-base-300/70 animate-pulse rounded-full" />
+                  <div className="h-6 w-16 bg-base-300/70 animate-pulse rounded-full" />
                 </td>
-                <td className="py-4 px-4 hidden lg:table-cell">
-                  <div className="h-4 w-20 bg-base-300/50 animate-pulse rounded" />
-                </td>
-                <td className="py-4 px-5 text-right">
-                  <div className="flex items-center justify-end gap-2">
-                    <div className="h-8 w-8 bg-base-300/70 animate-pulse rounded-lg" />
-                    <div className="h-8 w-8 bg-base-300/70 animate-pulse rounded-lg" />
+                <td className="py-4 px-4 text-right">
+                  <div className="flex items-center justify-end gap-1.5">
+                    <div className="h-7 w-7 bg-base-300/70 animate-pulse rounded-lg" />
+                    <div className="h-7 w-7 bg-base-300/70 animate-pulse rounded-lg" />
+                    <div className="h-7 w-7 bg-base-300/70 animate-pulse rounded-lg" />
                   </div>
                 </td>
               </tr>
@@ -149,7 +144,7 @@ function RolesSkeleton({ viewMode = "table" }) {
 export default function RolesPage() {
   const isSuperAdmin = useSelector(selectIsSuperAdmin);
   const isAdmin = useSelector(selectIsAdmin);
-  const currentUserRole = useSelector(selectCurrentUserRole);
+  useSelector(selectCurrentUserRole);
   const userCompanyId = useSelector(selectCurrentUserCompanyId);
   const isPrivilegedAdmin = isSuperAdmin || isAdmin;
 
@@ -160,12 +155,11 @@ export default function RolesPage() {
   const [scopeFilter, setScopeFilter] = useState(""); // "" | "system" | "custom"
   const [companyFilter, setCompanyFilter] = useState(""); // "" | companyId
   const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
-  const [copiedCode, setCopiedCode] = useState(null);
+  const [limit, setLimit] = useState(20);
 
   // Companies for admin filtering
   const { data: companiesResponse } = useCompanies({ limit: 100, status: "active" });
-  const companies = companiesResponse?.data || [];
+  const companies = useMemo(() => companiesResponse?.data || [], [companiesResponse]);
 
   // Modals state
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -181,7 +175,7 @@ export default function RolesPage() {
       page,
       limit,
       sortBy: "id",
-      sortOrder: "desc",
+      sortOrder: "asc",
     };
     if (search.trim()) params.search = search.trim();
     if (statusFilter !== "") params.is_active = statusFilter;
@@ -212,13 +206,6 @@ export default function RolesPage() {
     else if (type === "error") toast.error(message);
     else if (type === "warning") toast.warning(message);
     else toast.help(message);
-  };
-
-  const handleCopyCode = (code, e) => {
-    e?.stopPropagation();
-    navigator.clipboard.writeText(code);
-    setCopiedCode(code);
-    setTimeout(() => setCopiedCode(null), 1500);
   };
 
   // Handlers for Modals
@@ -365,16 +352,15 @@ export default function RolesPage() {
         subtitle="Manage system permissions, authorization levels, and company role hierarchies."
         actions={
           <div className="flex items-center gap-2">
-            {/* Super Admin Seed Defaults Button */}
-            {isSuperAdmin && (
+            {/* Seed Default Roles Button */}
+            {isPrivilegedAdmin && (
               <Button
                 variant="outline"
                 size="md"
                 onClick={() => setIsSeedModalOpen(true)}
-                className="hidden sm:inline-flex"
               >
                 <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
-                Seed Defaults
+                Seed Default Roles
               </Button>
             )}
 
@@ -586,16 +572,24 @@ export default function RolesPage() {
                 : "No roles have been created yet. Add a new role or seed default system roles."}
             </p>
           </div>
-          <div className="pt-2 flex items-center justify-center gap-2">
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-2">
             {hasActiveFilters ? (
               <Button variant="outline" size="sm" onClick={handleResetFilters}>
                 Clear Filters
               </Button>
             ) : (
-              <Button variant="primary" size="sm" onClick={handleOpenAdd}>
-                <Plus className="w-4 h-4 mr-1.5" />
-                Create First Role
-              </Button>
+              <>
+                {isPrivilegedAdmin && (
+                  <Button variant="outline" size="sm" onClick={() => setIsSeedModalOpen(true)}>
+                    <Sparkles className="w-4 h-4 mr-1.5 text-amber-500" />
+                    Seed Default Roles
+                  </Button>
+                )}
+                <Button variant="clip-six" size="sm" onClick={handleOpenAdd}>
+                  <Plus className="w-4 h-4 mr-1.5" />
+                  Create First Role
+                </Button>
+              </>
             )}
           </div>
         </div>
@@ -604,19 +598,17 @@ export default function RolesPage() {
           {viewMode === "table" ? (
             <RolesTable
               roles={roles}
-              copiedCode={copiedCode}
-              onCopyCode={handleCopyCode}
               onOpenDetails={handleOpenDetails}
               onOpenEdit={handleOpenEdit}
               onOpenDelete={handleOpenDelete}
               onToggleStatus={handleToggleStatus}
               getRoleCompanyName={getRoleCompanyName}
+              onOpenSeedModal={isPrivilegedAdmin ? () => setIsSeedModalOpen(true) : undefined}
+              onOpenAddModal={handleOpenAdd}
             />
           ) : (
             <RoleCardsView
               roles={roles}
-              copiedCode={copiedCode}
-              onCopyCode={handleCopyCode}
               onOpenDetails={handleOpenDetails}
               onOpenEdit={handleOpenEdit}
               onOpenDelete={handleOpenDelete}
@@ -670,11 +662,12 @@ export default function RolesPage() {
         onEdit={(role) => handleOpenEdit(role)}
       />
 
-      {/* Super Admin Seed Defaults Modal */}
+      {/* Admin & Super Admin Seed Default Roles Modal */}
       <RoleSeedModal
         isOpen={isSeedModalOpen}
         isSeeding={seedMutation.isPending}
-        defaultCompanyId={userCompanyId || 1}
+        canSelectCompany={isSuperAdmin || !userCompanyId}
+        defaultCompanyId={companyFilter || userCompanyId || companies[0]?.id || ""}
         onClose={() => setIsSeedModalOpen(false)}
         onConfirm={handleSeedConfirm}
       />

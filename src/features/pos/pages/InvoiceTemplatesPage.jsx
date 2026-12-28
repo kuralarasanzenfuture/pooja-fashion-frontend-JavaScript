@@ -213,7 +213,7 @@ export default function InvoiceTemplatesPage() {
           { label: "Invoice Templates", active: true },
         ]}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2">
             <Button
               type="button"
               variant="outline"
@@ -267,14 +267,16 @@ export default function InvoiceTemplatesPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 w-full lg:w-auto">
           {canSelectCompany && (
-            <div className="w-60">
+            <div className="w-full sm:w-60">
               <CompanySelect
                 value={previewCompanyId}
                 onChange={(val) => setSelectedCompanyId(val)}
+                label=""
                 placeholder="Preview Store Company"
                 size="sm"
+                dropdownAlign="right"
               />
             </div>
           )}

@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { ROUTES } from "../../../../constants/routes.js";
+import { resolveMediaAssetUrl } from "../../../utils/assetUrl.js";
 
 export default function ProfileMenuContent({
   user,
@@ -22,9 +23,13 @@ export default function ProfileMenuContent({
   onLogout,
   onClose,
 }) {
-  const email = user?.email || "admin@poojafashion.com";
-  const username = user?.username || "pooja.admin";
+  const email = user?.email || "No email added";
+  const username = user?.username || "user";
   const sessionId = session?.id || localStorage.getItem("sessionId") || "sess_active_pos";
+  const avatarSrc =
+    resolveMediaAssetUrl(
+      user?.profileImageUrl || user?.profile_image_url || user?.avatarUrl
+    ) || "/images/pooja-fashion-logo.jpg";
 
   return (
     <div className="w-80 max-w-[90vw] bg-base-100/95 backdrop-blur-xl rounded-2xl shadow-[0_24px_60px_-15px_rgba(15,23,42,0.22)] border border-base-300/90 divide-y divide-base-200/80 overflow-hidden text-base-content animate-in fade-in zoom-in-95 duration-150">
@@ -34,7 +39,8 @@ export default function ProfileMenuContent({
           <div className="relative shrink-0">
             <div className="w-11 h-11 rounded-xl bg-base-200 ring-1 ring-base-content/10 overflow-hidden flex items-center justify-center text-sm font-bold tracking-wide shadow-sm relative">
               <img
-                src={user?.avatarUrl || "/images/pooja-fashion-logo.jpg"}
+                key={avatarSrc}
+                src={avatarSrc}
                 alt={displayName}
                 className="w-full h-full object-cover"
                 onError={(e) => {

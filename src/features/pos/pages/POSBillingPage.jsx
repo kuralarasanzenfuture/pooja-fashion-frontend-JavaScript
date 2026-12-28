@@ -627,9 +627,9 @@ function POSTerminalWorkspace({ initialSale = null }) {
         icon={Receipt}
         accent="indigo"
         actions={
-          <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="flex flex-wrap items-center justify-start xl:justify-end gap-2 w-full sm:w-auto">
             {canSelectCompany && (
-              <div className="w-44">
+              <div className="w-full sm:w-52 shrink-0">
                 <CompanySelect
                   value={companyId}
                   onChange={(val) => {
@@ -638,6 +638,10 @@ function POSTerminalWorkspace({ initialSale = null }) {
                     setStockLocationId("");
                     setCart([]);
                   }}
+                  label=""
+                  placeholder="Select Company..."
+                  size="sm"
+                  dropdownAlign="right"
                 />
               </div>
             )}
@@ -665,28 +669,28 @@ function POSTerminalWorkspace({ initialSale = null }) {
             >
               Shifts
             </Button>
-            <div className="inline-flex items-center rounded-xl border border-base-300 bg-base-200/50 p-0.5">
+            <div className="inline-flex items-center rounded-xl border border-base-300 bg-base-200/50 p-0.5 shrink-0">
               <button
                 type="button"
                 onClick={handleQuickToggleTemplate}
                 title="Switch active invoice print template (3-inch vs 4-inch)"
-                className="px-2.5 py-1 rounded-lg text-xs font-extrabold text-primary hover:bg-base-100 inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-2.5 py-1 rounded-lg text-xs font-extrabold text-primary hover:bg-base-100 inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
               >
-                <Printer className="w-3.5 h-3.5" />
+                <Printer className="w-3.5 h-3.5 shrink-0" />
                 <span>{activeTemplateMeta.shortLabel}</span>
               </button>
               <button
                 type="button"
                 onClick={() => navigate(ROUTES.POS_INVOICE_TEMPLATES)}
                 title="Preview & configure 3-inch / 4-inch invoice templates"
-                className="px-2 py-1 rounded-lg text-[11px] font-bold text-base-content/70 hover:text-base-content hover:bg-base-100 border-l border-base-300 cursor-pointer transition-colors"
+                className="px-2 py-1 rounded-lg text-[11px] font-bold text-base-content/70 hover:text-base-content hover:bg-base-100 border-l border-base-300 whitespace-nowrap cursor-pointer transition-colors"
               >
                 Templates
               </button>
             </div>
             {activeSession ? (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-500/25 text-xs font-extrabold">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-700 border border-emerald-500/25 text-xs font-extrabold whitespace-nowrap shrink-0">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                 {activeSession.session_number}
               </span>
             ) : (
@@ -704,7 +708,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
       />
 
       {/* Register, Location & Pricing Strip */}
-      <div className="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+      <div className="rounded-3xl border border-base-300 bg-base-100 p-3.5 sm:p-4 shadow-sm grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
         <FormSelect
           label="POS Counter"
           size="sm"
@@ -743,8 +747,8 @@ function POSTerminalWorkspace({ initialSale = null }) {
           ]}
         />
 
-        <div className="flex items-center justify-between gap-2 px-2.5 rounded-xl bg-base-200/50 border border-base-300 h-9">
-          <span className="text-[11px] font-bold uppercase text-base-content/65">Tax Mode:</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 rounded-xl bg-base-200/50 border border-base-300 min-h-9 py-1">
+          <span className="text-[11px] font-bold uppercase text-base-content/65 whitespace-nowrap">Tax Mode:</span>
           <SlidingTabs
             variant="pill"
             size="xs"
@@ -759,23 +763,23 @@ function POSTerminalWorkspace({ initialSale = null }) {
       </div>
 
       {/* Main 2-Column Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
         {/* LEFT COLUMN: Scanner + Catalog + Cart */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-4">
+        <div className="xl:col-span-7 2xl:col-span-8 space-y-4 min-w-0">
           {/* Barcode Scanner / Product Search Bar */}
-          <div className="rounded-3xl border border-indigo-500/25 bg-base-100 p-4 shadow-sm space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-600 shrink-0">
+          <div className="rounded-3xl border border-indigo-500/25 bg-base-100 p-3.5 sm:p-4 shadow-sm space-y-3">
+            <div className="flex items-center gap-2.5 sm:gap-3">
+              <div className="p-2 sm:p-2.5 rounded-2xl bg-indigo-500/10 text-indigo-600 shrink-0">
                 <ScanBarcode className="w-5 h-5" />
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <input
                   type="text"
                   value={scanQuery}
                   onChange={(e) => setScanQuery(e.target.value)}
                   onKeyDown={handleScanKeyDown}
-                  placeholder="Scan barcode, type SKU or search product name (Press Enter to quick-add)..."
-                  className="w-full h-11 px-4 rounded-2xl bg-base-200/50 border border-slate-200/90 dark:border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm font-semibold outline-none"
+                  placeholder="Scan barcode, type SKU or search product name (Press Enter)..."
+                  className="w-full h-10 sm:h-11 px-3 sm:px-4 rounded-2xl bg-base-200/50 border border-slate-200/90 dark:border-base-300 focus:border-primary focus:ring-2 focus:ring-primary/20 text-sm font-semibold outline-none"
                   autoFocus
                 />
               </div>
@@ -837,7 +841,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
 
           {/* Cart Items Card */}
           <div className="rounded-3xl border border-base-300 bg-base-100 shadow-sm overflow-hidden">
-            <div className="px-5 py-3.5 bg-base-200/50 border-b border-base-300 flex items-center justify-between">
+            <div className="px-4 sm:px-5 py-3.5 bg-base-200/50 border-b border-base-300 flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-extrabold text-base-content">
                 Active Billing Cart ({cart.length} items • {formatQty(totals.total_quantity)} qty)
               </h3>
@@ -853,7 +857,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
             </div>
 
             {calculatedLines.length === 0 ? (
-              <div className="p-12 text-center">
+              <div className="p-8 sm:p-12 text-center">
                 <ScanBarcode className="w-10 h-10 text-base-content/25 mx-auto mb-2" />
                 <p className="text-sm font-bold text-base-content">Cart is empty</p>
                 <p className="text-xs text-base-content/55 mt-1">
@@ -865,9 +869,9 @@ function POSTerminalWorkspace({ initialSale = null }) {
                 {calculatedLines.map((item, idx) => {
                   const linePrimaryImg = resolvePrimaryImage(item);
                   return (
-                  <div key={item.key} className="p-4 space-y-3 hover:bg-base-200/20">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-start gap-3 min-w-0">
+                  <div key={item.key} className="p-3.5 sm:p-4 space-y-3 hover:bg-base-200/20">
+                    <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-start gap-2.5 sm:gap-3 min-w-0 flex-1">
                         <PosPrimaryImage
                           src={linePrimaryImg}
                           alt={`${item.product_name}${item.variant_name ? ` — ${item.variant_name}` : ""}`}
@@ -968,12 +972,12 @@ function POSTerminalWorkspace({ initialSale = null }) {
         </div>
 
         {/* RIGHT COLUMN: Customer, Totals & Split Payment */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-4">
+        <div className="xl:col-span-5 2xl:col-span-4 space-y-4 min-w-0">
           {/* Customer & Bill Type Card */}
           <div className="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm space-y-3">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-extrabold uppercase tracking-wider text-base-content/65 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-primary" /> Customer & Bill Format
+                <User className="w-3.5 h-3.5 text-primary shrink-0" /> Customer & Bill Format
               </span>
               <SlidingTabs
                 variant="pill"
@@ -996,7 +1000,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
               size="sm"
             />
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <StockTextInput
                 label="Customer Name"
                 size="xs"
@@ -1016,7 +1020,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
 
           {/* Totals & Discounts Card */}
           <div className="rounded-3xl border border-base-300 bg-base-100 p-4 shadow-sm space-y-3">
-            <div className="grid grid-cols-2 gap-3 items-end">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
               <StockNumberInput
                 label="Extra Bill Disc"
                 prefix="₹"
@@ -1027,7 +1031,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
                 onChange={setBillDiscount}
               />
 
-              <label className="flex items-center gap-2 p-2 rounded-xl border border-base-300 bg-base-200/35 cursor-pointer h-8">
+              <label className="flex items-center gap-2 p-2 rounded-xl border border-base-300 bg-base-200/35 cursor-pointer min-h-8">
                 <input
                   type="checkbox"
                   checked={autoRoundOff}
@@ -1090,12 +1094,8 @@ function POSTerminalWorkspace({ initialSale = null }) {
 
             {activeQuickMethod && (
               <div className="space-y-2.5">
-                <div
-                  className={`grid gap-2.5 items-end ${
-                    activeQuickMethod.requires_reference ? "grid-cols-1 sm:grid-cols-12" : "grid-cols-12"
-                  }`}
-                >
-                  <div className={activeQuickMethod.requires_reference ? "sm:col-span-5" : "col-span-8"}>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+                  <div className={activeQuickMethod.requires_reference ? "sm:col-span-6" : "sm:col-span-8"}>
                     <StockNumberInput
                       label={`${activeQuickMethod.method_type === "cash" ? "Cash" : activeQuickMethod.method_name} amount`}
                       prefix="₹"
@@ -1113,7 +1113,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
                   </div>
 
                   {activeQuickMethod.requires_reference && (
-                    <div className="sm:col-span-5">
+                    <div className="sm:col-span-6">
                       <StockTextInput
                         label="Reference / UTR #"
                         required
@@ -1125,7 +1125,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
                     </div>
                   )}
 
-                  <div className={activeQuickMethod.requires_reference ? "sm:col-span-2" : "col-span-4"}>
+                  <div className={activeQuickMethod.requires_reference ? "sm:col-span-12" : "sm:col-span-4"}>
                     <div className="tooltip tooltip-top w-full" data-tip="Add as Split Tender">
                       <Button
                         type="button"
@@ -1135,7 +1135,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
                         icon={Plus}
                         onClick={() => handleAddQuickPayment()}
                       >
-                        {!activeQuickMethod.requires_reference ? "Split" : ""}
+                        {activeQuickMethod.requires_reference ? "Add Split Tender" : "Split"}
                       </Button>
                     </div>
                   </div>
@@ -1175,7 +1175,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
               </div>
             )}
 
-            <div className="pt-2 border-t border-base-200 flex items-center justify-between text-xs font-bold">
+            <div className="pt-2 border-t border-base-200 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
               <span>Tendered: {formatCurrency(effectiveTendered)}</span>
               {changeToReturn > 0 ? (
                 <span className="text-emerald-600 font-black">
@@ -1212,7 +1212,7 @@ function POSTerminalWorkspace({ initialSale = null }) {
                 Save & Print ({formatCurrency(grandTotal)})
               </Button>
 
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 <Button
                   type="button"
                   variant="outline"

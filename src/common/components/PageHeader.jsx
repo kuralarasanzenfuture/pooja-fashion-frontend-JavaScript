@@ -16,8 +16,8 @@ export default function PageHeader({
   const actionItems = actions || action || children;
 
   return (
-    <div className={`mb-6 flex flex-col gap-4 md:flex-row md:items-center md:justify-between ${className}`}>
-      <div className="min-w-0 flex-1">
+    <div className={`mb-5 sm:mb-6 flex flex-wrap items-start justify-between gap-x-6 gap-y-4 ${className}`}>
+      <div className="min-w-[min(100%,300px)] basis-[300px] flex-1">
         {breadcrumbs && (
           <div className="text-xs text-base-content/60 font-medium mb-1.5">
             {Array.isArray(breadcrumbs) ? (
@@ -65,7 +65,7 @@ export default function PageHeader({
         )}
       </div>
       {actionItems && (
-        <div className="flex flex-wrap items-center md:justify-end lg:flex-nowrap gap-2 lg:shrink-0">
+        <div className="w-full sm:w-auto flex flex-wrap items-center justify-start xl:justify-end gap-2 max-w-full">
           {actionItems}
         </div>
       )}

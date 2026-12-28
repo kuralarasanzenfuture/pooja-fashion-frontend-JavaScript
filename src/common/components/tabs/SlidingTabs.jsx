@@ -240,8 +240,8 @@ export default function SlidingTabs({
     {
       xs: "px-3 py-1 text-xs gap-1.5",
       sm: "px-3.5 py-1.5 text-xs font-semibold gap-1.5",
-      md: "px-4 py-2 text-sm font-semibold gap-2",
-      lg: "px-5 py-2.5 text-base font-bold gap-2.5",
+      md: "px-4 py-2.5 text-[14px] gap-2",
+      lg: "px-5 py-3 text-[15px] font-bold gap-2.5",
     }[size] || "px-3 py-1 text-xs gap-1.5";
 
   const containerVariantClasses =
@@ -309,7 +309,9 @@ export default function SlidingTabs({
           >
             {Icon && (
               <Icon
-                className={`size-3.5 shrink-0 transition-transform duration-200 ${
+                className={`${
+                  size === "md" || size === "lg" ? "size-4" : "size-3.5"
+                } shrink-0 transition-transform duration-200 ${
                   isActive
                     ? `scale-105 opacity-100 ${variant === "underline" ? "text-primary" : "text-primary-content"}`
                     : "opacity-60"
@@ -319,7 +321,9 @@ export default function SlidingTabs({
             <span className="truncate">{tab.label || tab.title || tab.id}</span>
             {tab.badge !== undefined && tab.badge !== null && (
               <span
-                className={`px-1.5 py-0.2 text-[10px] font-bold rounded-full ${
+                className={`px-2 py-0.5 ${
+                  size === "md" || size === "lg" ? "text-[11.5px]" : "text-[10px]"
+                } font-bold rounded-full tabular-nums ${
                   isActive
                     ? variant === "underline"
                       ? "bg-primary/15 text-primary"

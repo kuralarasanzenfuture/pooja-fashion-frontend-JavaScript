@@ -5,6 +5,7 @@ import {
   Mail,
   Phone,
   Shield,
+  ShieldCheck,
   Building,
   Calendar,
   Clock,
@@ -32,7 +33,8 @@ import {
   X,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
-import { useUser } from "../hooks/useUsers.js";
+import { toast } from "../../../common/components/toast/index.js";
+import { useUser, useChangePassword, extractUserApiError } from "../hooks/useUsers.js";
 import { UserFormModal, UserPasswordModal } from "../components/index.js";
 
 /**
@@ -54,6 +56,18 @@ export default function UserViewPage({
   // Modals for editing / reset password when viewed as a standalone route
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
+  const passwordMutation = useChangePassword();
+
+  const handleStandalonePasswordSubmit = async (targetUserId, data) => {
+    try {
+      await passwordMutation.mutateAsync({ id: targetUserId, data });
+      toast.success("Password updated successfully.");
+      setIsPasswordModalOpen(false);
+    } catch (err) {
+      toast.error(extractUserApiError(err, "Failed to update password."));
+      throw err;
+    }
+  };
 
   // Fetch fresh user data if accessed via URL without initialUser
   const {
@@ -209,6 +223,17 @@ export default function UserViewPage({
             >
               {status}
             </span>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() =>
+                navigate(`/users/permissions?tab=user-overrides&userId=${user.id}`)
+              }
+            >
+              <ShieldCheck className="w-3.5 h-3.5 mr-1 text-primary" />
+              <span className="hidden sm:inline">Permissions</span>
+            </Button>
 
             <Button variant="outline" size="sm" onClick={handlePasswordClick}>
               <KeyRound className="w-3.5 h-3.5 mr-1 text-amber-500" />
@@ -619,10 +644,9 @@ export default function UserViewPage({
         <UserPasswordModal
           isOpen={isPasswordModalOpen}
           user={user}
+          isChanging={passwordMutation.isPending}
           onClose={() => setIsPasswordModalOpen(false)}
-          onSuccess={() => {
-            setIsPasswordModalOpen(false);
-          }}
+          onConfirm={handleStandalonePasswordSubmit}
         />
       )}
     </div>

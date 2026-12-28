@@ -141,6 +141,9 @@ import {
 import RolesPage from "../features/roles/pages/RolesPage.jsx";
 import UsersPage from "../features/users/pages/UsersPage.jsx";
 import UserViewPage from "../features/users/pages/UserViewPage.jsx";
+import UserSecurityPage from "../features/users/pages/UserSecurityPage.jsx";
+import { AuditLogsPage } from "../features/auditLogs/index.js";
+import { PermissionsPage } from "../features/permissions/index.js";
 import NotFoundPage from "../common/pages/404/NotFoundPage.jsx";
 import Error500Page from "../common/pages/500/Error500Page.jsx";
 import ProtectedRoute from "./ProtectedRoute.jsx";
@@ -433,15 +436,29 @@ export default function AppRoutes() {
           <Route path="/products/images" element={<ProductImagesPage />} />
           <Route path="/images" element={<ProductImagesPage />} />
 
-          {/* Users & Roles Management (Admin & SuperAdmin only) */}
-          <Route element={<RoleProtectedRoute allowedRoles={["ADMIN", "SUPERADMIN"]} />}>
+          {/* Users & Roles Management (Admin, SuperAdmin & Company Admin) */}
+          <Route element={<RoleProtectedRoute allowedRoles={["ADMIN", "SUPERADMIN", "COMPANY_ADMIN"]} />}>
             <Route path={ROUTES.USERS} element={<UsersPage />} />
             <Route path="/users" element={<UsersPage />} />
+            <Route path={ROUTES.USER_SESSIONS} element={<UserSecurityPage defaultTab="sessions" />} />
+            <Route path={ROUTES.LOGIN_HISTORY} element={<UserSecurityPage defaultTab="login-history" />} />
+            <Route path={ROUTES.PASSWORD_HISTORY} element={<UserSecurityPage defaultTab="password-history" />} />
+            <Route path="/audit" element={<AuditLogsPage defaultCategory="all" />} />
+            <Route path={ROUTES.AUDIT_LOGS} element={<AuditLogsPage defaultCategory="all" />} />
+            <Route path={ROUTES.AUDIT_ACTIVITY} element={<AuditLogsPage defaultCategory="mutations" />} />
+            <Route path={ROUTES.AUDIT_SECURITY_EVENTS} element={<AuditLogsPage defaultCategory="security" />} />
+            <Route path={ROUTES.AUDIT_SESSIONS} element={<UserSecurityPage defaultTab="sessions" />} />
+            <Route path={ROUTES.AUDIT_LOGIN_HISTORY} element={<UserSecurityPage defaultTab="login-history" />} />
+            <Route path={ROUTES.AUDIT_API_LOGS} element={<AuditLogsPage defaultCategory="all" />} />
             <Route path="/users/:id" element={<UserViewPage />} />
             <Route path="/users/view/:id" element={<UserViewPage />} />
             <Route path={ROUTES.ROLES} element={<RolesPage />} />
             <Route path="/roles" element={<RolesPage />} />
             <Route path="/users/roles" element={<RolesPage />} />
+            <Route path={ROUTES.PERMISSIONS} element={<PermissionsPage defaultTab="role-matrix" />} />
+            <Route path="/users/permissions" element={<PermissionsPage defaultTab="role-matrix" />} />
+            <Route path={ROUTES.ACCESS_CONTROL} element={<PermissionsPage defaultTab="user-overrides" />} />
+            <Route path="/users/access-control" element={<PermissionsPage defaultTab="user-overrides" />} />
           </Route>
         </Route>
       </Route>

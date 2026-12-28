@@ -1,46 +1,49 @@
-import React from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Shield,
   ShieldCheck,
   Building,
-  Check,
-  Copy,
   Eye,
   Edit2,
   Trash2,
   Lock,
+  KeyRound,
 } from "lucide-react";
+import CopyCodeBadge from "../../../common/components/CopyCodeBadge.jsx";
+import { getRoleTheme } from "../utils/roleConstants.js";
 
 /**
  * RoleCardsView - Modular Grid Cards component for role listings
  */
 export default function RoleCardsView({
   roles = [],
-  copiedCode = null,
-  onCopyCode,
   onOpenDetails,
   onOpenEdit,
   onOpenDelete,
   onToggleStatus,
   getRoleCompanyName,
 }) {
+  const navigate = useNavigate();
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
       {roles.map((role) => {
+        const roleCode = String(role.roleCode || role.role_code || "").toUpperCase();
         const isSystem = Boolean(
           role.isSystemRole ||
           role.is_system_role ||
-          ["SUPERADMIN", "ADMIN"].includes(String(role.roleCode || role.role_code).toUpperCase())
+          ["SUPERADMIN", "ADMIN"].includes(roleCode)
         );
         const isActive = Boolean(role.isActive ?? role.is_active);
         const companyDisplayName = getRoleCompanyName
           ? getRoleCompanyName(role)
           : (role.companyName || role.company_name || (role.companyId ? `Company #${role.companyId}` : "Company Custom"));
+        const theme = getRoleTheme(roleCode);
 
         return (
           <div
             key={role.id}
-            onClick={() => onOpenDetails(role)}
+            onClick={() => navigate(`/users/permissions?tab=role-matrix&roleId=${role.id}`)}
+            title={`Click to manage permissions for ${role.roleName || role.role_name}`}
             className="group relative bg-base-100 rounded-3xl border border-base-300 p-5 space-y-4 hover:border-primary/40 hover:shadow-lg transition-all cursor-pointer shadow-xs"
           >
             {/* Top Row: Scope & Status */}
@@ -90,33 +93,16 @@ export default function RoleCardsView({
             {/* Role Info */}
             <div className="flex items-start gap-3.5 pt-1">
               <div
-                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${isSystem
-                    ? "bg-amber-500/10 border-amber-500/20 text-amber-600"
-                    : "bg-primary/10 border-primary/20 text-primary"
-                  }`}
+                className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 border ${theme.iconBox}`}
               >
                 <Shield className="w-5 h-5" />
               </div>
-              <div className="space-y-1 flex-1 min-w-0">
+              <div className="space-y-1.5 flex-1 min-w-0">
                 <h3 className="font-bold text-sm text-base-content group-hover:text-primary transition-colors truncate">
                   {role.roleName || role.role_name}
                 </h3>
-                <div className="flex items-center gap-1.5">
-                  <code className="text-[11px] font-mono font-medium px-1.5 py-0.5 rounded bg-base-200 text-base-content/80">
-                    {role.roleCode || role.role_code}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={(e) => onCopyCode(role.roleCode || role.role_code, e)}
-                    className="text-base-content/40 hover:text-base-content transition-colors p-0.5"
-                    title="Copy code"
-                  >
-                    {copiedCode === (role.roleCode || role.role_code) ? (
-                      <Check className="w-3 h-3 text-emerald-500" />
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
-                  </button>
+                <div onClick={(e) => e.stopPropagation()}>
+                  <CopyCodeBadge code={roleCode} badgeClass={theme.badge} />
                 </div>
               </div>
             </div>
@@ -136,6 +122,17 @@ export default function RoleCardsView({
                 className="flex items-center gap-1"
                 onClick={(e) => e.stopPropagation()}
               >
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/users/permissions?tab=role-matrix&roleId=${role.id}`);
+                  }}
+                  className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors"
+                  title="Manage role permissions"
+                >
+                  <KeyRound className="w-4 h-4" />
+                </button>
                 <button
                   type="button"
                   onClick={(e) => onOpenDetails(role, e)}

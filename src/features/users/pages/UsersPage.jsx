@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from "react";
 import { useSelector } from "react-redux";
+import { useNavigate } from "react-router-dom";
 import {
   User,
   Plus,
@@ -13,8 +14,10 @@ import {
   Shield,
   Building,
   Filter,
+  History,
   X,
 } from "lucide-react";
+import { ROUTES } from "../../../constants/routes.js";
 import PageHeader from "../../../common/components/PageHeader.jsx";
 import { Button } from "../../../common/components/ui/buttons/index.js";
 import Pagination from "../../../common/components/ui/pagination/Pagination.jsx";
@@ -27,6 +30,7 @@ import {
   useChangePassword,
   useUpdateUserStatus,
   useDeleteUser,
+  extractUserApiError,
 } from "../hooks/useUsers.js";
 import { useRoles } from "../../roles/hooks/useRoles.js";
 import { useCompanies } from "../../company/hooks/useCompanies.js";
@@ -149,6 +153,7 @@ export default function UsersPage() {
   const isAdmin = useSelector(selectIsAdmin);
   const userCompanyId = useSelector(selectCurrentUserCompanyId);
   const loggedInUser = useSelector(selectCurrentUser);
+  const navigate = useNavigate();
   const isPrivilegedAdmin = isSuperAdmin || isAdmin;
 
   // View & Filter states
@@ -270,8 +275,8 @@ export default function UsersPage() {
       showNotification("success", "Password updated successfully.");
       setIsPasswordModalOpen(false);
     } catch (err) {
-      const msg = err.response?.data?.message || err.message || "Failed to update password.";
-      showNotification("error", msg);
+      showNotification("error", extractUserApiError(err, "Failed to update password."));
+      throw err;
     }
   };
 
@@ -394,6 +399,17 @@ export default function UsersPage() {
         subtitle="Manage employee system logins, credentials, roles, and security permissions."
         actions={
           <div className="flex items-center gap-2">
+            {/* Sessions & Security Audit */}
+            <Button
+              variant="outline"
+              size="md"
+              onClick={() => navigate(ROUTES.USER_SESSIONS)}
+              title="View active sessions, login history, and password history"
+            >
+              <History className="w-4 h-4 mr-1.5" />
+              Sessions & Logs
+            </Button>
+
             {/* Refresh */}
             <Button
               variant="outline"
