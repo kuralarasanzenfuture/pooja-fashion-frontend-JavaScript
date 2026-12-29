@@ -10,6 +10,8 @@ const invalidateSalesGraph = (qc, id = null) => {
   qc.invalidateQueries({ queryKey: queryKeys.stockMovements.all });
   qc.invalidateQueries({ queryKey: queryKeys.customers.all });
   qc.invalidateQueries({ queryKey: queryKeys.customerTransactions.all });
+  qc.invalidateQueries({ queryKey: queryKeys.dashboard.all });
+  qc.invalidateQueries({ queryKey: queryKeys.salesReports.all });
   if (id) qc.invalidateQueries({ queryKey: queryKeys.sales.detail(id) });
 };
 

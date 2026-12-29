@@ -1,4 +1,5 @@
 export { default as POSBillingPage } from "./pages/POSBillingPage.jsx";
+export { default as SalesDashboardPage } from "./pages/SalesDashboardPage.jsx";
 export { default as POSSalesPage } from "./pages/POSSalesPage.jsx";
 export { default as POSRegistersSessionsPage } from "./pages/POSRegistersSessionsPage.jsx";
 export { default as PaymentMethodsPage } from "./pages/PaymentMethodsPage.jsx";

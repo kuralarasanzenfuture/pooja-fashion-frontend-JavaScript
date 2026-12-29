@@ -100,6 +100,14 @@ export const ROUTES = {
 
   REPORTS: "/reports",
 
+  ANALYTICS: "/analytics",
+  ANALYTICS_SALES: "/analytics/sales",
+  ANALYTICS_PRODUCTS: "/analytics/products",
+  ANALYTICS_INVENTORY: "/analytics/inventory",
+  ANALYTICS_CUSTOMERS: "/analytics/customers",
+  ANALYTICS_SUPPLIERS: "/analytics/suppliers",
+  ANALYTICS_PROFIT: "/analytics/profit",
+
   SETTINGS: "/settings",
 
   COMPANY: "/company",

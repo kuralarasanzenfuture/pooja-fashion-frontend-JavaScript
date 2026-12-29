@@ -2,7 +2,6 @@ import { Route, Routes } from "react-router-dom";
 import LoginPage from "../features/auth/pages/LoginPage.jsx";
 import DashboardPage from "../features/dashboard/pages/DashboardPage.jsx";
 import DashboardLayout from "../common/layouts/DashboardLayout.jsx";
-import ModulePlaceholder from "../common/components/ModulePlaceholder.jsx";
 import SettingsPage from "../common/pages/settings/SettingsPage.jsx";
 import CompanyPage from "../features/company/pages/CompanyPage.jsx";
 import CompanyViewPage from "../features/company/pages/CompanyViewPage.jsx";
@@ -117,6 +116,7 @@ import {
 } from "../features/stock/index.js";
 import {
   POSBillingPage,
+  SalesDashboardPage,
   POSSalesPage,
   POSRegistersSessionsPage,
   PaymentMethodsPage,
@@ -144,6 +144,25 @@ import UserViewPage from "../features/users/pages/UserViewPage.jsx";
 import UserSecurityPage from "../features/users/pages/UserSecurityPage.jsx";
 import { AuditLogsPage } from "../features/auditLogs/index.js";
 import { PermissionsPage } from "../features/permissions/index.js";
+import {
+  ReportsHubPage,
+  SalesReportsPage,
+  PurchaseReportsPage,
+  InventoryReportsPage,
+  CustomerReportsPage,
+  SupplierReportsPage,
+  FinanceReportsPage,
+  TaxReportsPage,
+} from "../features/reports/index.js";
+import {
+  AnalyticsHubPage,
+  SalesAnalyticsPage,
+  ProductAnalyticsPage,
+  InventoryAnalyticsPage,
+  CustomerAnalyticsPage,
+  SupplierAnalyticsPage,
+  ProfitAnalyticsPage,
+} from "../features/analytics/index.js";
 import NotFoundPage from "../common/pages/404/NotFoundPage.jsx";
 import Error500Page from "../common/pages/500/Error500Page.jsx";
 import ProtectedRoute from "./ProtectedRoute.jsx";
@@ -178,12 +197,10 @@ export default function AppRoutes() {
           <Route path={ROUTES.CUSTOMER_DUE} element={<CustomerDuePage />} />
           <Route path="/customers/due" element={<CustomerDuePage />} />
           <Route path="/finance/receivables" element={<CustomerDuePage />} />
-          <Route path="/reports/customers/due" element={<CustomerDuePage />} />
           <Route path={ROUTES.CUSTOMER_HISTORY} element={<CustomerTransactionsPage historyMode={true} />} />
           <Route path="/customers/history" element={<CustomerTransactionsPage historyMode={true} />} />
           <Route path={ROUTES.CUSTOMER_STATEMENTS} element={<CustomerStatementsPage />} />
           <Route path="/customers/statements" element={<CustomerStatementsPage />} />
-          <Route path="/reports/customers/statements" element={<CustomerStatementsPage />} />
           <Route path={ROUTES.CUSTOMER_VIEW} element={<CustomerViewPage />} />
           <Route path={ROUTES.CUSTOMER_VIEW_ALT} element={<CustomerViewPage />} />
           <Route path="/customers/view/:id" element={<CustomerViewPage />} />
@@ -213,7 +230,7 @@ export default function AppRoutes() {
           <Route path={ROUTES.POS_SESSIONS} element={<POSRegistersSessionsPage key="pos-ses" defaultTab="sessions" />} />
           <Route path={ROUTES.POS_PAYMENT_METHODS} element={<PaymentMethodsPage />} />
           <Route path={ROUTES.POS_INVOICE_TEMPLATES} element={<InvoiceTemplatesPage />} />
-          <Route path={ROUTES.SALES} element={<POSSalesPage key="sales-dash" presetMode="dashboard" />} />
+          <Route path={ROUTES.SALES} element={<SalesDashboardPage />} />
           <Route path={ROUTES.SALES_ALL} element={<POSSalesPage key="sales-all" presetMode="all" />} />
           <Route path={ROUTES.SALES_RETURNS} element={<SalesReturnsPage />} />
           <Route path={ROUTES.SALES_PAYMENTS} element={<POSSalesPage key="sales-pay" presetMode="payments" />} />
@@ -315,16 +332,28 @@ export default function AppRoutes() {
             path="/attendance-reports"
             element={<AttendanceReportsPage />}
           />
-          <Route
-            path={ROUTES.REPORTS}
-            element={
-              <ModulePlaceholder
-                title="Sales & GST Reports"
-                description="Export GSTR-1 summaries, profit margins, and daily cash balances."
-                moduleName="Report"
-              />
-            }
-          />
+          <Route path={ROUTES.REPORTS} element={<ReportsHubPage />} />
+          <Route path="/reports/sales/:reportKey" element={<SalesReportsPage />} />
+          <Route path="/reports/purchases/:reportKey" element={<PurchaseReportsPage />} />
+          <Route path="/reports/inventory/:reportKey" element={<InventoryReportsPage />} />
+          <Route path="/reports/customers/:reportKey" element={<CustomerReportsPage />} />
+          <Route path="/reports/suppliers/:reportKey" element={<SupplierReportsPage />} />
+          <Route path="/reports/finance/:reportKey" element={<FinanceReportsPage />} />
+          <Route path="/reports/tax/:reportKey" element={<TaxReportsPage />} />
+          <Route path="/reports/:category/:reportKey" element={<SalesReportsPage />} />
+          <Route path={ROUTES.ANALYTICS} element={<AnalyticsHubPage />} />
+          <Route path={ROUTES.ANALYTICS_SALES} element={<SalesAnalyticsPage />} />
+          <Route path="/analytics/sales/:tab" element={<SalesAnalyticsPage />} />
+          <Route path={ROUTES.ANALYTICS_PRODUCTS} element={<ProductAnalyticsPage />} />
+          <Route path="/analytics/products/:tab" element={<ProductAnalyticsPage />} />
+          <Route path={ROUTES.ANALYTICS_INVENTORY} element={<InventoryAnalyticsPage />} />
+          <Route path="/analytics/inventory/:tab" element={<InventoryAnalyticsPage />} />
+          <Route path={ROUTES.ANALYTICS_CUSTOMERS} element={<CustomerAnalyticsPage />} />
+          <Route path="/analytics/customers/:tab" element={<CustomerAnalyticsPage />} />
+          <Route path={ROUTES.ANALYTICS_SUPPLIERS} element={<SupplierAnalyticsPage />} />
+          <Route path="/analytics/suppliers/:tab" element={<SupplierAnalyticsPage />} />
+          <Route path={ROUTES.ANALYTICS_PROFIT} element={<ProfitAnalyticsPage />} />
+          <Route path="/analytics/profit/:tab" element={<ProfitAnalyticsPage />} />
           <Route path={ROUTES.SETTINGS} element={<SettingsPage />} />
           <Route path={ROUTES.COMPANY} element={<CompanyPage />} />
           <Route path="/company/profile" element={<CompanyViewPage isProfileMode={true} initialTab="overview" />} />

@@ -838,6 +838,34 @@ export const queryKeys = {
     categories: (params) => ["dashboard", "categories", params],
   },
 
+  salesReports: {
+    all: ["salesReports"],
+    product: (params) => ["salesReports", "product", params],
+    category: (params) => ["salesReports", "category", params],
+    brand: (params) => ["salesReports", "brand", params],
+    employee: (params) => ["salesReports", "employee", params],
+    monthly: (params) => ["salesReports", "monthly", params],
+    payment: (params) => ["salesReports", "payment", params],
+  },
+
+  reports: {
+    all: ["reports"],
+    catalog: ["reports", "catalog"],
+    run: (endpoint, params = {}) => ["reports", "run", endpoint, params],
+  },
+
+  analytics: {
+    all: ["analytics"],
+    catalog: ["analytics", "catalog"],
+    overview: (params = {}) => ["analytics", "overview", params],
+    sales: (sub = "overview", params = {}) => ["analytics", "sales", sub, params],
+    products: (sub = "overview", params = {}) => ["analytics", "products", sub, params],
+    inventory: (sub = "overview", params = {}) => ["analytics", "inventory", sub, params],
+    customers: (sub = "overview", params = {}) => ["analytics", "customers", sub, params],
+    suppliers: (sub = "overview", params = {}) => ["analytics", "suppliers", sub, params],
+    profit: (sub = "overview", params = {}) => ["analytics", "profit", sub, params],
+  },
+
   departments: {
     all: ["departments"],
     list: (params) => ["departments", "list", params],
