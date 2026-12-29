@@ -413,18 +413,26 @@ export default function UserViewPage({
                   </p>
                   {/* Rich Text Toolbar */}
                   <div className="flex items-center justify-end gap-1.5 pt-2.5 border-t border-base-200 text-primary">
-                    <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors" title="Bold">
-                      <Bold className="w-4 h-4" />
-                    </button>
-                    <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors" title="Italic">
-                      <Italic className="w-4 h-4" />
-                    </button>
-                    <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors" title="Underline">
-                      <Underline className="w-4 h-4" />
-                    </button>
-                    <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors" title="Link">
-                      <LinkIcon className="w-4 h-4" />
-                    </button>
+                    <div className="tooltip tooltip-top" data-tip="Bold">
+                      <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors cursor-pointer" aria-label="Bold">
+                        <Bold className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="tooltip tooltip-top" data-tip="Italic">
+                      <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors cursor-pointer" aria-label="Italic">
+                        <Italic className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="tooltip tooltip-top" data-tip="Underline">
+                      <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors cursor-pointer" aria-label="Underline">
+                        <Underline className="w-4 h-4" />
+                      </button>
+                    </div>
+                    <div className="tooltip tooltip-top" data-tip="Insert Link">
+                      <button type="button" className="p-1 hover:bg-primary/10 rounded transition-colors cursor-pointer" aria-label="Link">
+                        <LinkIcon className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -444,14 +452,16 @@ export default function UserViewPage({
                       className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-base-200/80 hover:bg-base-200 text-base-content border border-base-300 transition-colors"
                     >
                       {skill}
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveSkill(skill)}
-                        className="text-base-content/40 hover:text-rose-500 transition-colors ml-0.5"
-                        title="Remove skill"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
+                      <div className="tooltip tooltip-top tooltip-error" data-tip="Remove skill">
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveSkill(skill)}
+                          className="text-base-content/40 hover:text-rose-500 transition-colors ml-0.5 cursor-pointer flex items-center"
+                          aria-label="Remove skill"
+                        >
+                          <X className="w-3 h-3" />
+                        </button>
+                      </div>
                     </span>
                   ))}
 
@@ -480,14 +490,16 @@ export default function UserViewPage({
                       </button>
                     </form>
                   ) : (
-                    <button
-                      type="button"
-                      onClick={() => setIsAddingSkill(true)}
-                      className="w-8 h-8 rounded-xl flex items-center justify-center border border-dashed border-base-300 text-base-content/50 hover:text-primary hover:border-primary transition-colors"
-                      title="Add skill tag"
-                    >
-                      <Plus className="w-4 h-4" />
-                    </button>
+                    <div className="tooltip tooltip-top tooltip-primary" data-tip="Add skill tag">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddingSkill(true)}
+                        className="w-8 h-8 rounded-xl flex items-center justify-center border border-dashed border-base-300 text-base-content/50 hover:text-primary hover:border-primary transition-colors cursor-pointer"
+                        aria-label="Add skill tag"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               </div>

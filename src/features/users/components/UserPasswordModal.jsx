@@ -5,9 +5,11 @@ import { Button } from "../../../common/components/ui/buttons/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { selectCurrentUser } from "../../../redux/selectors/authSelectors.js";
 import { extractUserApiError } from "../hooks/useUsers.js";
+import PasswordFieldsGroup from "./PasswordFieldsGroup.jsx";
+import { validatePasswordPolicy } from "../utils/passwordStrength.js";
 
 /**
- * User Password Reset Modal
+ * User Password Reset Modal with live 5-tier strength indicator and password confirmation.
  */
 export default function UserPasswordModal({
   isOpen = false,
@@ -24,14 +26,14 @@ export default function UserPasswordModal({
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [showCurrent, setShowCurrent] = useState(false);
   const [error, setError] = useState("");
 
   const resetForm = () => {
     setCurrentPassword("");
     setNewPassword("");
     setConfirmPassword("");
-    setShowPassword(false);
+    setShowCurrent(false);
     setError("");
   };
 
@@ -51,24 +53,14 @@ export default function UserPasswordModal({
       setError("Current password is required to update your own account.");
       return;
     }
-    if (!newPassword) {
-      setError("New password is required.");
+
+    const pwdErr = validatePasswordPolicy(newPassword);
+    if (pwdErr) {
+      setError(pwdErr);
       return;
     }
-    if (newPassword.length < 8) {
-      setError("Password must be at least 8 characters long.");
-      return;
-    }
-    if (!/[A-Z]/.test(newPassword)) {
-      setError("Password must contain at least one uppercase letter.");
-      return;
-    }
-    if (!/[a-z]/.test(newPassword)) {
-      setError("Password must contain at least one lowercase letter.");
-      return;
-    }
-    if (!/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(newPassword)) {
-      setError("Password must contain at least one number or special character.");
+    if (!confirmPassword) {
+      setError("Please confirm the new password.");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -92,7 +84,7 @@ export default function UserPasswordModal({
   return (
     <div className={backdropClasses} onClick={animateClose} role="dialog" aria-modal="true">
       <div
-        className={`relative w-full max-w-md bg-base-100 rounded-3xl shadow-2xl border border-base-300 overflow-hidden ${cardClasses}`}
+        className={`relative w-full max-w-lg bg-base-100 rounded-3xl shadow-2xl border border-base-300 overflow-hidden ${cardClasses}`}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-5 border-b border-base-200">
@@ -112,14 +104,14 @@ export default function UserPasswordModal({
           <button
             type="button"
             onClick={animateClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-base-content/50 hover:text-base-content hover:bg-base-200 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-base-content/50 hover:text-base-content hover:bg-base-200 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
-          <div className="p-6 space-y-4">
+          <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
             {isSelf && (
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
@@ -128,66 +120,42 @@ export default function UserPasswordModal({
                 <div className="relative">
                   <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
                   <input
-                    type={showPassword ? "text" : "password"}
+                    type={showCurrent ? "text" : "password"}
                     value={currentPassword}
                     onChange={(e) => {
                       setCurrentPassword(e.target.value);
                       if (error) setError("");
                     }}
                     placeholder="Enter current password"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-base-300 bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                    className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border border-base-300 bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
                     disabled={isChanging}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowCurrent((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/45 hover:text-base-content cursor-pointer"
+                  >
+                    {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                New Password <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={newPassword}
-                  onChange={(e) => {
-                    setNewPassword(e.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder="Min 8 chars with uppercase, lowercase & number"
-                  className="w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border border-base-300 bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                  disabled={isChanging}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content"
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                Confirm Password <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
-                <input
-                  type={showPassword ? "text" : "password"}
-                  value={confirmPassword}
-                  onChange={(e) => {
-                    setConfirmPassword(e.target.value);
-                    if (error) setError("");
-                  }}
-                  placeholder="Retype password"
-                  className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-base-300 bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                  disabled={isChanging}
-                />
-              </div>
-            </div>
+            <PasswordFieldsGroup
+              password={newPassword}
+              confirmPassword={confirmPassword}
+              onChangePassword={(v) => {
+                setNewPassword(v);
+                if (error) setError("");
+              }}
+              onChangeConfirmPassword={(v) => {
+                setConfirmPassword(v);
+                if (error) setError("");
+              }}
+              passwordLabel="New Password"
+              confirmLabel="Confirm New Password"
+              disabled={isChanging}
+            />
 
             {error && (
               <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-600 dark:text-rose-400 flex items-center gap-2">
@@ -201,7 +169,16 @@ export default function UserPasswordModal({
             <Button variant="outline" size="md" onClick={animateClose} disabled={isChanging}>
               Cancel
             </Button>
-            <Button variant="clip-six" size="md" type="submit" loading={isChanging} disabled={isChanging}>
+            <Button
+              variant="clip-six"
+              size="md"
+              type="submit"
+              loading={isChanging}
+              disabled={
+                isChanging ||
+                (Boolean(confirmPassword) && newPassword !== confirmPassword)
+              }
+            >
               Update Password
             </Button>
           </div>

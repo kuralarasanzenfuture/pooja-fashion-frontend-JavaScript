@@ -191,18 +191,22 @@ export default function UserFilterDropdown({
                   onClick={(e) => e.stopPropagation()}
                 />
                 {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setSearchQuery("");
-                      searchInputRef.current?.focus();
-                    }}
-                    className="absolute right-2 p-0.5 rounded-full text-base-content/40 hover:text-base-content hover:bg-base-200 cursor-pointer transition-colors"
-                    title="Clear search"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
+                  <div className="absolute right-2 flex items-center">
+                    <div className="tooltip tooltip-left" data-tip="Clear search">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSearchQuery("");
+                          searchInputRef.current?.focus();
+                        }}
+                        className="p-0.5 rounded-full text-base-content/40 hover:text-base-content hover:bg-base-200 cursor-pointer transition-colors flex items-center justify-center"
+                        aria-label="Clear search"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
                 )}
               </div>
             </div>

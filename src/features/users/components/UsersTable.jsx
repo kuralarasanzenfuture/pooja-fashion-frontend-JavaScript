@@ -40,8 +40,10 @@ export default function UsersTable({
             </tr>
           </thead>
           <tbody className="divide-y divide-base-200">
-            {users.map((u) => {
+            {users.map((u, index) => {
               const isSelf = loggedInUser && Number(loggedInUser.id) === Number(u.id);
+              const rowVerticalTooltip =
+                index === 0 ? (users.length === 1 ? "tooltip-right" : "tooltip-bottom") : "tooltip-top";
               const isSuperAdminAccount =
                 (u.roleCode || "").toUpperCase() === "SUPERADMIN" ||
                 (u.role?.role_code || "").toUpperCase() === "SUPERADMIN" ||
@@ -67,7 +69,7 @@ export default function UsersTable({
                 <tr
                   key={u.id}
                   onClick={() => navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`)}
-                  title={`Click to manage permission overrides for @${u.username}`}
+                  aria-label={`Manage permission overrides for @${u.username}`}
                   className="hover:bg-base-200/50 transition-colors cursor-pointer group"
                 >
                   {/* User Profile */}
@@ -77,21 +79,26 @@ export default function UsersTable({
                         {(u.username || "U").slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-sm text-base-content group-hover:text-primary transition-colors truncate">
-                            {u.username}
-                          </span>
-                          {isSelf && (
-                            <span className="px-1.5 py-0.2 rounded-md bg-primary/15 text-primary text-[10px] font-bold">
-                              You
+                        <div
+                          className={`tooltip ${rowVerticalTooltip} tooltip-primary text-left`}
+                          data-tip={`Manage permission overrides for @${u.username}`}
+                        >
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-sm text-base-content group-hover:text-primary transition-colors truncate">
+                              {u.username}
                             </span>
-                          )}
-                          {isSystemRoleAccount && (
-                            <span className="px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold flex items-center gap-0.5">
-                              <Lock className="w-2.5 h-2.5" />
-                              System
-                            </span>
-                          )}
+                            {isSelf && (
+                              <span className="px-1.5 py-0.2 rounded-md bg-primary/15 text-primary text-[10px] font-bold">
+                                You
+                              </span>
+                            )}
+                            {isSystemRoleAccount && (
+                              <span className="px-1.5 py-0.2 rounded-md bg-amber-500/15 text-amber-600 dark:text-amber-400 text-[10px] font-bold flex items-center gap-0.5">
+                                <Lock className="w-2.5 h-2.5" />
+                                System
+                              </span>
+                            )}
+                          </div>
                         </div>
                         <span className="text-xs text-base-content/60 block truncate max-w-[200px] sm:max-w-xs">
                           {u.email || "No email address"}
@@ -111,20 +118,25 @@ export default function UsersTable({
                   {/* Role Badge (Click to open Role Permissions) */}
                   <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
                     <div className="flex items-center gap-1 flex-wrap">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const roleId = u.roleId || u.role_id || u.role?.id;
-                          navigate(
-                            `/users/permissions?tab=role-matrix${roleId ? `&roleId=${roleId}` : ""}`
-                          );
-                        }}
-                        title="Open permissions for this role"
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-content transition-colors cursor-pointer"
+                      <div
+                        className={`tooltip ${rowVerticalTooltip} tooltip-primary`}
+                        data-tip="Open role permissions matrix"
                       >
-                        <Shield className="w-3 h-3" />
-                        {u.roleName || u.role?.role_name || u.roleCode || "User"}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const roleId = u.roleId || u.role_id || u.role?.id;
+                            navigate(
+                              `/users/permissions?tab=role-matrix${roleId ? `&roleId=${roleId}` : ""}`
+                            );
+                          }}
+                          aria-label="Open permissions for this role"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-[11px] font-semibold bg-primary/10 text-primary border border-primary/20 hover:bg-primary hover:text-primary-content transition-colors cursor-pointer"
+                        >
+                          <Shield className="w-3 h-3" />
+                          {u.roleName || u.role?.role_name || u.roleCode || "User"}
+                        </button>
+                      </div>
                     </div>
                   </td>
 
@@ -133,45 +145,55 @@ export default function UsersTable({
                     <div className="flex items-center gap-2">
                       {isSystemRoleAccount || isSelf ? (
                         <div
-                          className="flex items-center gap-1.5 opacity-70 cursor-not-allowed"
-                          title={
+                          className={`tooltip ${rowVerticalTooltip}`}
+                          data-tip={
                             isSelf
                               ? "You cannot deactivate your own account"
-                              : "System role users are permanently active and cannot be deactivated"
+                              : "System role users remain active"
                           }
                         >
-                          <input
-                            type="checkbox"
-                            checked={u.status === "active"}
-                            disabled={true}
-                            readOnly
-                            className="toggle toggle-success toggle-sm cursor-not-allowed opacity-60"
-                          />
-                          <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                            {u.status === "active" ? "Active" : "Inactive"}
-                            {isSystemRoleAccount && <Lock className="w-3 h-3 text-base-content/40" />}
-                          </span>
+                          <div className="flex items-center gap-1.5 opacity-70 cursor-not-allowed">
+                            <input
+                              type="checkbox"
+                              checked={u.status === "active"}
+                              disabled={true}
+                              readOnly
+                              aria-label="Status locked"
+                              className="toggle toggle-success toggle-sm cursor-not-allowed opacity-60"
+                            />
+                            <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                              {u.status === "active" ? "Active" : "Inactive"}
+                              {isSystemRoleAccount && <Lock className="w-3 h-3 text-base-content/40" />}
+                            </span>
+                          </div>
                         </div>
                       ) : (
-                        <>
-                          <input
-                            type="checkbox"
-                            checked={u.status === "active"}
-                            onChange={(e) =>
-                              onToggleStatus && onToggleStatus(u, u.status === "active" ? "inactive" : "active", e)
-                            }
-                            onClick={(e) => e.stopPropagation()}
-                            className="toggle toggle-success toggle-sm"
-                            title={u.status === "active" ? "Active - click to deactivate" : "Inactive - click to activate"}
-                          />
-                          <span
-                            className={`text-xs font-semibold hidden sm:inline ${
-                              u.status === "active" ? "text-emerald-600 dark:text-emerald-400" : "text-base-content/40"
-                            }`}
-                          >
-                            {u.status === "active" ? "Active" : "Inactive"}
-                          </span>
-                        </>
+                        <div
+                          className={`tooltip ${rowVerticalTooltip}`}
+                          data-tip={
+                            u.status === "active" ? "Click to deactivate user" : "Click to activate user"
+                          }
+                        >
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={u.status === "active"}
+                              onChange={(e) =>
+                                onToggleStatus && onToggleStatus(u, u.status === "active" ? "inactive" : "active", e)
+                              }
+                              onClick={(e) => e.stopPropagation()}
+                              className="toggle toggle-success toggle-sm cursor-pointer"
+                              aria-label={u.status === "active" ? "Deactivate user" : "Activate user"}
+                            />
+                            <span
+                              className={`text-xs font-semibold hidden sm:inline ${
+                                u.status === "active" ? "text-emerald-600 dark:text-emerald-400" : "text-base-content/40"
+                              }`}
+                            >
+                              {u.status === "active" ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                        </div>
                       )}
                     </div>
                   </td>
@@ -189,71 +211,91 @@ export default function UsersTable({
                   {/* Actions */}
                   <td className="py-3.5 px-5 text-right">
                     <div
-                      className="flex items-center justify-end gap-1.5"
+                      className="flex items-center justify-end gap-1"
                       onClick={(e) => e.stopPropagation()}
                     >
                       {/* User Permission Overrides */}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`);
-                        }}
-                        className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors"
-                        title="Manage user permission overrides"
+                      <div
+                        className="tooltip tooltip-left tooltip-primary"
+                        data-tip="Manage permission overrides"
                       >
-                        <ShieldCheck className="w-4 h-4" />
-                      </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/users/permissions?tab=user-overrides&userId=${u.id}`);
+                          }}
+                          className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors cursor-pointer"
+                          aria-label="Manage user permission overrides"
+                        >
+                          <ShieldCheck className="w-4 h-4" />
+                        </button>
+                      </div>
 
                       {/* View Details */}
-                      <button
-                        type="button"
-                        onClick={(e) => onOpenDetails(u, e)}
-                        className="p-1.5 rounded-lg text-base-content/50 hover:text-base-content hover:bg-base-200 transition-colors"
-                        title="View user details"
-                      >
-                        <Eye className="w-4 h-4" />
-                      </button>
+                      <div className="tooltip tooltip-left" data-tip="View user details">
+                        <button
+                          type="button"
+                          onClick={(e) => onOpenDetails(u, e)}
+                          className="p-1.5 rounded-lg text-base-content/50 hover:text-base-content hover:bg-base-200 transition-colors cursor-pointer"
+                          aria-label="View user details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                      </div>
 
                       {/* Reset Password */}
-                      <button
-                        type="button"
-                        onClick={(e) => onOpenResetPassword(u, e)}
-                        className="p-1.5 rounded-lg text-base-content/50 hover:text-amber-500 hover:bg-base-200 transition-colors"
-                        title="Reset password"
-                      >
-                        <KeyRound className="w-4 h-4" />
-                      </button>
+                      <div className="tooltip tooltip-left" data-tip="Reset password">
+                        <button
+                          type="button"
+                          onClick={(e) => onOpenResetPassword(u, e)}
+                          className="p-1.5 rounded-lg text-base-content/50 hover:text-amber-500 hover:bg-base-200 transition-colors cursor-pointer"
+                          aria-label="Reset password"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </button>
+                      </div>
 
                       {/* Edit User */}
-                      <button
-                        type="button"
-                        onClick={(e) => onOpenEdit(u, e)}
-                        className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors"
-                        title="Edit user details"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                      <div className="tooltip tooltip-left" data-tip="Edit user details">
+                        <button
+                          type="button"
+                          onClick={(e) => onOpenEdit(u, e)}
+                          className="p-1.5 rounded-lg text-base-content/50 hover:text-primary hover:bg-base-200 transition-colors cursor-pointer"
+                          aria-label="Edit user details"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
 
                       {/* Delete User */}
                       {!isSelf && (
-                        <button
-                          type="button"
-                          onClick={(e) => onOpenDelete(u, e)}
-                          disabled={isSystemRoleAccount}
-                          className={`p-1.5 rounded-lg transition-colors ${
-                            isSystemRoleAccount
-                              ? "text-base-content/20 cursor-not-allowed"
-                              : "text-base-content/50 hover:text-rose-500 hover:bg-base-200"
-                          }`}
-                          title={
+                        <div
+                          className="tooltip tooltip-left tooltip-error"
+                          data-tip={
                             isSystemRoleAccount
                               ? "System role users cannot be deleted"
                               : "Delete user"
                           }
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={(e) => onOpenDelete(u, e)}
+                            disabled={isSystemRoleAccount}
+                            className={`p-1.5 rounded-lg transition-colors ${
+                              isSystemRoleAccount
+                                ? "text-base-content/20 cursor-not-allowed"
+                                : "text-base-content/50 hover:text-rose-500 hover:bg-rose-500/10 cursor-pointer"
+                            }`}
+                            aria-label={
+                              isSystemRoleAccount
+                                ? "System role users cannot be deleted"
+                                : "Delete user"
+                            }
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       )}
                     </div>
                   </td>

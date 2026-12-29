@@ -1,13 +1,15 @@
-import React, { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import {
   loginUser,
   clearAuthError,
+  refreshLoginSecurity,
 } from "../../../redux/auth/authSlice.js";
 import {
   selectAuthError,
   selectAuthLoading,
+  selectLoginSecurity,
 } from "../../../redux/selectors/authSelectors.js";
 import { ROUTES } from "../../../constants/routes.js";
 import appConfig from "../../../config/appConfig.js";
@@ -20,13 +22,18 @@ import {
   AlertCircle,
   CheckCircle2,
   ArrowRight,
+  Clock,
   Shirt,
   Tag,
   Scissors,
   ScanBarcode,
 } from "lucide-react";
-import FontSwitcher from "../../../common/components/FontSwitcher.jsx";
 import storeShowcaseImage from "../../../assets/images/pooja-fashion-showcase.jpg";
+import LoginAttemptBanner from "../components/LoginAttemptBanner.jsx";
+import {
+  deriveLoginSecurityView,
+  formatRetryDuration,
+} from "../utils/loginRateLimit.js";
 import "../styles/LoginPage.css";
 
 export default function LoginPage() {
@@ -34,6 +41,8 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const loading = useSelector(selectAuthLoading);
   const authError = useSelector(selectAuthError);
+  const loginSecurity = useSelector(selectLoginSecurity);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const REMEMBER_KEY = "pooja_fashion_remembered_credentials";
 
@@ -81,6 +90,23 @@ export default function LoginPage() {
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
 
+  const securityView = deriveLoginSecurityView(loginSecurity, identifier, nowMs);
+
+  useEffect(() => {
+    if (!securityView.nextActiveExpiryMs) return undefined;
+
+    const intervalId = setInterval(() => {
+      const current = Date.now();
+      setNowMs(current);
+      if (current >= securityView.nextActiveExpiryMs) {
+        clearInterval(intervalId);
+        dispatch(refreshLoginSecurity());
+      }
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [securityView.nextActiveExpiryMs, dispatch]);
+
   const validate = (field, value) => {
     if (field === "identifier") {
       const val = value ? value.trim() : "";
@@ -107,6 +133,7 @@ export default function LoginPage() {
   const handleIdentifierChange = (e) => {
     const val = e.target.value;
     setIdentifier(val);
+    setNowMs(Date.now());
     if (authError) dispatch(clearAuthError());
     if (touched.identifier) {
       setErrors((prev) => ({
@@ -119,6 +146,7 @@ export default function LoginPage() {
   const handlePasswordChange = (e) => {
     const val = e.target.value;
     setPassword(val);
+    setNowMs(Date.now());
     if (authError) dispatch(clearAuthError());
     if (touched.password) {
       setErrors((prev) => ({
@@ -147,6 +175,12 @@ export default function LoginPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    const currentNow = Date.now();
+    setNowMs(currentNow);
+    const liveSecurity = deriveLoginSecurityView(loginSecurity, identifier, currentNow);
+    if (liveSecurity.isBlocked) {
+      return;
+    }
 
     const idErr = validate("identifier", identifier);
     const passErr = validate("password", password);
@@ -179,7 +213,7 @@ export default function LoginPage() {
 
       navigate(ROUTES.DASHBOARD, { replace: true });
     } catch {
-      // Handled via Redux state authError
+      setNowMs(Date.now());
     }
   };
 
@@ -310,22 +344,26 @@ export default function LoginPage() {
               </label>
             </div>
 
-            {authError ? (
-              <div className="pooja-auth__error" role="alert">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>{authError}</span>
-              </div>
-            ) : null}
+            {/* Rate-limit, Failed Attempts, Available Attempts & Retry Countdown Monitor */}
+            <LoginAttemptBanner
+              securityView={securityView}
+              authError={authError}
+            />
 
             <button
               type="submit"
               className="pooja-auth__submit"
-              disabled={loading}
+              disabled={loading || securityView.isBlocked}
             >
               {loading ? (
                 <span className="pooja-auth__loading">
                   <span className="pooja-auth__spinner"></span>
                   Signing into POS...
+                </span>
+              ) : securityView.isBlocked ? (
+                <span className="flex items-center justify-center gap-2 font-mono text-[13px]">
+                  <Clock className="w-4 h-4" />
+                  Try again in {formatRetryDuration(securityView.retrySeconds)}
                 </span>
               ) : (
                 <span className="flex items-center justify-center gap-2">

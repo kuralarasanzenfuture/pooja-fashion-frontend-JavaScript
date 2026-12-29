@@ -4,6 +4,7 @@ export const selectIsAuthenticated = (state) => state.auth.isAuthenticated;
 export const selectIsAuthInitialized = (state) => state.auth.isInitialized;
 export const selectAuthLoading = (state) => state.auth.loading;
 export const selectAuthError = (state) => state.auth.error;
+export const selectLoginSecurity = (state) => state.auth.loginSecurity;
 
 // Role-based helper selectors
 export const selectCurrentUserRole = (state) =>

@@ -9,5 +9,6 @@ export { default as StatusSelect } from "./StatusSelect.jsx";
 export { default as UserSessionsTab } from "./UserSessionsTab.jsx";
 export { default as LoginHistoryTab } from "./LoginHistoryTab.jsx";
 export { default as PasswordHistoryTab } from "./PasswordHistoryTab.jsx";
+export { default as PasswordFieldsGroup } from "./PasswordFieldsGroup.jsx";
 
 

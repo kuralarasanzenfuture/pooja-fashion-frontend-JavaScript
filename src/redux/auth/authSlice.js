@@ -9,6 +9,12 @@ import {
 	refreshToken as refreshTokenService,
 	revokeSession,
 } from "./auth.service.js";
+import {
+	extractRateLimitHeadersFromAxios,
+	loadLoginSecurityState,
+	resetLoginSecurityState,
+	updateLoginSecurityState,
+} from "../../features/auth/utils/loginRateLimit.js";
 
 const getStoredUser = () => {
 	try {
@@ -51,7 +57,18 @@ export const loginUser = createAsyncThunk(
 			persistAuth(authData);
 			return authData;
 		} catch (error) {
-			return rejectWithValue(getErrorMessage(error, "Login failed. Please verify credentials."));
+			const data = error.response?.data || {};
+			return rejectWithValue({
+				message: getErrorMessage(error, "Login failed. Please verify credentials."),
+				status: error.response?.status ?? null,
+				code: data.code ?? error.code ?? null,
+				rateLimit: data.rateLimit ?? null,
+				loginAttempts: data.loginAttempts ?? null,
+				retryAfter: data.retryAfterSeconds ?? data.retryAfter ?? null,
+				headers: extractRateLimitHeadersFromAxios(error.response?.headers),
+				identifier: credentials?.identifier?.trim() || "",
+				isNetworkError: error.code === "ERR_NETWORK" || !error.response,
+			});
 		}
 	},
 );
@@ -142,6 +159,7 @@ const initialState = {
 	isInitialized: false,
 	loading: false,
 	error: null,
+	loginSecurity: loadLoginSecurityState(),
 };
 
 const authSlice = createSlice({
@@ -150,6 +168,12 @@ const authSlice = createSlice({
 	reducers: {
 		clearAuthError(state) {
 			state.error = null;
+		},
+		clearLoginSecurity(state) {
+			state.loginSecurity = resetLoginSecurityState();
+		},
+		refreshLoginSecurity(state) {
+			state.loginSecurity = loadLoginSecurityState();
 		},
 		setCredentials(state, action) {
 			const authData = action.payload?.data ?? action.payload;
@@ -195,10 +219,19 @@ const authSlice = createSlice({
 				state.isAuthenticated = true;
 				state.isInitialized = true;
 				state.error = null;
+				state.loginSecurity = resetLoginSecurityState();
 			})
 			.addCase(loginUser.rejected, (state, action) => {
 				state.loading = false;
-				state.error = action.payload;
+				const payload = action.payload;
+				if (typeof payload === "string") {
+					state.error = payload;
+				} else if (payload && typeof payload === "object") {
+					state.error = payload.message || "Login failed. Please verify credentials.";
+					state.loginSecurity = updateLoginSecurityState(state.loginSecurity, payload);
+				} else {
+					state.error = action.error?.message || "Login failed. Please verify credentials.";
+				}
 			})
 			.addCase(fetchCurrentUser.pending, (state) => {
 				state.loading = true;
@@ -245,5 +278,12 @@ const authSlice = createSlice({
 	},
 });
 
-export const { clearAuth, clearAuthError, setCredentials, updateAuthUser } = authSlice.actions;
+export const {
+	clearAuth,
+	clearAuthError,
+	clearLoginSecurity,
+	refreshLoginSecurity,
+	setCredentials,
+	updateAuthUser,
+} = authSlice.actions;
 export default authSlice.reducer;

@@ -117,25 +117,34 @@ export default function UserSecurityPage({ defaultTab = "sessions" }) {
         subtitle="Monitor active device sessions, inspect sign-in history, and review password rotation records across your company."
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.USERS)}>
-              <Users className="w-3.5 h-3.5 mr-1.5" />
-              Users
-            </Button>
-            <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.PERMISSIONS)}>
-              <Shield className="w-3.5 h-3.5 mr-1.5" />
-              Permissions
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleRefreshAll}
-              disabled={isRefreshing}
-              title="Refresh security records"
+            <div className="tooltip tooltip-bottom" data-tip="Back to Users & Accounts">
+              <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.USERS)}>
+                <Users className="w-3.5 h-3.5 mr-1.5" />
+                Users
+              </Button>
+            </div>
+            <div
+              className="tooltip tooltip-bottom tooltip-primary"
+              data-tip="Manage role & user permissions"
             >
-              <RefreshCw
-                className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`}
-              />
-            </Button>
+              <Button variant="outline" size="sm" onClick={() => navigate(ROUTES.PERMISSIONS)}>
+                <Shield className="w-3.5 h-3.5 mr-1.5" />
+                Permissions
+              </Button>
+            </div>
+            <div className="tooltip tooltip-bottom" data-tip="Refresh security records">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleRefreshAll}
+                disabled={isRefreshing}
+                aria-label="Refresh security records"
+              >
+                <RefreshCw
+                  className={`w-3.5 h-3.5 ${isRefreshing ? "animate-spin text-primary" : ""}`}
+                />
+              </Button>
+            </div>
           </div>
         }
       />

@@ -1,24 +1,19 @@
-import { useEffect, useState, useRef, useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import {
-  X,
-  User,
+  AlertCircle,
+  Building,
+  CheckCircle2,
+  KeyRound,
+  Lock,
   Mail,
   Phone,
-  Lock,
-  Eye,
-  EyeOff,
-  Shield,
-  Building,
-  Sparkles,
-  Layers,
-  KeyRound,
-  CheckCircle2,
-  AlertCircle,
   RefreshCw,
+  Shield,
+  User,
+  X,
 } from "lucide-react";
 import { Button } from "../../../common/components/ui/buttons/index.js";
-import { SlidingTabs, AnimatedTabContent } from "../../../common/components/tabs/index.js";
 import { useModalAnimation } from "../../../common/hooks/useModalAnimation.js";
 import { useRoles } from "../../roles/hooks/useRoles.js";
 import { useCompanies } from "../../company/hooks/useCompanies.js";
@@ -26,14 +21,19 @@ import { useUsers } from "../hooks/useUsers.js";
 import { CompanySelect } from "../../company/components/index.js";
 import { RoleSelect } from "../../roles/components/index.js";
 import StatusSelect from "./StatusSelect.jsx";
+import PasswordFieldsGroup from "./PasswordFieldsGroup.jsx";
 import {
-  checkUsernameAvailability,
+  evaluatePasswordStrength,
+  validatePasswordPolicy,
+} from "../utils/passwordStrength.js";
+import {
   checkEmailAvailability,
+  checkUsernameAvailability,
 } from "../services/userService.js";
 import {
-  selectIsSuperAdmin,
-  selectIsAdmin,
   selectCurrentUserCompanyId,
+  selectIsAdmin,
+  selectIsSuperAdmin,
 } from "../../../redux/selectors/authSelectors.js";
 
 const EMPTY_FORM = {
@@ -41,6 +41,7 @@ const EMPTY_FORM = {
   email: "",
   phone: "",
   password: "",
+  confirmPassword: "",
   role_id: "",
   branch_id: "",
   company_id: "",
@@ -53,6 +54,7 @@ function validateUserForm(values, isEdit = false, isPrivilegedAdmin = false) {
   const username = (values.username || "").trim();
   const email = (values.email || "").trim();
   const password = values.password || "";
+  const confirmPassword = values.confirmPassword || "";
 
   if (!username) {
     errors.username = "Username is required.";
@@ -77,30 +79,50 @@ function validateUserForm(values, isEdit = false, isPrivilegedAdmin = false) {
   }
 
   if (!isEdit) {
-    if (!password) {
-      errors.password = "Password is required.";
-    } else if (password.length < 8) {
-      errors.password = "Password must be at least 8 characters long.";
-    } else if (!/[A-Z]/.test(password)) {
-      errors.password = "Must contain at least one uppercase letter.";
-    } else if (!/[a-z]/.test(password)) {
-      errors.password = "Must contain at least one lowercase letter.";
-    } else if (!/[0-9!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)) {
-      errors.password = "Must contain at least one number or special character.";
+    const pwdErr = validatePasswordPolicy(password);
+    if (pwdErr) errors.password = pwdErr;
+
+    if (!confirmPassword) {
+      errors.confirmPassword = "Please confirm the password.";
+    } else if (confirmPassword !== password) {
+      errors.confirmPassword = "Passwords do not match.";
     }
   }
 
   return errors;
 }
 
+function buildInitialUserForm(initialData, isEdit, userCompanyId) {
+  if (isEdit && initialData) {
+    return {
+      username: initialData.username || "",
+      email: initialData.email || "",
+      phone: initialData.phone || "",
+      password: "",
+      confirmPassword: "",
+      role_id: initialData.roleId ?? initialData.role_id ?? "",
+      branch_id: initialData.branchId ?? initialData.branch_id ?? "",
+      company_id: initialData.companyId ?? initialData.company_id ?? "",
+      status: initialData.status || "active",
+      two_factor_enabled: Boolean(
+        initialData.twoFactorEnabled ?? initialData.two_factor_enabled
+      ),
+    };
+  }
+  return {
+    ...EMPTY_FORM,
+    company_id: userCompanyId ? String(userCompanyId) : "",
+  };
+}
+
 /**
- * Add / Edit User Modal
- * Admin and SuperAdmin choose company from dropdown, while other users auto-inherit their company data!
+ * Single-tab wide Add / Edit User Modal combining credentials, password confirmation,
+ * 5-tier strength indicator, system role selection, company scope, and 2FA security in one view.
  */
 export default function UserFormModal({
   open,
   isOpen = false,
-  mode = "add", // "add" | "edit"
+  mode = "add",
   initialData = null,
   existingUsers = null,
   saving = false,
@@ -112,19 +134,50 @@ export default function UserFormModal({
     isModalOpen,
     onClose
   );
+
+  if (!isRendered) return null;
+
+  const instanceKey = `${mode}:${initialData?.id ?? "new"}`;
+
+  return (
+    <UserFormModalContent
+      key={instanceKey}
+      mode={mode}
+      initialData={initialData}
+      existingUsers={existingUsers}
+      saving={saving}
+      onSubmit={onSubmit}
+      handleClose={handleClose}
+      backdropClasses={backdropClasses}
+      cardClasses={cardClasses}
+    />
+  );
+}
+
+function UserFormModalContent({
+  mode = "add",
+  initialData = null,
+  existingUsers = null,
+  saving = false,
+  onSubmit,
+  handleClose,
+  backdropClasses,
+  cardClasses,
+}) {
   const isSuperAdmin = useSelector(selectIsSuperAdmin);
   const isAdmin = useSelector(selectIsAdmin);
   const userCompanyId = useSelector(selectCurrentUserCompanyId);
   const isPrivilegedAdmin = isSuperAdmin || isAdmin;
   const usernameInputRef = useRef(null);
 
-  const [form, setForm] = useState(EMPTY_FORM);
+  const isEdit = mode === "edit";
+
+  const [form, setForm] = useState(() =>
+    buildInitialUserForm(initialData, isEdit, userCompanyId)
+  );
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [showPassword, setShowPassword] = useState(false);
-  const [activeTab, setActiveTab] = useState("credentials"); // "credentials" | "assignment"
 
-  // Real-time availability check states
   const [checkingUsername, setCheckingUsername] = useState(false);
   const [usernameAvailable, setUsernameAvailable] = useState(null);
   const [checkingEmail, setCheckingEmail] = useState(false);
@@ -132,8 +185,6 @@ export default function UserFormModal({
 
   const usernameTimerRef = useRef(null);
   const emailTimerRef = useRef(null);
-
-  const isEdit = mode === "edit";
 
   const isEditingSystemRoleUser =
     isEdit &&
@@ -146,20 +197,27 @@ export default function UserFormModal({
       ) ||
       Boolean(initialData?.isSuperAdmin));
 
-  // Fetch available roles to populate role dropdown (strictly filter active roles)
   const { data: rolesResponse } = useRoles({ limit: 100, is_active: "true" });
-  const rawRoles = rolesResponse?.data || rolesResponse?.roles || [];
-  const availableRoles = rawRoles.filter(
-    (r) => r.isActive !== false && r.is_active !== false
+  const availableRoles = useMemo(() => {
+    const rawRoles = rolesResponse?.data || rolesResponse?.roles || [];
+    return rawRoles.filter((r) => r.isActive !== false && r.is_active !== false);
+  }, [rolesResponse]);
+
+  const { data: usersResponse } = useUsers({ limit: 100 });
+  const allUsersList = useMemo(
+    () => existingUsers || usersResponse?.data?.users || usersResponse?.data || [],
+    [existingUsers, usersResponse]
   );
 
-  // Fetch existing users to identify occupied system roles
-  const { data: usersResponse } = useUsers({ limit: 100 });
-  const allUsersList = existingUsers || usersResponse?.data?.users || usersResponse?.data || [];
+  const { data: companiesResponse } = useCompanies({ limit: 100, status: "active" });
+  const companies = useMemo(() => companiesResponse?.data || [], [companiesResponse]);
+
+  const effectiveCompanyId =
+    form.company_id || (!isEdit && companies.length === 1 ? String(companies[0].id) : "");
 
   const occupiedSystemRoleIds = useMemo(() => {
     const occupied = [];
-    const targetCompanyId = form.company_id || userCompanyId;
+    const targetCompanyId = effectiveCompanyId || userCompanyId;
 
     availableRoles.forEach((role) => {
       const isSystem =
@@ -181,80 +239,31 @@ export default function UserFormModal({
               String(role.roleCode || role.role_code || "").toUpperCase();
 
           if (!matchesRole) return false;
-
           if (isSuperAdminRole) return true;
-
           if (!targetCompanyId || !u.companyId) return true;
           return String(u.companyId || u.company_id) === String(targetCompanyId);
         });
 
-        if (hasUser) {
-          occupied.push(role.id);
-        }
+        if (hasUser) occupied.push(role.id);
       }
     });
 
     return occupied;
-  }, [availableRoles, allUsersList, form.company_id, userCompanyId, isEdit, initialData]);
+  }, [availableRoles, allUsersList, effectiveCompanyId, userCompanyId, isEdit, initialData]);
 
-  // Fetch available companies for Admin and SuperAdmin
-  const { data: companiesResponse, isLoading: companiesLoading } = useCompanies({
-    limit: 100,
-    status: "active",
-  });
-  const companies = companiesResponse?.data || [];
-
-  // Reset form whenever modal opens or initialData changes
   useEffect(() => {
-    if (!isModalOpen) return;
-
-    if (initialData) {
-      setForm({
-        username: initialData.username || "",
-        email: initialData.email || "",
-        phone: initialData.phone || "",
-        password: "",
-        role_id: initialData.roleId ?? initialData.role_id ?? "",
-        branch_id: initialData.branchId ?? initialData.branch_id ?? "",
-        company_id: initialData.companyId ?? initialData.company_id ?? "",
-        status: initialData.status || "active",
-        two_factor_enabled: Boolean(initialData.twoFactorEnabled ?? initialData.two_factor_enabled),
-      });
-    } else {
-      const defaultCompanyId =
-        userCompanyId ||
-        (companies.length === 1 ? String(companies[0].id) : "");
-
-      setForm({
-        ...EMPTY_FORM,
-        company_id: defaultCompanyId,
-      });
-    }
-    setErrors({});
-    setTouched({});
-    setShowPassword(false);
-    setActiveTab("credentials");
-    setUsernameAvailable(null);
-    setEmailAvailable(null);
-
-    setTimeout(() => {
+    const focusTimer = setTimeout(() => {
       usernameInputRef.current?.focus();
     }, 150);
-  }, [isModalOpen, initialData, isSuperAdmin, userCompanyId, companies]);
 
-  // When companies finish loading, auto-assign if there is only 1 company and none is chosen
-  useEffect(() => {
-    if (!isModalOpen || isEdit) return;
-    if (companies.length === 1 && !form.company_id) {
-      setForm((prev) => ({
-        ...prev,
-        company_id: String(companies[0].id),
-      }));
-    }
-  }, [companies, isModalOpen, isEdit, form.company_id]);
+    return () => {
+      clearTimeout(focusTimer);
+      if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current);
+      if (emailTimerRef.current) clearTimeout(emailTimerRef.current);
+    };
+  }, []);
 
-
-  if (!isRendered) return null;
+  const pwdStrength = useMemo(() => evaluatePasswordStrength(form.password), [form.password]);
 
   const handleChange = (field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -266,13 +275,24 @@ export default function UserFormModal({
       });
     }
 
-    // Real-time debounced username availability check
+    if (field === "password" && errors.confirmPassword && value === form.confirmPassword) {
+      setErrors((prev) => {
+        const next = { ...prev };
+        delete next.confirmPassword;
+        return next;
+      });
+    }
+
     if (field === "username") {
       setUsernameAvailable(null);
       if (usernameTimerRef.current) clearTimeout(usernameTimerRef.current);
       const clean = (value || "").trim();
       if (clean.length >= 3 && /^[a-zA-Z0-9_.-]+$/.test(clean)) {
-        if (isEdit && initialData?.username && initialData.username.toLowerCase() === clean.toLowerCase()) {
+        if (
+          isEdit &&
+          initialData?.username &&
+          initialData.username.toLowerCase() === clean.toLowerCase()
+        ) {
           setUsernameAvailable(true);
           return;
         }
@@ -281,7 +301,7 @@ export default function UserFormModal({
           try {
             const res = await checkUsernameAvailability({
               username: clean,
-              company_id: form.company_id || undefined,
+              company_id: effectiveCompanyId || undefined,
               exclude_id: initialData?.id || undefined,
             });
             const exists = Boolean(res?.data?.exists ?? res?.exists);
@@ -303,7 +323,6 @@ export default function UserFormModal({
       }
     }
 
-    // Real-time debounced email availability check
     if (field === "email") {
       setEmailAvailable(null);
       if (emailTimerRef.current) clearTimeout(emailTimerRef.current);
@@ -348,7 +367,11 @@ export default function UserFormModal({
     e.preventDefault();
     if (checkingUsername || checkingEmail) return;
 
-    const validationErrors = validateUserForm(form, isEdit, isPrivilegedAdmin);
+    const validationErrors = validateUserForm(
+      { ...form, company_id: effectiveCompanyId },
+      isEdit,
+      isPrivilegedAdmin
+    );
     if (errors.username) validationErrors.username = errors.username;
     if (errors.email) validationErrors.email = errors.email;
 
@@ -358,15 +381,10 @@ export default function UserFormModal({
         username: true,
         email: true,
         password: true,
+        confirmPassword: true,
         role_id: true,
         company_id: true,
       });
-
-      if (validationErrors.username || validationErrors.email || validationErrors.password) {
-        setActiveTab("credentials");
-      } else {
-        setActiveTab("assignment");
-      }
       return;
     }
 
@@ -382,9 +400,8 @@ export default function UserFormModal({
     if (!isEdit) {
       payload.password = form.password;
       payload.status = form.status;
-      // If Admin or SuperAdmin specified a company_id, pass it; otherwise for other users use userCompanyId or backend auto-assigns
-      if (isPrivilegedAdmin && form.company_id) {
-        payload.company_id = Number(form.company_id);
+      if (isPrivilegedAdmin && effectiveCompanyId) {
+        payload.company_id = Number(effectiveCompanyId);
       } else if (!isPrivilegedAdmin && userCompanyId) {
         payload.company_id = Number(userCompanyId);
       }
@@ -393,14 +410,16 @@ export default function UserFormModal({
     onSubmit(payload);
   };
 
+  const hasPasswordMismatch =
+    !isEdit && Boolean(form.confirmPassword) && form.password !== form.confirmPassword;
 
   return (
     <div className={backdropClasses} onClick={handleClose} role="dialog" aria-modal="true">
       <div
-        className={`relative w-full max-w-xl bg-base-100 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.22)] border border-base-300 overflow-hidden flex flex-col max-h-[90vh] ${cardClasses}`}
+        className={`relative w-full max-w-4xl bg-base-100 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.22)] border border-base-300 overflow-hidden flex flex-col max-h-[92vh] ${cardClasses}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Modal Header */}
+        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-base-200/80 bg-base-100 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shadow-xs">
@@ -412,41 +431,31 @@ export default function UserFormModal({
               </h2>
               <p className="text-xs text-base-content/60">
                 {isEdit
-                  ? `Update ${form.username || "user details"}`
-                  : "Provision staff login credentials and access scope"}
+                  ? `Update ${form.username || "user profile"}, role scope & security settings`
+                  : "Provision staff login credentials, password strength, role assignment & access scope"}
               </p>
             </div>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="w-8 h-8 rounded-full flex items-center justify-center text-base-content/50 hover:text-base-content hover:bg-base-200 transition-colors"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-base-content/50 hover:text-base-content hover:bg-base-200 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex items-center px-6 pt-2 bg-base-200/20 shrink-0">
-          <SlidingTabs
-            tabs={[
-              { id: "credentials", label: "Login & Account", icon: KeyRound },
-              { id: "assignment", label: "Role & Security", icon: Shield },
-            ]}
-            activeTab={activeTab}
-            onChange={setActiveTab}
-            variant="underline"
-            size="xs"
-          />
-        </div>
-
-        {/* Form Body */}
+        {/* Single-Tab Spacious Form */}
         <form onSubmit={handleSubmit} className="flex flex-col flex-1 overflow-hidden">
-          <div className="p-6 space-y-4 flex-1 overflow-y-auto">
-            <AnimatedTabContent activeTab={activeTab}>
-            {/* TAB 1: Credentials */}
-            {activeTab === "credentials" && (
-              <div className="space-y-4">
+          <div className="p-6 pb-14 flex-1 overflow-y-auto">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              {/* Left Column: Account Identity & Password */}
+              <div className="lg:col-span-6 space-y-4">
+                <div className="flex items-center gap-2 pb-1.5 border-b border-base-200 text-xs font-extrabold uppercase tracking-wider text-base-content/70">
+                  <KeyRound className="w-3.5 h-3.5 text-primary" />
+                  <span>Login &amp; Password Credentials</span>
+                </div>
+
                 {/* Username */}
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
@@ -494,124 +503,112 @@ export default function UserFormModal({
                   ) : null}
                 </div>
 
-                {/* Email */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                      Email Address
-                    </label>
-                    {checkingEmail && (
-                      <span className="text-[11px] text-primary flex items-center gap-1 font-medium animate-pulse">
-                        <RefreshCw className="w-3 h-3 animate-spin" /> Checking...
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
-                    <input
-                      type="email"
-                      value={form.email}
-                      onChange={(e) => handleChange("email", e.target.value)}
-                      onBlur={() => handleBlur("email")}
-                      placeholder="e.g. user@poojafashion.com"
-                      className={`w-full pl-10 pr-9 py-2.5 text-sm rounded-xl border bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all ${
-                        errors.email && touched.email
-                          ? "border-rose-500 focus:border-rose-500 ring-rose-500/20"
-                          : emailAvailable && form.email
-                          ? "border-emerald-500 focus:border-emerald-500 ring-emerald-500/20"
-                          : "border-base-300 focus:border-primary"
-                      }`}
-                      disabled={saving}
-                    />
-                    {emailAvailable && !errors.email && form.email && (
-                      <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute right-3 top-1/2 -translate-y-1/2 shrink-0" />
-                    )}
-                  </div>
-                  {errors.email && touched.email ? (
-                    <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                      {errors.email}
-                    </p>
-                  ) : emailAvailable && form.email ? (
-                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium flex items-center gap-1">
-                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                      Email is available
-                    </p>
-                  ) : null}
-                </div>
-
-                {/* Phone */}
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                    Phone Number
-                  </label>
-                  <div className="relative">
-                    <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
-                    <input
-                      type="text"
-                      value={form.phone}
-                      onChange={(e) => handleChange("phone", e.target.value)}
-                      placeholder="e.g. +91 98765 43210"
-                      className="w-full pl-10 pr-4 py-2.5 text-sm rounded-xl border border-base-300 bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
-                      disabled={saving}
-                    />
-                  </div>
-                </div>
-
-                {/* Password (Only required on Add mode) */}
-                {!isEdit && (
+                {/* Email & Phone side by side */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
-                      Password <span className="text-rose-500">*</span>
-                    </label>
+                    <div className="flex items-center justify-between gap-1">
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70 truncate">
+                        Email Address
+                      </label>
+                      {checkingEmail && (
+                        <RefreshCw className="w-3 h-3 text-primary animate-spin shrink-0" />
+                      )}
+                    </div>
                     <div className="relative">
-                      <Lock className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
+                      <Mail className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
                       <input
-                        type={showPassword ? "text" : "password"}
-                        value={form.password}
-                        onChange={(e) => handleChange("password", e.target.value)}
-                        onBlur={() => handleBlur("password")}
-                        placeholder="Min. 8 chars, 1 uppercase, 1 lowercase & 1 number"
-                        className={`w-full pl-10 pr-10 py-2.5 text-sm rounded-xl border bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all ${
-                          errors.password && touched.password
-                            ? "border-rose-500 focus:border-rose-500"
+                        type="email"
+                        value={form.email}
+                        onChange={(e) => handleChange("email", e.target.value)}
+                        onBlur={() => handleBlur("email")}
+                        placeholder="user@poojafashion.com"
+                        className={`w-full pl-10 pr-8 py-2.5 text-sm rounded-xl border bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all ${
+                          errors.email && touched.email
+                            ? "border-rose-500 focus:border-rose-500 ring-rose-500/20"
+                            : emailAvailable && form.email
+                            ? "border-emerald-500 focus:border-emerald-500 ring-emerald-500/20"
                             : "border-base-300 focus:border-primary"
                         }`}
                         disabled={saving}
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content transition-colors"
-                      >
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                      {emailAvailable && !errors.email && form.email && (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-500 absolute right-2.5 top-1/2 -translate-y-1/2 shrink-0" />
+                      )}
                     </div>
-                    {errors.password && touched.password && (
-                      <p className="text-[11px] text-rose-500 font-medium">{errors.password}</p>
+                    {errors.email && touched.email && (
+                      <p className="text-[11px] text-rose-500 font-medium flex items-center gap-1">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        {errors.email}
+                      </p>
                     )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-base-content/70">
+                      Phone Number
+                    </label>
+                    <div className="relative">
+                      <Phone className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-base-content/40" />
+                      <input
+                        type="text"
+                        value={form.phone}
+                        onChange={(e) => handleChange("phone", e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-base-300 bg-base-100 text-base-content placeholder:text-base-content/40 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary transition-all"
+                        disabled={saving}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Password + Strength Meter + Confirm Password on Create */}
+                {!isEdit ? (
+                  <PasswordFieldsGroup
+                    password={form.password}
+                    confirmPassword={form.confirmPassword}
+                    onChangePassword={(v) => handleChange("password", v)}
+                    onChangeConfirmPassword={(v) => handleChange("confirmPassword", v)}
+                    onBlurPassword={() => handleBlur("password")}
+                    onBlurConfirmPassword={() => handleBlur("confirmPassword")}
+                    passwordError={touched.password ? errors.password : ""}
+                    confirmError={touched.confirmPassword ? errors.confirmPassword : ""}
+                    disabled={saving}
+                  />
+                ) : (
+                  <div className="p-4 rounded-2xl bg-base-200/45 border border-base-300/70 text-xs text-base-content/70 flex items-start gap-2.5">
+                    <Lock className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                    <div className="space-y-0.5">
+                      <div className="font-bold text-base-content">Password Managed Separately</div>
+                      <p className="text-[11px] text-base-content/60 leading-relaxed">
+                        For security auditing and password history tracking, update this user&apos;s
+                        password from the Reset Password action in the user directory.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
-            )}
 
-            {/* TAB 2: Role & Security */}
-            {activeTab === "assignment" && (
-              <div className="space-y-5 pb-24 min-h-[360px]">
-                {/* System Role Lock Warning */}
+              {/* Right Column: Role Selection, Company, Status & 2FA */}
+              <div className="lg:col-span-6 space-y-4">
+                <div className="flex items-center gap-2 pb-1.5 border-b border-base-200 text-xs font-extrabold uppercase tracking-wider text-base-content/70">
+                  <Shield className="w-3.5 h-3.5 text-primary" />
+                  <span>Role Assignment &amp; Access Control</span>
+                </div>
+
                 {isEditingSystemRoleUser && (
                   <div className="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-xs text-amber-800 dark:text-amber-300">
                     <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-bold">System Role Protected:</span>
                       <p className="text-[11px] mt-0.5 text-amber-700 dark:text-amber-400 leading-relaxed">
-                        This account is assigned to a core system role ({initialData?.roleName || initialData?.roleCode || "Administrator"}). System roles are permanently bound to the user account and cannot be modified or reassigned.
+                        This account is assigned to a core system role (
+                        {initialData?.roleName || initialData?.roleCode || "Administrator"}). System
+                        roles are permanently bound and cannot be reassigned.
                       </p>
                     </div>
                   </div>
                 )}
 
-                {/* Role Selection */}
                 <RoleSelect
                   value={form.role_id}
                   onChange={(roleId) => handleChange("role_id", roleId)}
@@ -628,11 +625,10 @@ export default function UserFormModal({
                   required
                 />
 
-                {/* Company Context: Asked for Admin and SuperAdmin (Mandatory); for other users get from user data */}
-                {!isEdit && (
-                  isPrivilegedAdmin ? (
+                {!isEdit &&
+                  (isPrivilegedAdmin ? (
                     <CompanySelect
-                      value={form.company_id}
+                      value={effectiveCompanyId}
                       onChange={(companyId) => {
                         handleChange("company_id", companyId);
                         if (errors.company_id) {
@@ -652,19 +648,19 @@ export default function UserFormModal({
                       helperText="Target company assignment is mandatory for staff login and store access."
                     />
                   ) : (
-                    <div className="p-3 rounded-2xl bg-base-200/40 border border-base-200 flex items-center justify-between text-xs">
+                    <div className="p-3.5 rounded-2xl bg-base-200/40 border border-base-200 flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
                         <Building className="w-4 h-4 text-primary" />
-                        <span className="text-base-content/70 font-medium">Assigned Company Scope:</span>
+                        <span className="text-base-content/70 font-medium">
+                          Assigned Company Scope:
+                        </span>
                       </div>
                       <span className="font-semibold text-base-content font-mono">
                         {userCompanyId ? `Company #${userCompanyId}` : "Company Bound"}
                       </span>
                     </div>
-                  )
-                )}
+                  ))}
 
-                {/* Status Selection (only on Add mode, Edit has dedicated action) */}
                 {!isEdit && (
                   <StatusSelect
                     value={form.status}
@@ -674,9 +670,8 @@ export default function UserFormModal({
                   />
                 )}
 
-                {/* 2FA Toggle */}
                 <div className="flex items-center justify-between p-3.5 rounded-2xl bg-base-200/40 border border-base-200">
-                  <div className="space-y-0.5">
+                  <div className="space-y-0.5 pr-3">
                     <span className="text-xs font-semibold text-base-content">
                       Two-Factor Authentication (2FA)
                     </span>
@@ -688,36 +683,38 @@ export default function UserFormModal({
                     type="checkbox"
                     checked={form.two_factor_enabled}
                     onChange={(e) => handleChange("two_factor_enabled", e.target.checked)}
-                    className="toggle toggle-primary toggle-sm"
+                    className="toggle toggle-primary toggle-sm shrink-0"
                     disabled={saving}
                   />
                 </div>
               </div>
-            )}
-            </AnimatedTabContent>
+            </div>
           </div>
 
-          {/* Modal Actions Footer */}
-          <div className="px-6 py-4 border-t border-base-200 flex items-center justify-between bg-base-100 shrink-0">
-            {activeTab === "credentials" ? (
-              <button
-                type="button"
-                onClick={() => setActiveTab("assignment")}
-                className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
-              >
-                Role & Security &rarr;
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setActiveTab("credentials")}
-                className="text-xs font-semibold text-base-content/60 hover:text-base-content flex items-center gap-1"
-              >
-                &larr; Back to Credentials
-              </button>
-            )}
+          {/* Modal Footer */}
+          <div className="px-6 py-4 border-t border-base-200 flex flex-wrap items-center justify-between gap-3 bg-base-100 shrink-0">
+            <div className="text-xs text-base-content/60">
+              {!isEdit && form.password ? (
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  Strength:{" "}
+                  <strong className={pwdStrength.textColor}>{pwdStrength.label}</strong>
+                  {form.confirmPassword && (
+                    <span>
+                      •{" "}
+                      {hasPasswordMismatch ? (
+                        <strong className="text-rose-500">Mismatch</strong>
+                      ) : (
+                        <strong className="text-emerald-600">Matched</strong>
+                      )}
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span>All role and account details are configured on this screen.</span>
+              )}
+            </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 ml-auto">
               <Button
                 type="button"
                 variant="outline"
@@ -736,6 +733,7 @@ export default function UserFormModal({
                   saving ||
                   checkingUsername ||
                   checkingEmail ||
+                  hasPasswordMismatch ||
                   Boolean(errors.username) ||
                   Boolean(errors.email)
                 }
